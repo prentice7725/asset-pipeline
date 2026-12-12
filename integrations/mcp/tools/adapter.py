@@ -146,31 +146,88 @@ class Adapter:
         receipt_path = self.output_path(matches[0])
         receipt = json.loads(receipt_path.read_text(encoding='utf-8'))
         manifest = self.output_path(receipt['manifest'])
+        project_id = receipt.get('project_id', 'default')
         child = self._children.get(run_id)
+        poll = getattr(child, 'poll', None)
+        exit_code = poll() if callable(poll) else None
         if not manifest.exists():
-            if receipt.get('status') == 'STARTING' and child is not None:
-                poll = getattr(child, 'poll', None)
-                exit_code = poll() if callable(poll) else None
-                if exit_code is not None:
-                    self._children.pop(run_id, None)
-                    receipt.update({'status': 'FAILED', 'exit_code': exit_code,
-                        'error': f'Generation process exited with code {exit_code} before writing run manifest'})
-                    write(receipt_path, receipt)
-            return {'run_id': run_id, 'project_id': receipt.get('project_id', 'default'), 'status': receipt['status'], 'manifest': str(manifest), 'outputs': [], 'qa': [], 'review_items': [], 'error': receipt.get('error')}
-        if child is not None:
-            poll = getattr(child, 'poll', None)
-            exit_code = poll() if callable(poll) else None
-            if exit_code is not None:
+            if receipt.get('status') == 'STARTING' and child is not None and exit_code is not None:
                 self._children.pop(run_id, None)
-                receipt['exit_code'] = exit_code
+                receipt.update({'status': 'FAILED', 'exit_code': exit_code,
+                    'error': f'Generation process exited with code {exit_code} before writing run manifest'})
                 write(receipt_path, receipt)
+            summary = self._unwritten(receipt, manifest, child is not None)
+            return self._legacy({'run_id': run_id, 'project_id': project_id, 'status': receipt['status'], 'manifest': str(manifest),
+                'outputs': [], 'qa': [], 'review_items': [], 'error': receipt.get('error')}, summary)
+        if child is not None and exit_code is not None:
+            self._children.pop(run_id, None)
+            receipt['exit_code'] = exit_code
+            write(receipt_path, receipt)
         result = api.inspect_manifest(manifest, self.resolver)
         if result['status'] == 'RUNNING' and receipt.get('exit_code') is not None:
             # 프로세스가 끝났는데 manifest가 RUNNING이면 비정상 종료다. 계속 진행 중으로 보고하지 않는다.
             result.update(status='FAILED', error=f"Generation process exited with code {receipt['exit_code']} "
                                                  'while the run manifest was still RUNNING')
         result['outputs'] = [str(self.output_path(p)) for p in result['outputs']]
-        return {'run_id': run_id, 'project_id': receipt.get('project_id', 'default'), **result}
+        summary = self._summary(manifest, result, project_id, child is not None and exit_code is None)
+        return self._legacy({'run_id': run_id, 'project_id': project_id, **result}, summary)
+
+    # ---- result_v1 (H1): read-only; nothing here submits, approves or repairs a run ----
+
+    def _unwritten(self, receipt, manifest, tracked):
+        """result_v1 for a request whose run manifest does not exist yet."""
+        from assetpipe.manifests import execution
+        from assetpipe.results import classify
+        try:
+            output_class = json.loads(self.output_path(receipt['brief']).read_text(encoding='utf-8')).get('output_class')
+        except (OSError, ValueError, LookupError, TypeError, AttributeError):
+            output_class = None
+        status = receipt.get('status')
+        if status != 'STARTING':
+            return classify(status, output_class, {'dispatch': 'UNKNOWN'})
+        if tracked:
+            # 같은 프로세스가 자식 핸들을 갖고 있다: 시작 직후의 경합이며 아직 살아 있다.
+            return classify(status, output_class, {'live': True, 'dispatch': 'UNKNOWN'})
+        state = execution.assess(manifest.parent) if manifest.parent.is_dir() else {'recorded': False}
+        if state['recorded']:
+            return classify(state['raw_status'], output_class, state['evidence'])
+        return classify(status, output_class, {'dispatch': 'UNKNOWN'})
+
+    def _summary(self, manifest, result, project_id, alive):
+        """result_v1 for an existing run manifest, re-read through the engine's verifiers."""
+        from assetpipe.manifests import execution
+        from assetpipe.results import blocked, classify, readers
+        from assetpipe.results.state import IN_FLIGHT
+        raw, output_class = result.get('engine_status'), result.get('output_class')
+        kind = {'NONPIXEL_IMAGE': 'STATIC_RUN', 'PIXEL_STATIC': 'STATIC_RUN', 'SFX': 'AUDIO_RUN', 'BGM': 'AUDIO_RUN'}.get(output_class)
+        if kind is not None:
+            summary = readers.summarize(manifest, kind=kind, resolver=self.resolver)
+        else:
+            # 레거시 애니메이션 경로에는 검증 reader가 없다. 상태와 실행 기록만으로 분류하고 파일은 싣지 않는다.
+            state = execution.assess(manifest.parent)
+            summary = classify(state['raw_status'] if state['recorded'] else raw, output_class,
+                               state['evidence'] if state['recorded'] else {'dispatch': 'UNKNOWN'})
+        if alive and raw in IN_FLIGHT and summary['execution'] == 'UNKNOWN':
+            summary = classify(raw, output_class, {'live': True, 'dispatch': summary['dispatch']})
+        recorded = json.loads(manifest.read_text(encoding='utf-8')).get('project_id')
+        if recorded is not None and recorded != project_id:
+            summary = blocked(summary, 'BUNDLE_INVALID', 'INTEGRITY')
+        return summary
+
+    @staticmethod
+    def _legacy(response, summary):
+        """Add result_v1 and keep older consumers from adopting files they must not adopt."""
+        response['result_v1'] = summary
+        adoptable = (summary['execution'] == 'COMPLETED'
+                     and summary['review'] not in ('NOT_ELIGIBLE', 'TECHNICAL_REQUIRED', 'RESOLUTION_REQUIRED'))
+        if not adoptable and response.get('outputs'):
+            response['review_files'] = response['outputs']  # 열람용. 채택 대상이 아니다.
+            response['outputs'] = []
+        if summary['execution'] == 'UNKNOWN' and summary['next_actions'] == ['RECONCILE_ONLY'] and response.get('status') != 'FAILED':
+            # 끝났는지 알 수 없다. 구형 소비자는 FAILED로 멈추고, 기록 파일에는 FAILED를 쓰지 않는다.
+            response.update(status='FAILED', error_code='RUN_STATE_UNKNOWN', outputs=[],
+                            error='Run state is unknown; reconcile this run_id and do not submit again')
+        return response
 
     def continue_animation(self, reference, action, output_class, constraints):
         if output_class not in {'PIXEL_ANIMATION', 'NONPIXEL_ANIMATION'}:

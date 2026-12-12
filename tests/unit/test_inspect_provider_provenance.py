@@ -83,6 +83,11 @@ def test_mcp_adapter_inspect_returns_review_state_for_codex_run(tmp_path):
     adapter = Adapter(config)
     outside = str(tmp_path / 'home/.codex/generated_images/01a1/exec-37944b65.png')
     path, manifest = codex_run(output, outside)
+    # The adapter now withholds outputs it cannot verify, so the delivered files must exist as in the real run.
+    from PIL import Image
+    for name in manifest['outputs'] + manifest['generation']['raw_outputs']:
+        Path(name).parent.mkdir(parents=True, exist_ok=True)
+        Image.new('RGB', (8, 8), 'white').save(name)
     run_id = '194c4c1b12fc424c9997c7fc0f6f6f05'
     requests = output / 'merc-guild/requests'
     requests.mkdir(parents=True)
