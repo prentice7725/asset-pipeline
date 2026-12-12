@@ -1,0 +1,724 @@
+{
+  "kind": "PIXEL64_PALETTE_COMPARISON_SUMMARY",
+  "schema_version": 1,
+  "date": "2026-12-12",
+  "status": {
+    "measurement": "OFFLINE_MEASURED",
+    "decision": "FIXED_PALETTE_ON_HOLD",
+    "decided_by": "user (2026-12-12, 대화에서 보류 기록 요청)",
+    "generation": "GENERATION_NOT_RUN"
+  },
+  "question": "승인된 64px 마스터를 공용 고정 팔레트(32색 이상)에 투영하면 정체성 색과 재질이 유지되는가, 지금 고정 팔레트가 필요한가",
+  "inputs": {
+    "samples": [
+      {
+        "path": "docs/samples/pixel64_knight.png",
+        "sha256": "6e6fb2fed1476436e533434bb67822aba2fbbd868171a371766b8ab9c1398505"
+      },
+      {
+        "path": "docs/samples/pixel64_sword_knight.png",
+        "sha256": "497b9da4253f02d61d582f2b23ab61b1c2230b8af85abefb34ff8f78a23bfff4"
+      },
+      {
+        "path": "docs/samples/pixel64_archer.png",
+        "sha256": "db3216f8cfd735d6f02f06e8c0c3d0e6cf17b4b671bce4cfebc1dd8b751f271c"
+      },
+      {
+        "path": "docs/samples/pixel64_cleric.png",
+        "sha256": "862d1fc677482b687b787d3ea94586e061afc2183e4c8aa1f50cde614ee8cf09"
+      },
+      {
+        "path": "docs/samples/pixel64_sd_cleric.png",
+        "sha256": "3542b6fd0cb14c49a26d1da92e29dd4d7721b262d65d5a6c2e885bf1232894cf"
+      },
+      {
+        "path": "docs/samples/pixel64_coin.png",
+        "sha256": "33b6ca8547671ec1589b1fac604c42d81c12f599c257b3dd109d115117ff6378"
+      },
+      {
+        "path": "docs/samples/pixel64_key.png",
+        "sha256": "d901979226db73802d6e80f0687ee7b5753f440f21b28e72fe546cccf3917288"
+      }
+    ],
+    "sample_note": "README 샘플(4배 nearest, 흰 배경 제거)을 64x64 nearest로 되돌려 불투명 픽셀만 측정. 고블린 원본은 이 컨테이너에 없어 제외.",
+    "palette_sources": [
+      {
+        "source": "npm @pebbly/aseprite-ai-artist 0.8.5 knowledge/palettes.json (Lospec 프리셋 2006개)",
+        "sha256": "c4dc1db4c51413f1924f0ce392fadbdd38b5dcec9ac3a5c10612d100d25fc37f",
+        "used": [
+          "Endesga 32",
+          "Pear36",
+          "Lospec500",
+          "Apollo",
+          "Resurrect 64",
+          "AAP-64"
+        ]
+      },
+      {
+        "source": "github.com/Gamezxz/pixel-art-studio f8c246635c4621a6c2b427833149afdc3dc3c719",
+        "used": [
+          "PICO-8 16",
+          "Endesga 32 (npm 값과 32색 모두 일치 확인)"
+        ]
+      }
+    ]
+  },
+  "method": {
+    "projection": "RGB 유클리드 최근접 = src/assetpipe/pixel/quantize의 --palette-file 투영과 같은 방식",
+    "error_metric": "OKLab(Ottosson) 거리 x100 = dE. 보고용이며 투영에는 쓰지 않음",
+    "hue_metric": "OKLCh 색조 변화(도), 원본 채도 C>0.04인 픽셀만. 팔레트 무채색은 C<0.02",
+    "scripts": "세션 임시 폴더에서 실행, 커밋하지 않음(이미지 비교표 포함)"
+  },
+  "round1_rgb_vs_oklab_nearest": {
+    "note": "OKLab 최근접으로 바꿔도 나아지지 않음. 차이는 팔레트 크기가 지배적이며 OKLab이 정체성 색을 더 바꾼 경우가 있음(PICO-8: 기사 파랑->갈회색, 동전 분홍 / Endesga 32: 금발->크림, 열쇠 초록 기) -> RGB 투영 유지",
+    "per_sample": {
+      "knight": {
+        "opaque_px": 1407,
+        "source_colors": 23,
+        "pico8_colors_rgb_oklab": [
+          6,
+          6
+        ],
+        "pico8_px_differ": 218,
+        "endesga32_colors_rgb_oklab": [
+          10,
+          11
+        ],
+        "endesga32_px_differ": 159
+      },
+      "sword_knight": {
+        "opaque_px": 1353,
+        "source_colors": 23,
+        "pico8_colors_rgb_oklab": [
+          6,
+          6
+        ],
+        "pico8_px_differ": 178,
+        "endesga32_colors_rgb_oklab": [
+          9,
+          10
+        ],
+        "endesga32_px_differ": 129
+      },
+      "archer": {
+        "opaque_px": 1619,
+        "source_colors": 23,
+        "pico8_colors_rgb_oklab": [
+          8,
+          8
+        ],
+        "pico8_px_differ": 533,
+        "endesga32_colors_rgb_oklab": [
+          14,
+          13
+        ],
+        "endesga32_px_differ": 61
+      },
+      "cleric": {
+        "opaque_px": 1373,
+        "source_colors": 23,
+        "pico8_colors_rgb_oklab": [
+          9,
+          9
+        ],
+        "pico8_px_differ": 324,
+        "endesga32_colors_rgb_oklab": [
+          14,
+          15
+        ],
+        "endesga32_px_differ": 254
+      },
+      "sd_cleric": {
+        "opaque_px": 1780,
+        "source_colors": 23,
+        "pico8_colors_rgb_oklab": [
+          9,
+          10
+        ],
+        "pico8_px_differ": 574,
+        "endesga32_colors_rgb_oklab": [
+          14,
+          14
+        ],
+        "endesga32_px_differ": 103
+      },
+      "coin": {
+        "opaque_px": 1997,
+        "source_colors": 18,
+        "pico8_colors_rgb_oklab": [
+          8,
+          7
+        ],
+        "pico8_px_differ": 966,
+        "endesga32_colors_rgb_oklab": [
+          9,
+          10
+        ],
+        "endesga32_px_differ": 1103
+      },
+      "key": {
+        "opaque_px": 679,
+        "source_colors": 16,
+        "pico8_colors_rgb_oklab": [
+          4,
+          4
+        ],
+        "pico8_px_differ": 28,
+        "endesga32_colors_rgb_oklab": [
+          4,
+          5
+        ],
+        "endesga32_px_differ": 60
+      }
+    }
+  },
+  "round2_six_candidates": {
+    "palettes": {
+      "endesga-32": {
+        "name": "Endesga 32",
+        "author": "ENDESGA",
+        "size": 32
+      },
+      "pear36": {
+        "name": "Pear36",
+        "author": "🍍PineappleOnPizza🍍(Comissions Open)",
+        "size": 36
+      },
+      "lospec500": {
+        "name": "Lospec500",
+        "author": "Unknown",
+        "size": 42
+      },
+      "apollo": {
+        "name": "Apollo",
+        "author": "AdamCYounis",
+        "size": 46
+      },
+      "resurrect-64": {
+        "name": "Resurrect 64",
+        "author": "Kerrie Lake",
+        "size": 64
+      },
+      "aap-64": {
+        "name": "AAP-64",
+        "author": "Adigun A. Polack",
+        "size": 64
+      }
+    },
+    "overall": {
+      "endesga-32": {
+        "mean_dE": 5.5,
+        "share_dE_over_8": 0.168
+      },
+      "pear36": {
+        "mean_dE": 7.82,
+        "share_dE_over_8": 0.347
+      },
+      "lospec500": {
+        "mean_dE": 5.33,
+        "share_dE_over_8": 0.158
+      },
+      "apollo": {
+        "mean_dE": 4.46,
+        "share_dE_over_8": 0.053
+      },
+      "resurrect-64": {
+        "mean_dE": 6.54,
+        "share_dE_over_8": 0.191
+      },
+      "aap-64": {
+        "mean_dE": 4.21,
+        "share_dE_over_8": 0.103
+      }
+    },
+    "per_sample": {
+      "knight": {
+        "endesga-32": {
+          "colors_used": 10,
+          "mean_dE": 5.16,
+          "p95_dE": 10.55,
+          "share_dE_over_8": 0.181
+        },
+        "pear36": {
+          "colors_used": 10,
+          "mean_dE": 6.99,
+          "p95_dE": 17.96,
+          "share_dE_over_8": 0.254
+        },
+        "lospec500": {
+          "colors_used": 12,
+          "mean_dE": 5.53,
+          "p95_dE": 11.1,
+          "share_dE_over_8": 0.139
+        },
+        "apollo": {
+          "colors_used": 14,
+          "mean_dE": 3.63,
+          "p95_dE": 7.04,
+          "share_dE_over_8": 0.027
+        },
+        "resurrect-64": {
+          "colors_used": 11,
+          "mean_dE": 6.82,
+          "p95_dE": 17.15,
+          "share_dE_over_8": 0.216
+        },
+        "aap-64": {
+          "colors_used": 17,
+          "mean_dE": 4.09,
+          "p95_dE": 13.52,
+          "share_dE_over_8": 0.09
+        }
+      },
+      "sword_knight": {
+        "endesga-32": {
+          "colors_used": 9,
+          "mean_dE": 5.22,
+          "p95_dE": 10.1,
+          "share_dE_over_8": 0.216
+        },
+        "pear36": {
+          "colors_used": 9,
+          "mean_dE": 6.96,
+          "p95_dE": 17.47,
+          "share_dE_over_8": 0.305
+        },
+        "lospec500": {
+          "colors_used": 11,
+          "mean_dE": 5.53,
+          "p95_dE": 9.77,
+          "share_dE_over_8": 0.222
+        },
+        "apollo": {
+          "colors_used": 14,
+          "mean_dE": 3.37,
+          "p95_dE": 5.74,
+          "share_dE_over_8": 0.004
+        },
+        "resurrect-64": {
+          "colors_used": 11,
+          "mean_dE": 6.57,
+          "p95_dE": 16.73,
+          "share_dE_over_8": 0.245
+        },
+        "aap-64": {
+          "colors_used": 14,
+          "mean_dE": 3.48,
+          "p95_dE": 7.56,
+          "share_dE_over_8": 0.004
+        }
+      },
+      "archer": {
+        "endesga-32": {
+          "colors_used": 14,
+          "mean_dE": 4.2,
+          "p95_dE": 6.54,
+          "share_dE_over_8": 0.027
+        },
+        "pear36": {
+          "colors_used": 12,
+          "mean_dE": 8.19,
+          "p95_dE": 12.96,
+          "share_dE_over_8": 0.553
+        },
+        "lospec500": {
+          "colors_used": 16,
+          "mean_dE": 4.97,
+          "p95_dE": 8.09,
+          "share_dE_over_8": 0.051
+        },
+        "apollo": {
+          "colors_used": 16,
+          "mean_dE": 4.79,
+          "p95_dE": 8.9,
+          "share_dE_over_8": 0.067
+        },
+        "resurrect-64": {
+          "colors_used": 17,
+          "mean_dE": 6.19,
+          "p95_dE": 11.88,
+          "share_dE_over_8": 0.187
+        },
+        "aap-64": {
+          "colors_used": 19,
+          "mean_dE": 3.59,
+          "p95_dE": 6.3,
+          "share_dE_over_8": 0.0
+        }
+      },
+      "cleric": {
+        "endesga-32": {
+          "colors_used": 14,
+          "mean_dE": 4.49,
+          "p95_dE": 9.87,
+          "share_dE_over_8": 0.153
+        },
+        "pear36": {
+          "colors_used": 15,
+          "mean_dE": 6.4,
+          "p95_dE": 17.25,
+          "share_dE_over_8": 0.228
+        },
+        "lospec500": {
+          "colors_used": 17,
+          "mean_dE": 4.01,
+          "p95_dE": 7.84,
+          "share_dE_over_8": 0.003
+        },
+        "apollo": {
+          "colors_used": 18,
+          "mean_dE": 3.84,
+          "p95_dE": 5.68,
+          "share_dE_over_8": 0.003
+        },
+        "resurrect-64": {
+          "colors_used": 14,
+          "mean_dE": 5.6,
+          "p95_dE": 16.48,
+          "share_dE_over_8": 0.115
+        },
+        "aap-64": {
+          "colors_used": 17,
+          "mean_dE": 3.79,
+          "p95_dE": 13.08,
+          "share_dE_over_8": 0.053
+        }
+      },
+      "sd_cleric": {
+        "endesga-32": {
+          "colors_used": 14,
+          "mean_dE": 3.69,
+          "p95_dE": 7.01,
+          "share_dE_over_8": 0.018
+        },
+        "pear36": {
+          "colors_used": 14,
+          "mean_dE": 6.66,
+          "p95_dE": 11.57,
+          "share_dE_over_8": 0.395
+        },
+        "lospec500": {
+          "colors_used": 17,
+          "mean_dE": 4.14,
+          "p95_dE": 6.34,
+          "share_dE_over_8": 0.037
+        },
+        "apollo": {
+          "colors_used": 17,
+          "mean_dE": 4.49,
+          "p95_dE": 6.5,
+          "share_dE_over_8": 0.014
+        },
+        "resurrect-64": {
+          "colors_used": 15,
+          "mean_dE": 5.43,
+          "p95_dE": 8.86,
+          "share_dE_over_8": 0.249
+        },
+        "aap-64": {
+          "colors_used": 21,
+          "mean_dE": 2.93,
+          "p95_dE": 5.96,
+          "share_dE_over_8": 0.0
+        }
+      },
+      "coin": {
+        "endesga-32": {
+          "colors_used": 9,
+          "mean_dE": 6.69,
+          "p95_dE": 8.03,
+          "share_dE_over_8": 0.253
+        },
+        "pear36": {
+          "colors_used": 11,
+          "mean_dE": 7.59,
+          "p95_dE": 9.34,
+          "share_dE_over_8": 0.236
+        },
+        "lospec500": {
+          "colors_used": 11,
+          "mean_dE": 5.09,
+          "p95_dE": 8.4,
+          "share_dE_over_8": 0.285
+        },
+        "apollo": {
+          "colors_used": 10,
+          "mean_dE": 4.11,
+          "p95_dE": 5.08,
+          "share_dE_over_8": 0.0
+        },
+        "resurrect-64": {
+          "colors_used": 9,
+          "mean_dE": 4.99,
+          "p95_dE": 7.13,
+          "share_dE_over_8": 0.009
+        },
+        "aap-64": {
+          "colors_used": 10,
+          "mean_dE": 5.64,
+          "p95_dE": 9.72,
+          "share_dE_over_8": 0.249
+        }
+      },
+      "key": {
+        "endesga-32": {
+          "colors_used": 4,
+          "mean_dE": 13.08,
+          "p95_dE": 20.78,
+          "share_dE_over_8": 0.549
+        },
+        "pear36": {
+          "colors_used": 4,
+          "mean_dE": 16.9,
+          "p95_dE": 28.09,
+          "share_dE_over_8": 0.577
+        },
+        "lospec500": {
+          "colors_used": 4,
+          "mean_dE": 11.86,
+          "p95_dE": 18.63,
+          "share_dE_over_8": 0.577
+        },
+        "apollo": {
+          "colors_used": 7,
+          "mean_dE": 9.69,
+          "p95_dE": 15.09,
+          "share_dE_over_8": 0.526
+        },
+        "resurrect-64": {
+          "colors_used": 5,
+          "mean_dE": 16.15,
+          "p95_dE": 27.32,
+          "share_dE_over_8": 0.577
+        },
+        "aap-64": {
+          "colors_used": 8,
+          "mean_dE": 7.34,
+          "p95_dE": 12.35,
+          "share_dE_over_8": 0.507
+        }
+      }
+    },
+    "note": "평균 dE와 dE>8 비율은 Apollo·AAP-64가 낮지만, 평균 dE는 정체성 색조(파랑 갑옷, 초록 망토 등)가 바뀌는 것을 잡지 못함 -> 3차에서 색조 지표 추가"
+  },
+  "round3_final_three": {
+    "stats": {
+      "endesga-32": {
+        "name": "Endesga 32",
+        "size": 32,
+        "palette_colors_used_by_7_samples": 20,
+        "lightness_error_mean_x100": 4.05,
+        "hue_shift_mean_deg_on_colored_px": 20.9,
+        "share_colored_px_hue_shift_over_20deg": 0.366,
+        "chroma_change_mean_x100": 0.12,
+        "neutral_colors_in_palette(C<0.02)": 1,
+        "darkest_color_chroma_x100": 3.4
+      },
+      "aap-64": {
+        "name": "AAP-64",
+        "size": 64,
+        "palette_colors_used_by_7_samples": 36,
+        "lightness_error_mean_x100": 2.85,
+        "hue_shift_mean_deg_on_colored_px": 20.9,
+        "share_colored_px_hue_shift_over_20deg": 0.464,
+        "chroma_change_mean_x100": -0.81,
+        "neutral_colors_in_palette(C<0.02)": 9,
+        "darkest_color_chroma_x100": 0.6
+      },
+      "apollo": {
+        "name": "Apollo",
+        "size": 46,
+        "palette_colors_used_by_7_samples": 29,
+        "lightness_error_mean_x100": 3.14,
+        "hue_shift_mean_deg_on_colored_px": 19.4,
+        "share_colored_px_hue_shift_over_20deg": 0.318,
+        "chroma_change_mean_x100": -1.03,
+        "neutral_colors_in_palette(C<0.02)": 3,
+        "darkest_color_chroma_x100": 2.2
+      }
+    },
+    "synthetic_material_ramps": {
+      "note": "재질마다 OKLCh 색조·채도를 고정하고 명도 8단계로 합성한 색 단계(실제 그림 아님)를 투영한 값. 올리브 피부는 셋 다 부적합, 금은 Apollo가 가장 가까움",
+      "values": {
+        "olive skin (goblin-like)": {
+          "endesga-32": {
+            "distinct_steps": 8,
+            "hue_shift_deg": 81.9,
+            "mean_dE_x100": 9.3
+          },
+          "aap-64": {
+            "distinct_steps": 7,
+            "hue_shift_deg": 48.6,
+            "mean_dE_x100": 6.4
+          },
+          "apollo": {
+            "distinct_steps": 7,
+            "hue_shift_deg": 53.8,
+            "mean_dE_x100": 8.6
+          }
+        },
+        "peach skin": {
+          "endesga-32": {
+            "distinct_steps": 8,
+            "hue_shift_deg": 31.8,
+            "mean_dE_x100": 5.5
+          },
+          "aap-64": {
+            "distinct_steps": 8,
+            "hue_shift_deg": 22.1,
+            "mean_dE_x100": 3.9
+          },
+          "apollo": {
+            "distinct_steps": 8,
+            "hue_shift_deg": 20.4,
+            "mean_dE_x100": 4.4
+          }
+        },
+        "gold": {
+          "endesga-32": {
+            "distinct_steps": 6,
+            "hue_shift_deg": 42.2,
+            "mean_dE_x100": 8.9
+          },
+          "aap-64": {
+            "distinct_steps": 5,
+            "hue_shift_deg": 35.8,
+            "mean_dE_x100": 7.9
+          },
+          "apollo": {
+            "distinct_steps": 6,
+            "hue_shift_deg": 24.5,
+            "mean_dE_x100": 5.5
+          }
+        },
+        "leather brown": {
+          "endesga-32": {
+            "distinct_steps": 8,
+            "hue_shift_deg": 33.0,
+            "mean_dE_x100": 5.7
+          },
+          "aap-64": {
+            "distinct_steps": 8,
+            "hue_shift_deg": 14.8,
+            "mean_dE_x100": 3.3
+          },
+          "apollo": {
+            "distinct_steps": 7,
+            "hue_shift_deg": 24.0,
+            "mean_dE_x100": 4.4
+          }
+        },
+        "blue cloth": {
+          "endesga-32": {
+            "distinct_steps": 5,
+            "hue_shift_deg": 8.3,
+            "mean_dE_x100": 7.4
+          },
+          "aap-64": {
+            "distinct_steps": 5,
+            "hue_shift_deg": 13.4,
+            "mean_dE_x100": 5.9
+          },
+          "apollo": {
+            "distinct_steps": 6,
+            "hue_shift_deg": 23.7,
+            "mean_dE_x100": 6.9
+          }
+        },
+        "green cloth": {
+          "endesga-32": {
+            "distinct_steps": 7,
+            "hue_shift_deg": 71.3,
+            "mean_dE_x100": 10.7
+          },
+          "aap-64": {
+            "distinct_steps": 6,
+            "hue_shift_deg": 26.9,
+            "mean_dE_x100": 6.3
+          },
+          "apollo": {
+            "distinct_steps": 8,
+            "hue_shift_deg": 37.6,
+            "mean_dE_x100": 8.5
+          }
+        },
+        "steel (cool gray)": {
+          "endesga-32": {
+            "distinct_steps": 6,
+            "hue_shift_deg": null,
+            "mean_dE_x100": 5.4
+          },
+          "aap-64": {
+            "distinct_steps": 7,
+            "hue_shift_deg": null,
+            "mean_dE_x100": 3.1
+          },
+          "apollo": {
+            "distinct_steps": 7,
+            "hue_shift_deg": null,
+            "mean_dE_x100": 3.4
+          }
+        },
+        "neutral black/gray": {
+          "endesga-32": {
+            "distinct_steps": 6,
+            "hue_shift_deg": null,
+            "mean_dE_x100": 6.1
+          },
+          "aap-64": {
+            "distinct_steps": 8,
+            "hue_shift_deg": null,
+            "mean_dE_x100": 4.1
+          },
+          "apollo": {
+            "distinct_steps": 8,
+            "hue_shift_deg": null,
+            "mean_dE_x100": 3.9
+          }
+        }
+      }
+    },
+    "agent_observations": {
+      "note": "에이전트가 비교 이미지를 보고 적은 관찰이며 팔레트별 사람 판정이 아님",
+      "endesga-32": "기사 파랑·궁수 초록을 가장 잘 유지. 금속·검정이 남보라로, 금이 주황으로 감",
+      "aap-64": "기사 갑옷이 청록, 궁수 초록이 갈회색으로 감(비권장). SD 성직자 얼굴은 가장 좋음",
+      "apollo": "금색이 가장 좋음. 갑옷이 회녹색으로 감"
+    }
+  },
+  "cohesion_without_fixed_palette": {
+    "colors_per_master": {
+      "knight": 23,
+      "sword_knight": 23,
+      "archer": 23,
+      "cleric": 23,
+      "sd_cleric": 23,
+      "coin": 18,
+      "key": 16
+    },
+    "sum": 149,
+    "exact_unique_across_7": 146,
+    "groups_after_merging_dE_under_2": 103,
+    "knight_vs_sword_knight_shared_exact_colors": 1,
+    "note": "승인 마스터끼리 색을 거의 공유하지 않는데도 640x360 라인업에서 같은 게임으로 보임 -> 지금의 통일감은 공용 팔레트가 아니라 같은 생성기(Krea2 + Pixel64 LoRA + Refiner)에서 옴"
+  },
+  "decision": {
+    "fixed_palette": "보류. 공용 고정 팔레트에 투영하면 세 후보 모두 정체성 색이나 재질 색이 바뀌고, 지금 얻을 이득(통일감)은 이미 생성기에서 나옴",
+    "keep": "캐릭터별 마스터 팔레트 고정(motion64 프레임은 마스터 팔레트로 잠금), 편집은 원본 팔레트 유지. --palette-file은 그대로 두되 쓰면 사람 검토 항목",
+    "revisit_when": [
+      "다른 출처를 섞을 때(P4 픽셀 네이티브 생성기, 배경·타일·UI)",
+      "팔레트 스왑 변형(색만 바꾼 적·아군)이 필요할 때",
+      "엔진에서 조명·색 보정 후 팔레트로 되돌리는 처리가 필요할 때"
+    ],
+    "candidates_if_revisited": {
+      "endesga-32": "정체성 색(파랑·초록) 유지 우선",
+      "apollo": "재질 폭(금·가죽·금속 단계) 우선",
+      "aap-64": "비권장(파랑->청록, 초록->갈회색)"
+    }
+  },
+  "limits": [
+    "팔레트별 결과는 에이전트 측정·관찰이며 사람 판정이 아님",
+    "고블린(올리브 피부) 원본이 없어 합성 색 단계로만 확인",
+    "평균 dE는 정체성 색조 변화를 잡지 못함",
+    "비교 이미지·스크립트는 세션 임시 폴더에만 있고 커밋하지 않음"
+  ]
+}
