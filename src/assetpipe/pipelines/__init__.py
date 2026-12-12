@@ -6,6 +6,7 @@ from ..brief import validate
 from ..registry import load_registry
 from ..router import route
 from ..manifests import write, now
+from ..manifests.execution import ExecutionRecord
 from .._ported.config import load_config
 from ..providers.base import ProviderError
 from ..providers.cli_runner import assert_not_nested
@@ -84,17 +85,21 @@ def create(brief, root, output=None, seed=None, *, resolver=None, clip=None, exp
     directory = Path(output).resolve() if output else root / 'workspace' / project_id / 'runs' / brief['asset_id'] / uuid4().hex[:12]
     if resolver is not None:
         directory = resolver(directory, strict=False)
+    # 순수 입력 오류는 실행 폴더를 만들기 전에 거부한다.
+    if palette_source is not None and brief['constraints']['palette'] != palette_source['colors']:
+        raise ValueError('PALETTE_SOURCE_MISMATCH: brief palette differs from the pinned palette file')
     directory.mkdir(parents=True, exist_ok=False)
+    # 시작 증거는 run 안의 별도 파일에 배타적으로 만든다. 같은 폴더에 두 번 진입할 수 없다.
+    record = ExecutionRecord.start(directory)
     manifest = {'schema_version': 1, 'project_id': project_id, 'asset_id': brief['asset_id'], 'input_type': brief['source']['type'], 'asset_brief': brief,
         'output_class': brief['output_class'], 'workflow': {}, 'generation': {}, 'pipeline_steps': [], 'qa_results': [],
         'outputs': [], 'timestamps': {'started': now()}, 'status': 'RUNNING', 'game_ready': False}
     if palette_source is not None:
-        if brief['constraints']['palette'] != palette_source['colors']:
-            raise ValueError('PALETTE_SOURCE_MISMATCH: brief palette differs from the pinned palette file')
         manifest['palette_source'] = {k: palette_source[k] for k in ('path', 'sha256', 'format', 'color_count')}
     path = directory / 'run_manifest.json'
-    write(path, manifest)
+    error = None
     try:
+        write(path, manifest)
         registry = load_registry(root)
         # Keep CLI/direct execution on the same blocking preflight used by MCP.
         # The import is local to avoid an import cycle while api.py imports pixel animation preflight.
@@ -123,6 +128,8 @@ def create(brief, root, output=None, seed=None, *, resolver=None, clip=None, exp
         write(path, manifest)
         config = load_config(root / 'config/pipeline.yaml')
         kind = brief['output_class']
+        # 여기부터 provider 코드가 실행된다. 이 표시는 큐 접수 증거가 아니다.
+        record.mark('DISPATCH_IMMINENT', engine=engine, scope='PIPELINE')
         if kind == 'SFX':
             from .sfx import run
             if clip is None:
@@ -144,6 +151,7 @@ def create(brief, root, output=None, seed=None, *, resolver=None, clip=None, exp
                 from ..styles.overrides import reserve_generation
                 manifest['generation']['compiled_prompt'] = compile_prompt(brief, workflow, root)
                 manifest['override']['budget_reservation'] = reserve_generation(brief, root, decision)
+                record.reference('budget_reservation', 'run_manifest.json#/override/budget_reservation')
                 manifest['override']['generation_state'] = 'DISPATCH_STARTED'
                 write(path, manifest)
             # CLI provider에는 임의로 만든 seed를 넘기지 않는다(사용자가 지정한 값만 '요청됨'으로 기록).
@@ -152,30 +160,83 @@ def create(brief, root, output=None, seed=None, *, resolver=None, clip=None, exp
                 manifest['override']['generation_state'] = 'GENERATED_REVIEW_REQUIRED'
         else:
             nonpixel_animation.run()
+        record.mark('OUTPUTS_SECURED', outputs=len(manifest['outputs']),
+                    rejected=len(manifest['generation'].get('rejected_outputs', [])))
+        record.mark('FINAL_QA', status=manifest['status'])
+    except BaseException as exc:
+        error = exc
+        if isinstance(exc, Exception):
+            # 사용자 조치가 필요한 provider 상태(BLOCKED/UNAVAILABLE)는 일반 실패와 구분해 기록한다.
+            manifest['status'] = exc.status if isinstance(exc, ProviderError) else 'FAILED'
+            manifest['error'] = str(exc)
+            if isinstance(exc, ProviderError):
+                manifest['error_code'] = exc.code
+        _note(record, exc.code if isinstance(exc, ProviderError) else 'EXECUTION_FAILED', type(exc).__name__)
+    # 최종화: 손상된 보조 기록은 각자 처리한다. 최초 오류를 덮지 않고 부수 오류로 따로 남긴다.
+    secondary = _merge_sidecars(directory, brief, manifest)
+    manifest['timestamps']['finished'] = now()
+    if error is None and secondary:
+        manifest.update(status='FAILED', error='FINALIZATION_FAILED: ' + ', '.join(secondary),
+                        error_code='FINALIZATION_FAILED')
+        error = RuntimeError(manifest['error'])
+    for code in secondary:
+        _note(record, code)
+    written = True
+    try:
+        write(path, manifest)
     except Exception as exc:
-        # 사용자 조치가 필요한 provider 상태(BLOCKED/UNAVAILABLE)는 일반 실패와 구분해 기록한다.
-        manifest['status'] = exc.status if isinstance(exc, ProviderError) else 'FAILED'
-        manifest['error'] = str(exc)
-        if isinstance(exc, ProviderError):
-            manifest['error_code'] = exc.code
-        raise
-    finally:
-        compiled_path = directory / '010_generation/compiled_prompt.json'
-        if compiled_path.exists():
+        # 마지막 쓰기가 실패하면 성공을 반환하지 않는다. 앞선 실패가 있으면 그것이 원인으로 남는다.
+        written = False
+        _note(record, 'MANIFEST_WRITE_FAILED', type(exc).__name__)
+        error = error or exc
+    try:
+        record.finish(manifest['status'], manifest_written=written)
+    except Exception as exc:
+        error = error or exc
+    if error is not None:
+        raise error
+    return path
+
+
+def _note(record, code, kind=None):
+    """Record an error on the execution record without replacing the error being handled."""
+    try:
+        record.error(code, kind)
+    except Exception:
+        pass
+
+
+def _merge_sidecars(directory, brief, manifest):
+    """Copy provider sidecars into the manifest; return a code for each one that is unreadable."""
+    import hashlib
+    secondary = []
+    compiled_path = directory / '010_generation/compiled_prompt.json'
+    if compiled_path.exists():
+        try:
             manifest['generation']['compiled_prompt'] = json.loads(compiled_path.read_text(encoding='utf-8'))
-        generation = directory / '010_generation/generation.json'
-        if generation.exists():
+        except (OSError, ValueError):
+            secondary.append('COMPILED_PROMPT_UNREADABLE')
+    generation = directory / '010_generation/generation.json'
+    if generation.exists():
+        try:
             generated = json.loads(generation.read_text(encoding='utf-8'))
-            manifest['generation'].update({'seed': generated['seed'], 'prompt': generated['prompt'], 'negative_prompt': generated['negative_prompt'], 'comfy_prompt_id': generated['prompt_id'], 'resolution': [generated['generation_parameters'].get('width'), generated['generation_parameters'].get('height')], 'parameters': generated['generation_parameters']})
-            if brief['output_class'] in {'SFX', 'BGM'}:
+            merged = {'seed': generated['seed'], 'prompt': generated['prompt'], 'negative_prompt': generated['negative_prompt'], 'comfy_prompt_id': generated['prompt_id'], 'resolution': [generated['generation_parameters'].get('width'), generated['generation_parameters'].get('height')], 'parameters': generated['generation_parameters']}
+            audio = brief['output_class'] in {'SFX', 'BGM'}
+            if audio:
+                merged.pop('resolution')
+                merged['duration_seconds'] = generated['generation_parameters']['duration_seconds']
+        except (OSError, ValueError, LookupError, TypeError, AttributeError):
+            secondary.append('GENERATION_RECORD_UNREADABLE')
+        else:
+            manifest['generation'].update(merged)
+            if audio:
                 manifest['generation'].pop('resolution', None)
-                manifest['generation']['duration_seconds'] = generated['generation_parameters']['duration_seconds']
-        manifest['timestamps']['finished'] = now()
-        if manifest.get('override'):
-            import hashlib
+    if manifest.get('override'):
+        try:
             originals = manifest['outputs'] + manifest['generation'].get('rejected_outputs', [])
             manifest['override']['original_outputs'] = [
                 {'path': str(file), 'sha256': hashlib.sha256(Path(file).read_bytes()).hexdigest()}
                 for file in dict.fromkeys(originals) if Path(file).is_file()]
-        write(path, manifest)
-    return path
+        except OSError:
+            secondary.append('ORIGINAL_OUTPUT_UNREADABLE')
+    return secondary
