@@ -1,5 +1,7 @@
 # M3 factory planning index
 
+**AI 호출용 에셋 생산 엔진 설계 (2026-12-12)** — [작업 배정표와 위임 지시문](asset-engine/README.md) · [기존 엔진 보완](asset-engine/engine.md) · [호스트 연결](asset-engine/hosts.md) · [선례 조사](../research/ASSET_ENGINE_PRECEDENTS_20261212.md). 설계 단계이며 실행이나 배포를 허가하지 않는다.
+
 **Current priority (2026-10-27):** build the nonpixel still/animation pipeline;
 pixel paths remain a research workstream. See the
 [current production plan](NONPIXEL_PRODUCTION_PLAN_20261027.md).
@@ -11,7 +13,7 @@ and production activation remain blocked/unverified. See
 
 **Pixel64 (reopened 2026-11-07):** [Pixel64 production plan](PIXEL64_PRODUCTION_PLAN_20261107.md) restarts the Krea2 64px path, LoRA `.magnitude` loader, 64px region edits and one pixel-native generator comparison. 32px stays on hold.
 
-**Pixel64 에이전트 수정 (2026-12-12 지시서):** [에이전트 수정 지시서](PIXEL64_AGENT_EDIT_DIRECTIVE_20261212.md)는 에이전트가 Aseprite에서 고치고 사용자는 눈으로 검수·승인하는 경로의 수정 세션 기록, 수정된 마스터 승인, 장부 변경을 정한다. 아직 구현 전이다.
+**Pixel64 에이전트 수정 (2026-12-12 지시서):** [에이전트 수정 지시서](PIXEL64_AGENT_EDIT_DIRECTIVE_20261212.md)는 에이전트가 Aseprite에서 고치고 사용자는 눈으로 검수·승인하는 경로의 수정 세션 기록, 수정된 마스터 승인, 장부 변경을 정한다. D0–D3은 b16a2fa에서 구현했다. 실제 후보 검수와 D4는 별도다.
 
 **Pixel128 (plan only, awaiting reopen):** [Pixel128 research plan](PIXEL128_RESEARCH_PLAN_20261107.md) scopes 128px to bosses/large monsters and dialogue portraits with frame animation; no execution until the user reopens it.
 

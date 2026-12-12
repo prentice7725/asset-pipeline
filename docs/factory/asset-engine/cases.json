@@ -1,0 +1,424 @@
+{
+  "version": 1,
+  "engine": [
+    {
+      "id": "failed_png",
+      "owner": "E1",
+      "raw_status": "FAILED",
+      "evidence": {
+        "final_gate": "FAIL",
+        "outputs": [
+          "bad.png"
+        ]
+      },
+      "expect": {
+        "execution": "FAILED",
+        "review": "NOT_ELIGIBLE",
+        "action": "INSPECT_FAILURE",
+        "game_ready": false
+      }
+    },
+    {
+      "id": "unknown_suffix",
+      "owner": "E1",
+      "raw_status": "NEW_REVIEW_REQUIRED",
+      "evidence": {},
+      "expect": {
+        "execution": "UNKNOWN",
+        "review": "NOT_ELIGIBLE",
+        "action": "INSPECT_EVIDENCE",
+        "game_ready": false
+      }
+    },
+    {
+      "id": "outside_root",
+      "owner": "E1",
+      "raw_status": "CANDIDATE_READY_REVIEW_REQUIRED",
+      "evidence": {
+        "contained": false
+      },
+      "expect": {
+        "execution": "BLOCKED",
+        "review": "NOT_ELIGIBLE",
+        "action": "INSPECT_EVIDENCE",
+        "game_ready": false
+      }
+    },
+    {
+      "id": "lost_receipt",
+      "owner": "E2",
+      "raw_status": "RUNNING",
+      "evidence": {
+        "dispatch": "ATTEMPTED",
+        "prompt_id": null,
+        "live": false
+      },
+      "expect": {
+        "execution": "UNKNOWN",
+        "review": "NOT_ELIGIBLE",
+        "action": "RECONCILE_ONLY",
+        "game_ready": false
+      }
+    },
+    {
+      "id": "verified_running",
+      "owner": "E2",
+      "raw_status": "STARTING",
+      "evidence": {
+        "live": true
+      },
+      "expect": {
+        "execution": "RUNNING",
+        "review": "NOT_ELIGIBLE",
+        "action": "POLL",
+        "game_ready": false
+      }
+    },
+    {
+      "id": "bad_sidecar",
+      "owner": "E2",
+      "raw_status": "FAILED",
+      "evidence": {
+        "original_error": "PROVIDER_FAILED",
+        "generation_json": "TRUNCATED"
+      },
+      "expect": {
+        "execution": "FAILED",
+        "review": "NOT_ELIGIBLE",
+        "action": "INSPECT_FAILURE",
+        "game_ready": false
+      }
+    },
+    {
+      "id": "ambiguous_png",
+      "owner": "E3",
+      "raw_status": "CANDIDATE_READY_REVIEW_REQUIRED",
+      "evidence": {
+        "role": "IMAGE",
+        "matched": 2
+      },
+      "expect": {
+        "execution": "BLOCKED",
+        "review": "NOT_ELIGIBLE",
+        "action": "INSPECT_EVIDENCE",
+        "game_ready": false
+      }
+    },
+    {
+      "id": "valid_portrait",
+      "owner": "E3",
+      "raw_status": "CANDIDATE_READY_REVIEW_REQUIRED",
+      "evidence": {
+        "role": "IMAGE",
+        "final_gate": "PASS"
+      },
+      "expect": {
+        "execution": "COMPLETED",
+        "review": "HUMAN_REQUIRED",
+        "action": "REQUEST_HUMAN_REVIEW",
+        "game_ready": false
+      }
+    },
+    {
+      "id": "variant_parent_drift",
+      "owner": "E3",
+      "raw_status": "CANDIDATE_REVIEW_REQUIRED",
+      "evidence": {
+        "parent_hash_matches": false
+      },
+      "expect": {
+        "execution": "BLOCKED",
+        "review": "NOT_ELIGIBLE",
+        "action": "INSPECT_EVIDENCE",
+        "game_ready": false
+      }
+    },
+    {
+      "id": "pixel_review",
+      "owner": "E4",
+      "raw_status": "PIXEL_GATE_REVIEW_REQUIRED",
+      "evidence": {
+        "final_gate": "NEEDS_REVIEW"
+      },
+      "expect": {
+        "execution": "COMPLETED",
+        "review": "TECHNICAL_REQUIRED",
+        "action": "REQUEST_TECHNICAL_REVIEW",
+        "game_ready": false
+      }
+    },
+    {
+      "id": "size_review",
+      "owner": "E4",
+      "raw_status": "RESOLUTION_REVIEW_REQUIRED",
+      "evidence": {
+        "final_gate": "PASS"
+      },
+      "expect": {
+        "execution": "COMPLETED",
+        "review": "RESOLUTION_REQUIRED",
+        "action": "REQUEST_RESOLUTION_REVIEW",
+        "game_ready": false
+      }
+    },
+    {
+      "id": "approved_edit",
+      "owner": "E4",
+      "raw_status": "EXPORT_READY_REVIEW_REQUIRED",
+      "evidence": {
+        "role": "OPAQUE_MASTER",
+        "approval": "VALID_FOR_ROLE"
+      },
+      "expect": {
+        "execution": "COMPLETED",
+        "review": "APPROVED_FOR_SCOPE",
+        "action": "CHECK_TARGET_IMPORT",
+        "game_ready": false
+      }
+    },
+    {
+      "id": "wrong_delivery",
+      "owner": "E4",
+      "raw_status": "EXPORT_READY_REVIEW_REQUIRED",
+      "evidence": {
+        "role": "TRANSPARENT_DELIVERY",
+        "delivery_source_matches": false
+      },
+      "expect": {
+        "execution": "BLOCKED",
+        "review": "NOT_ELIGIBLE",
+        "action": "INSPECT_EVIDENCE",
+        "game_ready": false
+      }
+    },
+    {
+      "id": "attack_loops",
+      "owner": "E5",
+      "raw_status": "EXPORT_READY_REVIEW_REQUIRED",
+      "evidence": {
+        "action": "attack",
+        "loop": true,
+        "final_gate": "FAIL"
+      },
+      "expect": {
+        "execution": "FAILED",
+        "review": "NOT_ELIGIBLE",
+        "action": "INSPECT_FAILURE",
+        "game_ready": false
+      }
+    },
+    {
+      "id": "motion_candidate",
+      "owner": "E5",
+      "raw_status": "CANDIDATE_REVIEW_REQUIRED",
+      "evidence": {
+        "engine_import": "NOT_RUN",
+        "bundle_valid": true
+      },
+      "expect": {
+        "execution": "COMPLETED",
+        "review": "HUMAN_REQUIRED",
+        "action": "REQUEST_HUMAN_REVIEW",
+        "game_ready": false
+      }
+    },
+    {
+      "id": "wav_review",
+      "owner": "E6",
+      "raw_status": "AUDIO_CANDIDATE_READY_REVIEW_REQUIRED",
+      "evidence": {
+        "role": "AUDIO_WAV",
+        "final_gate": "PASS"
+      },
+      "expect": {
+        "execution": "COMPLETED",
+        "review": "LISTENING_REQUIRED",
+        "action": "REQUEST_LISTENING",
+        "game_ready": false
+      }
+    },
+    {
+      "id": "listening_hold",
+      "owner": "E6",
+      "raw_status": "AUDIO_CANDIDATE_READY_REVIEW_REQUIRED",
+      "evidence": {
+        "listening": "HOLD"
+      },
+      "expect": {
+        "execution": "COMPLETED",
+        "review": "HOLD",
+        "action": "INSPECT_FAILURE",
+        "game_ready": false
+      }
+    },
+    {
+      "id": "missing_rfxgen",
+      "owner": "E6",
+      "raw_status": "UNAVAILABLE",
+      "evidence": {
+        "dispatch": "NOT_SENT"
+      },
+      "expect": {
+        "execution": "BLOCKED",
+        "review": "NOT_ELIGIBLE",
+        "action": "CHECK_ENVIRONMENT",
+        "game_ready": false
+      }
+    }
+  ],
+  "hosts": [
+    {
+      "owner": "H1",
+      "id": "lost_child",
+      "events": [
+        "STARTING",
+        "NO_CHILD",
+        "NO_MANIFEST"
+      ],
+      "expect": {
+        "outcome": "RUN_STATE_UNKNOWN",
+        "generate_calls": 0,
+        "game_writes": 0
+      }
+    },
+    {
+      "owner": "H2",
+      "id": "evidence_demotion",
+      "events": [
+        "VALIDATED",
+        "EXPERIMENTAL",
+        "NO_CONSENT"
+      ],
+      "expect": {
+        "outcome": "BLOCKED",
+        "generate_calls": 0,
+        "game_writes": 0
+      }
+    },
+    {
+      "owner": "H3",
+      "id": "tool_error",
+      "events": [
+        "isError"
+      ],
+      "expect": {
+        "outcome": "STOP",
+        "generate_calls": 0,
+        "game_writes": 0
+      }
+    },
+    {
+      "owner": "H4",
+      "id": "missing_resolution",
+      "events": [
+        "PIXEL_STATIC",
+        "krea2_pixel64",
+        "NATIVE_64"
+      ],
+      "expect": {
+        "outcome": "ROUTED",
+        "generate_calls": 0,
+        "game_writes": 0
+      }
+    },
+    {
+      "owner": "H4",
+      "id": "lost_generate_response",
+      "events": [
+        "ROUTED",
+        "SENT",
+        "NO_RUN_ID"
+      ],
+      "expect": {
+        "outcome": "UNKNOWN",
+        "generate_calls": 1,
+        "game_writes": 0
+      }
+    },
+    {
+      "owner": "H4",
+      "id": "resume_existing",
+      "events": [
+        "KNOWN_RUN_ID",
+        "TIMEOUT",
+        "RECONNECT",
+        "REVIEW_REQUIRED"
+      ],
+      "expect": {
+        "outcome": "REVIEW_REQUIRED",
+        "generate_calls": 0,
+        "game_writes": 0
+      }
+    },
+    {
+      "owner": "H4",
+      "id": "blocked_second",
+      "events": [
+        "ROUTED",
+        "RUNNING",
+        "UNAVAILABLE",
+        "MORE_CANDIDATES"
+      ],
+      "expect": {
+        "outcome": "STOP",
+        "generate_calls": 1,
+        "game_writes": 0
+      }
+    },
+    {
+      "owner": "H4",
+      "id": "failed_pick",
+      "events": [
+        "FAILED",
+        "PNG_EXISTS",
+        "PICK_APPROVED"
+      ],
+      "expect": {
+        "outcome": "REJECT_PICK",
+        "generate_calls": 0,
+        "game_writes": 0
+      }
+    },
+    {
+      "owner": "H4",
+      "id": "tampered_from",
+      "events": [
+        "REVIEW_REQUIRED",
+        "FROM_HASH_MISMATCH",
+        "PICK_APPROVED"
+      ],
+      "expect": {
+        "outcome": "REJECT_PICK",
+        "generate_calls": 0,
+        "game_writes": 0
+      }
+    },
+    {
+      "owner": "H4",
+      "id": "valid_pick",
+      "events": [
+        "VERIFIED_IMAGE",
+        "SCOPE_OK",
+        "PICK_APPROVED"
+      ],
+      "expect": {
+        "outcome": "COPIED",
+        "generate_calls": 0,
+        "game_writes": 1
+      }
+    },
+    {
+      "owner": "H5",
+      "id": "old_response",
+      "events": [
+        "LEGACY",
+        "AMBIGUOUS_ROLE"
+      ],
+      "expect": {
+        "outcome": "REVIEW_ONLY",
+        "generate_calls": 0,
+        "game_writes": 0
+      }
+    }
+  ]
+}
