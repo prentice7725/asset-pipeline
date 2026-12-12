@@ -42,7 +42,11 @@ def capabilities(root):
     readiness = diagnose_providers(config)
     external = {k: {'engine': v['engine'], 'status': v['status'], 'selection': v.get('selection'), 'capabilities': v['capabilities'], 'validation': v.get('validation', {}).get('status')}
         for k, v in registry.items() if v.get('engine', 'comfyui') != 'comfyui'}
-    return {'supported_output_classes': OUTPUT_CLASSES, 'input_types': ['DIRECT_PROMPT', 'REFERENCE_IMAGE', 'PROJECT_SOURCES'],
+    from .results.capabilities import matrix
+    environment = {'comfyui': comfy, 'aseprite': aseprite, 'ffmpeg': {'ready': bool(shutil.which('ffmpeg'))}}
+    # capabilities_v1: 인터페이스별 실제 지원 범위. 실행 권한을 주지 않으며 기존 필드는 그대로 둔다.
+    return {'capabilities_v1': matrix(registry, environment=environment, providers=readiness),
+        'supported_output_classes': OUTPUT_CLASSES, 'input_types': ['DIRECT_PROMPT', 'REFERENCE_IMAGE', 'PROJECT_SOURCES'],
         'active_workflows': {k: {'output_class': v['output_class'], 'capabilities': v['capabilities'], 'tags': v['tags']} for k, v in registry.items() if v['status'] == 'ACTIVE'},
         # VALIDATED: 실제 생성 증거가 지금 그래프와 맞는 워크플로. workflow id로 지정하면 allow_experimental 없이 쓴다.
         'validated_workflows': {k: {'output_class': v['output_class'], 'capabilities': v['capabilities'], 'tags': v['tags'],
@@ -55,7 +59,7 @@ def capabilities(root):
             'reference_count': 1, 'source': 'existing NONPIXEL_IMAGE parent', 'automatic_generation': False,
             'generation_requires': ['prepared generation job', 'existing authorization', 'explicit consent', 'existing video executor gates'],
             'review_state': 'REVIEW_REQUIRED', 'game_ready': False},
-        'environment_readiness': {'comfyui': comfy, 'aseprite': aseprite, 'ffmpeg': {'ready': bool(shutil.which('ffmpeg'))}},
+        'environment_readiness': environment,
         'limitations': ['codex_cli/grok_cli are EXPERIMENTAL, NONPIXEL_IMAGE only; request them by workflow id with allow_experimental. Seed, exact resolution, transparency and native negative prompts are unsupported; no automatic fallback between providers', 'NONPIXEL_ANIMATION requires an explicit pinned motion job; prompt/brief-only video execution remains unavailable', 'Eight reviewed blue-tunic/white-background walk phases only', 'Existing reviewed motion required; idle and attack are unsupported', 'krea2_pixel64 (VALIDATED, PIXEL_STATIC 64x64) needs the repository DoRA node installed in ComfyUI and is requested by workflow id; runs stop at RESOLUTION_REVIEW_REQUIRED, the transparent copy is a review candidate, and resolution review, Aseprite review and static approval are human CLI steps (review-resolution, export-static, approve-static)', 'BGM (audio_yue2_bgm) is EXPERIMENTAL with no real-generation evidence; request it by workflow id with allow_experimental. Instrumental by default; vocals, mood and loop seams require listening review', 'SFX synth (sfx_rfxgen) is EXPERIMENTAL with no real-execution evidence; it renders an explicit hash-pinned rfxgen .rfx (brief synth object, workflow id, allow_experimental), never interprets prompts, and still requires listening review']}
 
 def build_brief(*, request_text, output_class, asset_id='asset', source_documents=(), reference_image=None, action=None, prepared_brief=None, workflow_id=None):
