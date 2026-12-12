@@ -88,3 +88,78 @@ def write_engine_resources(output, frames, fps, *, action, asset_id, placement, 
         'phaser': {'texture_key': names['phaser_key'], 'origin': [pivot[0]/size[0], pivot[1]/size[1]]},
         'source_frame_indices': [row['original_source_frame_index'] for row in frames],
         'review_state': 'REVIEW_REQUIRED', 'game_ready': False})
+
+
+def read_engine_resources(output, *, action, asset_id):
+    """Read the engine files back from disk and return what they actually say.
+
+    Godot, Phaser and placement are parsed independently and must agree with each other and
+    with the sheet's real pixel size. Nothing is taken from the manifest that wrote them.
+    Raises ValueError('MOTION_EXPORT_MISMATCH: ...') on the first disagreement.
+    """
+    def fail(what):
+        raise ValueError(f'MOTION_EXPORT_MISMATCH: {what}')
+
+    output = Path(output)
+    names = resource_names(action, asset_id)
+    try:
+        with Image.open(output / 'sprites.png') as image:
+            sheet = list(image.size)
+        godot = (output / names['godot_resource']).read_text(encoding='utf-8')
+        atlas = json.loads((output / 'phaser-atlas.json').read_text(encoding='utf-8'))
+        animation = json.loads((output / 'phaser-animation.json').read_text(encoding='utf-8'))
+        placement = json.loads((output / 'placement.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError) as error:
+        raise ValueError(f'MOTION_EXPORT_MISMATCH: unreadable engine file ({type(error).__name__})') from None
+    try:
+        rects = [[int(v) for v in row] for row in
+                 re.findall(r'region = Rect2\((\d+), (\d+), (\d+), (\d+)\)', godot)]
+        entries = re.findall(r'\{"duration":([0-9.]+),"texture":SubResource\("Frame_(\d+)"\)\}', godot)
+        tail = re.search(r'\],"loop":(true|false),"name":&"([^"]*)","speed":([0-9.]+)\}\]', godot)
+        if tail is None or [int(i) for _, i in entries] != list(range(len(rects))) or not rects:
+            fail('godot frames')
+        fps = float(tail.group(3))
+        base_ms = 1000 / fps
+        godot_ms = [float(d) * base_ms for d, _ in entries]
+        frames = animation['frames']
+        phaser_rects = [[atlas['frames'][row['frame']]['frame'][k] for k in 'xywh'] for row in frames]
+        phaser_ms = [base_ms + row.get('duration', 0) for row in frames]
+        if tail.group(2) != names['animation'] or placement['animation'] != names:
+            fail('animation name')
+        if animation['key'] != names['phaser_key'] or any(row['key'] != names['phaser_key'] for row in frames):
+            fail('phaser key')
+        if [row['frame'] for row in frames] != [f'frame_{i:04d}' for i in range(len(rects))] or len(atlas['frames']) != len(rects):
+            fail('frame order or count')
+        if phaser_rects != rects:
+            fail('frame rects')
+        if float(animation['frameRate']) != fps:
+            fail('fps')
+        loop = tail.group(1) == 'true'
+        if animation['repeat'] != (-1 if loop else 0):
+            fail('loop')
+        if any(abs(a - b) > 1 for a, b in zip(godot_ms, phaser_ms)):
+            fail('frame durations')
+        size = atlas['meta']['size']
+        if [size['w'], size['h']] != sheet:
+            fail('sheet size')
+        if any(x < 0 or y < 0 or w <= 0 or h <= 0 or x + w > sheet[0] or y + h > sheet[1] for x, y, w, h in rects):
+            fail('sheet bounds')
+        if len({tuple(r) for r in rects}) != len(rects):
+            fail('overlapping frames')
+        indices = placement['source_frame_indices']
+        if len(indices) != len(rects) or placement['frame_size'] != rects[0][2:]:
+            fail('placement')
+        pivot = placement['source_pivot']
+        if (placement['godot']['offset'] != [-v for v in pivot]
+                or placement['phaser']['origin'] != [pivot[0] / rects[0][2], pivot[1] / rects[0][3]]
+                or placement['phaser']['texture_key'] != names['phaser_key']):
+            fail('pivot')
+        if placement.get('review_state') != 'REVIEW_REQUIRED' or placement.get('game_ready') is not False:
+            fail('review state')
+    except (KeyError, TypeError, IndexError, ZeroDivisionError):
+        raise ValueError('MOTION_EXPORT_MISMATCH: malformed engine file') from None
+    return {'rects': rects, 'fps': fps, 'loop': loop, 'durations_ms': [round(v) for v in phaser_ms],
+            'total_ms': round(sum(phaser_ms)), 'source_frame_indices': indices, 'pivot': pivot, 'sheet_size': sheet,
+            'files': {'SHEET': output / 'sprites.png', 'GODOT': output / names['godot_resource'],
+                      'PHASER': output / 'phaser-atlas.json', 'PHASER_ANIMATION': output / 'phaser-animation.json',
+                      'TIMING': output / 'placement.json'}}
