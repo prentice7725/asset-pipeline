@@ -201,6 +201,10 @@ main에 변경을 합친 뒤 다음 명령으로 갱신합니다. 생성 요청�
 
 ## 기능별 안내
 
+Pixel64 부분 수정은 [편집 절차](docs/factory/PIXEL64_AGENT_EDIT_DIRECTIVE_20261212.md)에 따라 `pixel-agent-edit begin`으로 시작합니다.
+`work/edit.png`만 수정하고 `finish --aseprite`로 검증합니다. 사람이 검토한 뒤 `approve-static --edit-report`로 승인합니다.
+수정본의 Pixel64 모션 명령에는 마지막 세션 폴더를 `--run`으로 지정합니다.
+
 자세한 명령, 옵션, 제한은 [상세 사용 안내](docs/USAGE.md)에 있습니다.
 
 | 하고 싶은 것 | 볼 곳 |

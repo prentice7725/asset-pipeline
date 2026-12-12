@@ -378,10 +378,10 @@ def build_animation(*, master, approval_record, video, selection_path, output, c
     from ..._ported.pixel_gate.report import write_report
     from ...motion.exports import write_engine_resources
     from ...motion.extractor import decode_direct_reference
-    from ...pipelines.pixel_static.approval import validate_approval
+    from ...pipelines.pixel_static.approval import validate_static_master_approval
     from ...providers.aseprite import AsepriteProvider
     master, video, output = Path(master).resolve(), Path(video).resolve(), Path(output).resolve()
-    validate_approval(master, approval_record)
+    validate_static_master_approval(master, approval_record)
     video_sha = _sha(video)
     selection = validate_selection(selection_path, video_sha)
     output.mkdir(parents=True, exist_ok=False)
@@ -505,7 +505,7 @@ def approve_animation(run, *, reviewed_by, reason, aseprite_reviewed):
     """Human approval of a 64px walk candidate. Re-checks the static approval, the frame hashes in the
     pixelize report and that every gate passed, then pins every delivered file by hash."""
     from ...manifests import write_new
-    from ...pipelines.pixel_static.approval import validate_approval
+    from ...pipelines.pixel_static.approval import validate_static_master_approval
     if not aseprite_reviewed or not str(reviewed_by).strip() or not str(reason).strip():
         raise ValueError('PIXEL64_MOTION_APPROVAL_INCOMPLETE: Aseprite review, reviewer and reason are required')
     run = Path(run).resolve()
@@ -514,7 +514,7 @@ def approve_animation(run, *, reviewed_by, reason, aseprite_reviewed):
         raise ValueError('PIXEL64_MOTION_APPROVAL_STATUS: only an export-ready animation candidate can be approved')
     if any(step.get('status') != 'PASS' for step in manifest['steps']):
         raise ValueError('PIXEL64_MOTION_APPROVAL_GATE: a recorded step did not pass')
-    validate_approval(manifest['master'], manifest['approval_record'])
+    validate_static_master_approval(manifest['master'], manifest['approval_record'])
     if _sha(manifest['master']) != manifest['master_sha256'] or _sha(manifest['approval_record']) != manifest['approval_record_sha256']:
         raise ValueError('PIXEL64_MOTION_APPROVAL_MASTER_CHANGED')
     report = json.loads((run / '020_pixel64/pixelize_report.json').read_text(encoding='utf-8'))
@@ -534,7 +534,7 @@ def approve_animation(run, *, reviewed_by, reason, aseprite_reviewed):
 
 def validate_animation_approval(run):
     """Every pinned file must still match; the static approval underneath must still validate."""
-    from ...pipelines.pixel_static.approval import validate_approval
+    from ...pipelines.pixel_static.approval import validate_static_master_approval
     run = Path(run).resolve()
     record = json.loads((run / 'animation_approval.json').read_text(encoding='utf-8'))
     if record.get('status') != 'APPROVED_PIXEL64_ANIMATION' or not record.get('aseprite_reviewed'):
@@ -543,7 +543,7 @@ def validate_animation_approval(run):
         if not Path(item['path']).is_file() or _sha(item['path']) != item['sha256']:
             raise ValueError(f"PIXEL64_MOTION_APPROVAL_FILE_CHANGED: {item['path']}")
     manifest = json.loads((run / 'animation_manifest.json').read_text(encoding='utf-8'))
-    validate_approval(manifest['master'], record['static_approval_record'])
+    validate_static_master_approval(manifest['master'], record['static_approval_record'])
     if _sha(record['static_approval_record']) != record['static_approval_record_sha256']:
         raise ValueError('PIXEL64_MOTION_APPROVAL_MASTER_CHANGED')
     return record

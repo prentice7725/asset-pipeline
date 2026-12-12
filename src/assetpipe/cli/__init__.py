@@ -105,6 +105,22 @@ def main(argv=None):
     ledger_review.add_argument('--edit-minutes', required=True, type=float, help='Your actual Aseprite minutes on this candidate')
     ledger_review.add_argument('--reviewer', required=True)
     ledger_review.add_argument('--note', default='')
+    ledger_review.add_argument('--agent-edit-report', type=Path, action='append', default=[])
+    agent = commands.add_parser('pixel-agent-edit', help='Pixel64 불투명 마스터 복사본 편집')
+    stages = agent.add_subparsers(dest='stage', required=True)
+    begin = stages.add_parser('begin')
+    begin.add_argument('--run', type=Path, required=True)
+    begin.add_argument('--from-report', type=Path)
+    begin.add_argument('--palette-file', type=Path)
+    for field in ('reason', 'created-by', 'editor', 'editor-version'):
+        begin.add_argument('--' + field, required=True)
+    for field in ('allowed-rect', 'protected'):
+        begin.add_argument('--' + field, action='append', default=[], metavar='X0,Y0,X1,Y1',
+                           type=lambda value: list(map(int, value.split(','))))
+    finish = stages.add_parser('finish')
+    finish.add_argument('--session', type=Path, required=True)
+    finish.add_argument('--edited', type=Path, required=True)
+    finish.add_argument('--aseprite', action='store_true')
     pixel_transparent = commands.add_parser('pixel-transparent', help='Pixel64 binary-alpha delivery copy; enclosed background is cleared only at explicit --hole seeds')
     pixel_transparent.add_argument('--input', required=True, type=Path, help='Opaque generated candidate (left unchanged)')
     pixel_transparent.add_argument('--output', required=True, type=Path, help='New directory; must not exist')
@@ -114,7 +130,7 @@ def main(argv=None):
     pixel_transparent.add_argument('--tolerance', type=float, default=10.0)
     pixel_transparent.add_argument('--aseprite', action='store_true', help='Also build an Aseprite master and require an exact RGBA round trip')
     motion_reference = commands.add_parser('pixel64-motion-reference', help='Pixel64 animation: nearest 12x reference image of an approved static master')
-    motion_reference.add_argument('--run', required=True, type=Path, help='Static run with a valid approval_record.json')
+    motion_reference.add_argument('--run', required=True, type=Path, help='approval_record.json이 있는 run 또는 수정 세션 폴더')
     motion_reference.add_argument('--output', required=True, type=Path, help='New directory; must not exist')
     motion_video = commands.add_parser('pixel64-motion-video', help='Pixel64 animation: one local MiniMax H3 R2V video from a recorded reference (no retry)')
     motion_video.add_argument('--reference', required=True, type=Path, help='Folder written by pixel64-motion-reference')
@@ -132,7 +148,7 @@ def main(argv=None):
     motion_frames.add_argument('--output', required=True, type=Path, help='New directory; must not exist')
     motion_frames.add_argument('--frames', type=int, default=56, help='Number of frames to decode')
     motion_build = commands.add_parser('pixel64-motion-build', help='Pixel64 animation: reviewed selection -> 64px frames, Pixel Gate, Aseprite and engine files (REVIEW_REQUIRED)')
-    motion_build.add_argument('--run', required=True, type=Path, help='Static run with a valid approval_record.json')
+    motion_build.add_argument('--run', required=True, type=Path, help='approval_record.json이 있는 run 또는 수정 세션 폴더')
     motion_build.add_argument('--video', required=True, type=Path)
     motion_build.add_argument('--selection', required=True, type=Path, help='Reviewed selection JSON (action walk, 4/6/8 frames, reviewed_by, source_video_sha256)')
     motion_build.add_argument('--output', required=True, type=Path, help='New directory; must not exist')
@@ -252,6 +268,7 @@ def main(argv=None):
     resume.add_argument('--resolution-review', required=True, type=Path)
     approve = commands.add_parser('approve-static', help='Approve only a validated static export after explicit Aseprite review')
     approve.add_argument('--run', required=True, type=Path)
+    approve.add_argument('--edit-report', type=Path, action='append', default=[])
     approve.add_argument('--reviewed-by', required=True)
     approve.add_argument('--reason', required=True)
     approve.add_argument('--aseprite-reviewed', action='store_true', required=True)
@@ -342,16 +359,17 @@ def main(argv=None):
                                               postprocess_seconds=args.postprocess_seconds, added_by=args.added_by)
             elif args.ledger_command == 'review':
                 result = ledger.record_review(book, args.id, resolver(args.candidate), decision=args.decision,
-                                              edit_minutes=args.edit_minutes, reviewer=args.reviewer, note=args.note)
+                                              edit_minutes=args.edit_minutes, reviewer=args.reviewer, note=args.note,
+                                              agent_edit_reports=[resolver(p) for p in args.agent_edit_report], resolver=resolver)
             else:
                 result = ledger.summarize(book)
             print(json.dumps(result, ensure_ascii=False, indent=2))
         elif args.command in ('pixel64-motion-reference', 'pixel64-motion-build'):
             from ..pixel import motion64
-            from ..pipelines.pixel_static.approval import validate_approval
+            from ..pipelines.pixel_static.approval import validate_static_master_approval
             run = args.run.resolve()
             record = json.loads((run / 'approval_record.json').read_text(encoding='utf-8'))
-            validate_approval(record['approved_export'], run / 'approval_record.json')
+            validate_static_master_approval(record['approved_export'], run / 'approval_record.json')
             if args.command == 'pixel64-motion-reference':
                 result = motion64.build_reference(record['approved_export'], args.output)
             else:
@@ -387,6 +405,16 @@ def main(argv=None):
                                       tolerance=args.tolerance)
             _pixel_aseprite(args, output, result)
             print(json.dumps(result, ensure_ascii=False, indent=2))
+        elif args.command == 'pixel-agent-edit':
+            from ..pixel import agent_edit
+            if args.stage == 'begin':
+                print(agent_edit.begin(args.root / args.run, reason=args.reason, editor=args.editor, editor_version=args.editor_version,
+                                       created_by=args.created_by, allowed_rects=args.allowed_rect, protected=args.protected,
+                                       from_report=args.root / args.from_report if args.from_report else None,
+                                       palette_file=args.root / args.palette_file if args.palette_file else None))
+            else:
+                result = agent_edit.finish(args.root / args.session, args.root / args.edited, aseprite=args.aseprite, root=args.root)
+                print(json.dumps(result, ensure_ascii=False, indent=2))
         elif args.command == 'pixel-edit':
             from ..paths import RootResolver
             from ..pixel.edit import apply_edit
@@ -518,7 +546,8 @@ def main(argv=None):
         elif args.command == 'approve-static':
             from ..pipelines.pixel_static.approval import approve_static
             print(approve_static(args.run, reviewed_by=args.reviewed_by, reason=args.reason, aseprite_reviewed=args.aseprite_reviewed,
-                                 transparent=args.transparent, accept_possible_holes=args.accept_possible_holes))
+                                 transparent=args.transparent, accept_possible_holes=args.accept_possible_holes,
+                                 edit_reports=args.edit_report))
         elif args.command == 'review-resolution':
             from ..pipelines.pixel_static.approval import write_resolution_review
             print(write_resolution_review(args.run, resolution=args.resolution, reviewed_by=args.reviewed_by, reason=args.reason))

@@ -122,7 +122,10 @@ def inspect_manifest(path, resolver=None):
         result['transparent_delivery'] = delivery
     approval = static_approval_summary(path, resolver) if manifest['output_class'] == 'PIXEL_STATIC' else None
     if approval is not None:
-        result['static_approval'] = approval
+        if 'edited_static_approvals' in approval:
+            result['edited_static_approvals'] = approval.pop('edited_static_approvals')
+        if approval:
+            result['static_approval'] = approval
     if manifest['output_class'] == 'PIXEL_STATIC' and status == 'REVIEW_REQUIRED' and not (approval or {}).get('valid'):
         # 사람 단계는 MCP로 대신하지 않는다. 다음에 무엇을 해야 하는지만 알려 준다.
         result['next_human_steps'] = {
@@ -140,15 +143,28 @@ def inspect_manifest(path, resolver=None):
 
 
 def static_approval_summary(manifest_path, resolver=None):
-    """run 폴더의 approval_record.json을 다시 검증해 요약한다. 기록이 없으면 None."""
-    from .pipelines.pixel_static.approval import validate_approval
-    record_path = resolve_path(Path(manifest_path).parent / 'approval_record.json', resolver, strict=False)
-    if not record_path.is_file():
-        return None
-    record = json.loads(record_path.read_text(encoding='utf-8'))
+    """기존 승인과 세션별 승인을 서로 독립적으로 다시 검증한다."""
+    from .pipelines.pixel_static.approval import validate_approval, validate_edited_approval
+    run = resolve_path(Path(manifest_path).parent, resolver)
+    base = resolve_path(run / 'approval_record.json', resolver, strict=False)
+    summary = _approval_item(base, validate_approval, resolver) if base.is_file() else {}
+    root = resolve_path(run / '080_agent_edit', resolver, strict=False)
+    if root == run / '080_agent_edit' and root.is_dir():
+        items = [_approval_item(p, validate_edited_approval, resolver, run)
+                 for p in sorted(root.glob('*/approval_record.json'))]
+        if items:
+            summary['edited_static_approvals'] = items
+    return summary or None
+
+
+def _approval_item(record_path, validate, resolver, run=None):
     try:
-        validate_approval(record.get('approved_export', ''), record_path, resolver)
-    except (ValueError, OSError, KeyError) as exc:
+        path = resolve_path(record_path, resolver)
+        record = json.loads(path.read_text(encoding='utf-8'))
+        if run and (path != record_path or resolve_path(record['source_manifest'], resolver) != run / 'run_manifest.json'):
+            raise ValueError('다른 run의 수정 승인입니다')
+        validate(record.get('approved_export', ''), path, resolver)
+    except (ValueError, OSError, KeyError, AttributeError, TypeError, StopIteration) as exc:
         return {'valid': False, 'record': str(record_path), 'error': str(exc)}
     delivery = record.get('delivery') or {}
     return {'valid': True, 'status': record['status'], 'record': str(record_path), 'approved_export': record['approved_export'],
