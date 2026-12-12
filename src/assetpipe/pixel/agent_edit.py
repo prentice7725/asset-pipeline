@@ -203,10 +203,38 @@ def _measure(before, after, session, report, result):
             and not gates['changed_outside_allowed'] and not gates['changed_in_protected'])
 
 
+def session_state(session, resolver=None):
+    """Read-only check for a session a vanished process left half finished.
+
+    OPEN with a result folder, CLOSED without its report, or a missing hash record cannot be
+    finished or continued; the source and whatever was written stay as evidence.
+    """
+    folder = resolve_path(session, resolver)
+    data = _read(folder / 'session.json')
+    status = data.get('status')
+    report, report_hash = (folder / 'edit_report.json').exists(), (folder / 'report_hash.json').exists()
+    reasons = []
+    if data.get('kind') != KIND + '_SESSION' or status not in ('OPEN', 'CLOSED'):
+        reasons.append('SESSION_RECORD_INVALID')
+    if not (folder / 'open_hash.json').exists():
+        reasons.append('OPEN_HASH_MISSING')
+    if status == 'OPEN' and ((folder / 'result').exists() or report or report_hash):
+        reasons.append('OPEN_WITH_RESULT')
+    if status == 'CLOSED' and not report:
+        reasons.append('CLOSED_WITHOUT_REPORT')
+    if report and not report_hash:
+        reasons.append('REPORT_HASH_MISSING')
+    return {'state': 'INCOMPLETE_SESSION' if reasons else status, 'reasons': reasons}
+
+
 def finish(session, edited, *, aseprite=False, root=Path('.')):
     folder = resolve_path(session)
     path = folder / 'session.json'
     data = _read(path)
+    state = session_state(folder)
+    if state['state'] == 'INCOMPLETE_SESSION':
+        # 중단된 세션은 다시 종료하거나 이어 쓰지 않는다. 남은 파일은 증거로 둔다.
+        raise ValueError('INCOMPLETE_SESSION: ' + ', '.join(state['reasons']) + '; start a new session')
     if data['kind'] != KIND + '_SESSION' or data['status'] != 'OPEN':
         raise ValueError('열린 세션이 필요합니다')
     if (folder / 'edit_report.json').exists() or (folder / 'report_hash.json').exists():

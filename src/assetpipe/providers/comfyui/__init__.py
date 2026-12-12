@@ -21,10 +21,37 @@ class ComfyUIProvider(ImageProvider):
         comfy = self.config.section('comfyui')
         client = ComfyClient(comfy.get('base_url', 'http://127.0.0.1:8188'), request_timeout=comfy.get('request_timeout_seconds', 30))
         require(client._json, self.config.root, workflow['workflow_name'])
+        from ...manifests import execution
+        record = execution.active(Path(output).parent)
+        failed = True
         try:
-            return run_workflow(self.config, workflow_name=workflow['workflow_name'], prompt=compiled['positive'], negative_prompt=compiled['negative'], seed=seed, input_image=reference, output_dir=output, workflow_inputs=values, filename_prefix=f'assetpipe/{brief["asset_id"]}')
+            paths = run_workflow(self.config, workflow_name=workflow['workflow_name'], prompt=compiled['positive'], negative_prompt=compiled['negative'], seed=seed, input_image=reference, output_dir=output, workflow_inputs=values, filename_prefix=f'assetpipe/{brief["asset_id"]}')
+            failed = False
+            return paths
         finally:
-            write(output / 'compiled_prompt.json', compiled)
+            if record is not None:
+                _note_acceptance(record, Path(output))
+            try:
+                write(output / 'compiled_prompt.json', compiled)
+            except Exception:
+                # 실행 실패가 이미 있으면 그것이 원인이다. 보조 기록 쓰기 실패로 덮지 않는다.
+                if not failed:
+                    raise
+                if record is not None:
+                    _note_acceptance(record, None, 'COMPILED_PROMPT_WRITE_FAILED')
+
+    def history(self, prompt_id):
+        """Look up one already confirmed prompt id. GET only: nothing is queued or cancelled.
+
+        An empty history is not proof of failure; ComfyUI history can be cleared.
+        """
+        comfy = self.config.section('comfyui')
+        client = ComfyClient(comfy.get('base_url', 'http://127.0.0.1:8188'), request_timeout=comfy.get('request_timeout_seconds', 30))
+        try:
+            answer = client._json(f'/history/{prompt_id}')
+        except Exception:
+            return 'UNREACHABLE'
+        return 'FOUND' if isinstance(answer, dict) and isinstance(answer.get(prompt_id), dict) else 'EMPTY'
 
     # 공통 인터페이스. 기존 generate()의 동작과 시그니처는 그대로 두고 그 위에 얹는다.
     def diagnose(self, entry=None):
@@ -39,3 +66,18 @@ class ComfyUIProvider(ImageProvider):
         paths = self.generate(brief, entry, output, seed)
         return ProviderRun(list(paths), {'provider_id': entry.get('id', self.engine), 'engine': self.engine, 'status': 'COMPLETED',
             'reproducibility': {'seed': 'SUPPORTED', 'seed_requested': seed, 'seed_applied': True}})
+
+
+def _note_acceptance(record, output, error=None):
+    """Record the prompt id the runner saved after the queue accepted it; unknown stays null."""
+    import json
+    try:
+        if error is not None:
+            record.error(error)
+            return
+        generated = json.loads((output / 'generation.json').read_text(encoding='utf-8'))
+        prompt_id = generated.get('prompt_id') if isinstance(generated, dict) else None
+        if isinstance(prompt_id, str) and prompt_id:
+            record.mark('ACCEPTED', prompt_id=prompt_id)
+    except Exception:
+        pass  # no acceptance evidence: the record keeps the conservative DISPATCH_IMMINENT state

@@ -288,3 +288,68 @@ def inspect_job(run, expected_sha256, root, *, allowed_roots=None):
             'manifest_sha256': expected_sha256, 'plan_sha256': plan['plan_sha256'],
             'generation_requests': receipt['generation_requests'],
             'review_state': 'REVIEW_REQUIRED', 'game_ready': False}
+
+
+# Stage reuse is limited to one path: existing video -> frames -> conversion -> sheet -> per-engine output.
+REUSE_STAGES = ('FRAMES', 'CONVERT', 'SHEET', 'ENGINE')
+REUSE_TARGETS = ('GODOT', 'PHASER')
+
+
+def stage_key(stage, *, inputs, settings, implementation, tools, target=None):
+    """Reuse key of one stage: UTF-8 SHA-256 of a sorted JSON object.
+
+    ``inputs`` keeps its order: [{'role': ..., 'sha256': ...}, ...]. ``tools`` maps each real tool
+    to the version that was actually read; an unknown version has no key. Only ENGINE carries a
+    target, so a target-only change leaves the keys of the common stages untouched.
+    """
+    import re
+    sha = re.compile(r'[0-9a-f]{64}\Z')
+    if stage not in REUSE_STAGES:
+        raise ValueError('FACTORY_MOTION_REUSE_STAGE')
+    if (stage == 'ENGINE') != (target is not None) or (target is not None and target not in REUSE_TARGETS):
+        raise ValueError('FACTORY_MOTION_REUSE_TARGET')
+    if (not isinstance(inputs, list) or not inputs
+            or any(not isinstance(row, dict) or set(row) != {'role', 'sha256'} or not isinstance(row['role'], str)
+                   or not isinstance(row['sha256'], str) or not sha.match(row['sha256']) for row in inputs)):
+        raise ValueError('FACTORY_MOTION_REUSE_INPUTS')
+    if not isinstance(implementation, str) or not sha.match(implementation):
+        raise ValueError('FACTORY_MOTION_REUSE_IMPLEMENTATION')
+    if (not isinstance(tools, dict) or not tools
+            or any(not isinstance(v, str) or not v.strip() or v.strip().upper() in ('UNKNOWN', 'NOT_RUN')
+                   for v in tools.values())):
+        raise ValueError('FACTORY_MOTION_REUSE_TOOL_UNKNOWN')
+    if not isinstance(settings, dict):
+        raise ValueError('FACTORY_MOTION_REUSE_SETTINGS')
+    return _digest({'stage': stage, 'inputs': inputs, 'settings': settings, 'implementation': implementation,
+                    'tools': tools, 'target': target})
+
+
+def reuse_stage(record, key, destination, root):
+    """Copy a recorded stage into a new folder when its key matches and every output is intact.
+
+    ``record`` is {'key': ..., 'outputs': [{'path': ..., 'sha256': ...}, ...]}. Returns the new
+    output rows, or None when the stage must be run again (other key, missing or changed output).
+    The source is never modified and an existing destination is never reused.
+    """
+    root = Path(root).resolve(strict=True)
+    outputs = RootResolver([root], base=root)
+    destination = outputs(destination, strict=False)
+    if not isinstance(record, dict) or record.get('key') != key or not record.get('outputs'):
+        return None
+    try:
+        sources = [(outputs(row['path']), row['sha256']) for row in record['outputs']]
+        if any(fingerprint(path) != sha for path, sha in sources):
+            return None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    if len({path.name for path, _ in sources}) != len(sources) or any(
+            path.is_relative_to(destination) or destination.is_relative_to(path) for path, _ in sources):
+        raise ValueError('FACTORY_MOTION_REUSE_OUTPUT_INVALID')
+    destination.mkdir(parents=True, exist_ok=False)
+    rows = []
+    for path, sha in sources:
+        shutil.copyfile(path, destination / path.name)
+        if fingerprint(destination / path.name) != sha:
+            raise ValueError('FACTORY_MOTION_REUSE_SOURCE_CHANGED')
+        rows.append({'path': str(destination / path.name), 'sha256': sha})
+    return rows

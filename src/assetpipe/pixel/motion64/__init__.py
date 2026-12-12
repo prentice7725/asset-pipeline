@@ -547,3 +547,76 @@ def validate_animation_approval(run):
     if _sha(record['static_approval_record']) != record['static_approval_record_sha256']:
         raise ValueError('PIXEL64_MOTION_APPROVAL_MASTER_CHANGED')
     return record
+
+
+def inspect_animation(run):
+    """Re-read one animation run from disk and report what the delivered files actually contain.
+
+    Read-only. Frame order and count, selected source indices, pivot, tag, per-frame and total
+    time, loop, sheet bounds and every recorded frame hash are compared with the files. With a
+    master lock the sheet is compared with the locked frames, never with the frames that went in.
+    Returns {'problems': [codes], ...}; an empty list means the bundle matches its manifest.
+    'LOOP_RULE' means the files loop an action that plays once (or the reverse).
+    """
+    from ...motion.exports import read_engine_resources
+    run = Path(run).resolve()
+    manifest = json.loads((run / 'animation_manifest.json').read_text(encoding='utf-8'))
+    if manifest.get('kind') != 'PIXEL64_MOTION_ANIMATION' or manifest.get('action') not in ACTIONS:
+        raise ValueError('PIXEL64_MOTION_INSPECT: not a Pixel64 animation manifest')
+    action, selected = manifest['action'], manifest['frames_selected']
+    problems = []
+    report = json.loads((run / '020_pixel64/pixelize_report.json').read_text(encoding='utf-8'))
+    rows = report['frames']
+    locked = any(step.get('step') == 'master_lock' for step in manifest.get('steps', []))
+    if locked:
+        lock = json.loads((run / '025_master_lock/master_lock_report.json').read_text(encoding='utf-8'))
+        inputs = [str(Path(row['path']).resolve()) for row in rows]
+        if [row['source'] for row in lock['frames']] != inputs or lock.get('master_sha256') != manifest['master_sha256']:
+            problems.append('MASTER_LOCK_INPUT')
+        if any(not Path(row['path']).is_file() or _sha(row['path']) != row['sha256'] for row in rows):
+            problems.append('FRAME_HASH')
+        rows = lock['frames']
+    frames = [Path(row['path']) for row in rows]
+    if any(not path.is_file() or _sha(path) != row['sha256'] for path, row in zip(frames, rows)):
+        problems.append('FRAME_HASH')
+    if len(frames) != len(selected) or len(frames) not in ACTIONS[action]['counts']:
+        problems.append('FRAME_COUNT')
+    if any(not path.resolve().is_relative_to(run) for path in frames):
+        problems.append('FRAME_OUTSIDE_RUN')
+    engine = None
+    try:
+        engine = read_engine_resources(run / '050_engine', action=action, asset_id=manifest['asset_id'])
+    except ValueError:
+        problems.append('ENGINE_FILES')
+    if engine and not problems:
+        base = 1000 / float(manifest['fps'])
+        expected = manifest.get('durations_ms') or [base] * len(frames)
+        with Image.open(frames[0]) as image:
+            width, height = image.size
+        if engine['rects'] != [[i * width, 0, width, height] for i in range(len(frames))]:
+            problems.append('SHEET_BOUNDS')
+        if engine['sheet_size'] != [width * len(frames), height]:
+            problems.append('SHEET_BOUNDS')
+        if engine['source_frame_indices'] != selected:
+            problems.append('SOURCE_INDICES')
+        if engine['pivot'] != [width // 2, height]:
+            problems.append('PIVOT')
+        if engine['fps'] != float(manifest['fps']) or any(abs(a - b) > 1 for a, b in zip(engine['durations_ms'], expected)):
+            problems.append('TIMING')
+        if abs(engine['total_ms'] - sum(expected)) > len(frames):
+            problems.append('TIMING')
+        if 'SHEET_BOUNDS' not in problems:
+            with Image.open(engine['files']['SHEET']) as image:
+                sheet = np.asarray(image.convert('RGBA'))
+            for i, path in enumerate(frames):
+                with Image.open(path) as image:
+                    if not np.array_equal(sheet[:, i * width:(i + 1) * width], np.asarray(image.convert('RGBA'))):
+                        problems.append('SHEET_PIXELS')
+                        break
+        if engine['loop'] != ACTIONS[action]['loop'] or manifest.get('loop') != ACTIONS[action]['loop']:
+            problems.append('LOOP_RULE')
+    elif manifest.get('loop') != ACTIONS[action]['loop']:
+        problems.append('LOOP_RULE')
+    return {'action': action, 'loop': engine['loop'] if engine else manifest.get('loop'), 'frames': frames,
+            'engine': engine, 'total_ms': engine['total_ms'] if engine else None,
+            'problems': list(dict.fromkeys(problems))}

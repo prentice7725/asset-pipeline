@@ -2,8 +2,39 @@ from ...providers import CLI_ENGINES, ProviderError, create_provider
 from ...providers.comfyui import ComfyUIProvider
 from ...qa import basic_image_qa
 
+REFERENCE_FORMATS = ('PNG', 'JPEG', 'WEBP')
+
+
+def preflight_reference(brief):
+    """Reject reference inputs no provider path handles, before any provider is called.
+
+    Exactly one readable PNG/JPEG/WebP is accepted. Providers read only the first path, so
+    extra references would be dropped silently; they are refused instead of routed elsewhere.
+    """
+    if brief['source']['type'] != 'REFERENCE_IMAGE':
+        return None
+    paths = brief['source']['paths']
+    if len(paths) != 1 or brief['source']['references']:
+        raise ValueError('REFERENCE_COUNT_UNSUPPORTED: exactly one reference image is supported')
+    from pathlib import Path
+    from PIL import Image, UnidentifiedImageError
+    reference = Path(paths[0])
+    if not reference.is_file():
+        raise ValueError('REFERENCE_MISSING: reference image does not exist')
+    try:
+        with Image.open(reference) as image:
+            kind = image.format
+            image.verify()
+    except (UnidentifiedImageError, OSError, SyntaxError, ValueError):
+        raise ValueError('REFERENCE_FORMAT_UNSUPPORTED: reference is not a readable image') from None
+    if kind not in REFERENCE_FORMATS:
+        raise ValueError(f'REFERENCE_FORMAT_UNSUPPORTED: {kind} reference images are not supported')
+    return reference
+
+
 def run(brief, workflow, config, directory, manifest, seed):
     from ...portrait_delivery import profile, preflight, process
+    preflight_reference(brief)
     delivery = profile(brief, config.root, workflow['id'], workflow)
     if delivery:
         preflight(delivery)

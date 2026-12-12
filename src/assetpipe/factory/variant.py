@@ -259,6 +259,10 @@ def run_variant(job_path, plan_sha256, authorization, root, *, authorize_generat
             artifacts.append({'path': str(artifact), 'sha256': fingerprint(artifact)})
         if sources.document(auth_path)[1] != auth_sha:
             raise ValueError('IDENTITY_VARIANT_AUTHORIZATION_CHANGED')
+        # 편집은 부모를 읽기만 한다. 실행 뒤에도 부모 manifest와 베이스 이미지가 그대로인지 확인한다.
+        if (fingerprint(Path(plan['parent']['manifest_path'])) != plan['parent']['manifest_sha256']
+                or fingerprint(Path(plan['base_image']['path'])) != plan['base_image']['sha256']):
+            raise ValueError('IDENTITY_VARIANT_SOURCE_CHANGED: parent changed during the edit')
         receipt.update(status='CANDIDATE_REVIEW_REQUIRED', reference_input='COPIED_TO_PROVIDER_INPUT',
                        manifest_path=str(manifest_path), manifest_sha256=fingerprint(manifest_path), artifacts=artifacts)
     except Exception as exc:

@@ -10,6 +10,8 @@ import struct
 import subprocess
 from pathlib import Path
 
+from ..providers.base import ProviderUnavailable
+
 # rfxgen v5 .rfx: "rFX " + version(200) + length(96) + WaveParams(int 2개, float 22개), 리틀엔디언.
 RFX_SIZE = 104
 RFX_FIELDS = ['randSeed', 'waveTypeValue', 'attackTimeValue', 'sustainTimeValue', 'sustainPunchValue',
@@ -40,6 +42,10 @@ def parse_rfx(path):
     return params
 
 
+class RfxgenUnavailable(ProviderUnavailable, ValueError):
+    """The tool is not installed. Recorded as UNAVAILABLE, not as a failed render; nothing ran."""
+
+
 def find_executable(config):
     """설정의 executable(없으면 PATH의 rfxgen). 찾지 못하면 생성 없이 UNAVAILABLE로 멈춘다."""
     configured = config.section('rfxgen').get('executable')
@@ -47,10 +53,10 @@ def find_executable(config):
         path = Path(configured).expanduser()
         if path.is_file():
             return path.resolve()
-        raise ValueError('RFXGEN_UNAVAILABLE: configured rfxgen executable does not exist')
+        raise RfxgenUnavailable('RFXGEN_UNAVAILABLE', 'RFXGEN_UNAVAILABLE: configured rfxgen executable does not exist')
     found = shutil.which('rfxgen')
     if not found:
-        raise ValueError('RFXGEN_UNAVAILABLE: rfxgen was not found; set rfxgen.executable in config/pipeline.yaml')
+        raise RfxgenUnavailable('RFXGEN_UNAVAILABLE', 'RFXGEN_UNAVAILABLE: rfxgen was not found; set rfxgen.executable in config/pipeline.yaml')
     return Path(found).resolve()
 
 

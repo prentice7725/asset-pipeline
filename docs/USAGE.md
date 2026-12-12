@@ -452,6 +452,54 @@ config/ schemas/ examples/ tests/ docs/
 [마이그레이션 목록](migration_inventory.json)은 원본 해시와 변경 내용을 기록합니다. bootstrap 스크립트는 기존 저장소와 로컬 벤치마크가 필요한 마이그레이션 도구이며 일반 설치 단계가 아닙니다.
 GUI·웹 UI·클라우드 배포·DB는 현재 범위에 포함하지 않습니다.
 
+## 실행 결과 요약 (result_v1, Python 호출)
+
+기존 실행 기록을 읽기 전용으로 요약합니다. CLI·MCP 도구와 입력 스키마는 그대로이며, 이 함수는 파일을 쓰지 않고 생성·승인·예산 예약도 하지 않습니다.
+
+```python
+from assetpipe.paths import RootResolver
+from assetpipe.results import readers
+
+resolver = RootResolver([root], base=root)
+result = readers.summarize(run / 'run_manifest.json', kind='STATIC_RUN', resolver=resolver)
+```
+
+`kind`는 호출자가 지정합니다(파일 이름으로 추측하지 않음). 종류가 맞지 않는 기록은 `UNKNOWN / UNVERIFIED_RECORD`입니다.
+
+| kind | 기록 |
+|---|---|
+| `STATIC_RUN` | NONPIXEL_IMAGE·PIXEL_STATIC `run_manifest.json` |
+| `AUDIO_RUN` | SFX·BGM `run_manifest.json` |
+| `VARIANT` | 변형·참조 편집 `variant.json` |
+| `PIXEL64_BUILD` | 에이전트 편집 세션 폴더, 64px `animation_manifest.json` |
+| `MOTION_JOB` | `factory_motion.json` (`plan_sha256`를 주면 영수증 해시와 별개로 계획을 대조) |
+| `FACTORY_RECEIPT` | `workspace/factory_budget/<id>/execution.json` (영수증 표시가 아니라 가리키는 실행의 상태를 보고) |
+
+결과는 `execution`·`review`·`dispatch`·`technical_qa`·`artifacts`·`blocked_reason`·`next_actions`를 담고 `game_ready`는 항상 `false`입니다.
+파일은 역할(`role`)이나 명시한 id·묶음으로만 고릅니다. 상태표와 규칙은 [엔진 명세](factory/asset-engine/engine.md)에 있습니다.
+
+알아둘 점:
+
+- 실행 폴더의 `execution.json`은 접수 여부와 최초 오류를 남깁니다. 끝났는지 알 수 없는 실행은 `UNKNOWN / RECONCILE_ONLY`이며 다시 보내지 않습니다.
+- 일반 Static Master 승인(`approval_record.json`)은 한 번만 씁니다. 같은 내용의 재승인은 기존 기록을 그대로 돌려주고, 내용이 다르면 `STATIC_APPROVAL_CONFLICT`로 멈춥니다. 투명본까지 승인에 넣으려면 승인 전에 투명본을 만드세요.
+- 중단된 편집 세션은 `INCOMPLETE_SESSION`으로 막히며 이어서 끝낼 수 없습니다. 새 세션을 여세요.
+- rfxgen 실행 파일이 없으면 실행은 `UNAVAILABLE`(RFXGEN_UNAVAILABLE)로 기록됩니다.
+- 64px 애니메이션은 walk·idle이 반복, attack이 단발이어야 합니다. 내보낸 엔진 파일을 다시 읽어 확인하며, 어긋나면 최종 게이트 실패입니다.
+
+### 검증 범위 (2026-12-12)
+
+| 경로 | 계약 검사(합성 기록) | 도구 실실행 | 사람 검수 | 게임 임포트 |
+|---|---|---|---|---|
+| 이미지·초상 납품 | 통과 | NOT_RUN | NOT_RUN | NOT_RUN |
+| 변형·참조 편집 | 통과 | NOT_RUN | NOT_RUN | NOT_RUN |
+| 픽셀 Static Master·에이전트 편집 | 통과 | NOT_RUN (Aseprite) | NOT_RUN | NOT_RUN |
+| Factory 모션 job | 통과 | 로컬 FFmpeg만 (영상 생성 NOT_RUN) | NOT_RUN | NOT_RUN |
+| 64px 애니메이션 | 통과 | NOT_RUN (디코더·Aseprite는 대역) | NOT_RUN | NOT_RUN |
+| SFX rfxgen·생성 SFX·BGM | 통과 | NOT_RUN (rfxgen·ComfyUI는 대역, ffprobe만 실제) | NOT_RUN | NOT_RUN |
+| Factory 영수증 | 통과 | NOT_RUN | NOT_RUN | NOT_RUN |
+
+계약 검사는 `tests/integration/test_engine_contract.py`와 `tests/unit/test_*_delivery_contract.py`입니다. NOT_RUN인 칸은 이 작업에서 실행하지 않았다는 뜻이며 통과가 아닙니다.
+
 ## 부가 기능
 
 ### 스타일 인텔리전스 (M2)

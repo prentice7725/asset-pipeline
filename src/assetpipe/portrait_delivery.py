@@ -324,3 +324,28 @@ def contain(rgba, resolution, output, max_file_kb=None):
     return output, {'delivery_size': list(target), 'uniform_scale': scale, 'resized_size': list(size),
                     'offset': list(offset), 'file_size_bytes': file_size, 'max_file_kb': max_file_kb,
                     'within_file_limit': None if not max_file_kb else file_size <= max_file_kb * 1024}
+
+
+def reprocess(source, expected_sha256, resolution, value, directory, max_file_kb=None):
+    """Convert a preserved source again into a new, separate folder. No generation.
+
+    For a run whose source image is intact but whose delivery conversion failed. The source is
+    pinned by hash, read only, and must still match afterwards; ``directory`` must not exist and
+    may not sit inside the folder that holds the source. The result is a candidate for human
+    review exactly like a first conversion; the failed run and its records are left untouched.
+    """
+    source, directory = Path(source).resolve(strict=True), Path(directory).resolve()
+    if directory.exists():
+        raise ValueError('REPROCESS_OUTPUT_EXISTS: choose a new output folder')
+    if directory.is_relative_to(source.parent) or source.is_relative_to(directory):
+        raise ValueError('REPROCESS_OUTPUT_INSIDE_SOURCE: output must be a separate folder')
+    if hashlib.sha256(source.read_bytes()).hexdigest() != expected_sha256:
+        raise ValueError('REPROCESS_SOURCE_CHANGED: source does not match the recorded hash')
+    extra = {'max_file_kb': max_file_kb} if max_file_kb else {}
+    output, record = process(source, resolution, value, directory, **extra)
+    if hashlib.sha256(source.read_bytes()).hexdigest() != expected_sha256:
+        raise ValueError('REPROCESS_SOURCE_CHANGED: source changed during conversion')
+    if record['source_sha256'] != expected_sha256 or (
+            hashlib.sha256(Path(output).read_bytes()).hexdigest() != record['output_sha256']):
+        raise ValueError('REPROCESS_RECORD_MISMATCH: delivery record does not match the files')
+    return output, record
