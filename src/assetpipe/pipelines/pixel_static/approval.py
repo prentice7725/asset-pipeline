@@ -138,11 +138,24 @@ def approve_static(run_dir, *, reviewed_by, reason, aseprite_reviewed, transpare
         record['delivery'] = validate_delivery(record['approved_export'], transparent, accept_possible_holes=accept_possible_holes)
         if edit_reports:
             _check_delivery_source(record['delivery'], record['approved_export_sha256'])
+    from ...manifests import write_new
     if edit_reports:
-        from ...manifests import write_new
         write_new(destination, record)
-    else:
-        write(destination, record)
+        return destination
+    # The first approval of a run is never replaced: animations and deliveries remember its hash.
+    try:
+        write_new(destination, record)
+    except FileExistsError:
+        try:
+            existing = json.loads(destination.read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            existing = None
+        same = isinstance(existing, dict) and all(
+            existing.get(key) == value for key, value in record.items() if key != 'approved_at') and (
+            set(existing) == set(record))
+        if not same:
+            raise ValueError('STATIC_APPROVAL_CONFLICT: this run already has a different approval record; '
+                             'it is not replaced') from None
     return destination
 
 

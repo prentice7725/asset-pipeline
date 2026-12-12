@@ -55,9 +55,12 @@ def process_candidate(candidate, brief, config, directory, manifest, *, transpar
     write_report(gate, directory / '040_pixel_gate')
     manifest['qa_results'].append(gate)
     manifest['pipeline_steps'].append({'step': 'pixel_gate', 'status': gate['status']})
-    manifest['outputs'] = [str(path)]
     if gate['status'] == 'FAIL':
+        # A failed image exists on disk but is not a candidate: keep it as rejected evidence only.
+        manifest['outputs'] = []
+        manifest.setdefault('generation', {})['rejected_outputs'] = [str(path)]
         raise ValueError('Pixel Gate failed; downstream Aseprite export locked')
+    manifest['outputs'] = [str(path)]
     if gate['status'] != 'PASS':
         manifest['status'] = 'PIXEL_GATE_REVIEW_REQUIRED'
         return manifest
