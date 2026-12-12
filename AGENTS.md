@@ -51,6 +51,12 @@ path or the blue-tunic direct profile, and never apply that profile to 64px char
 EXPERIMENTAL explicit_only; one attempt per reserved run, no retry/fallback, six MCP tools.
 On 2026-11-08 the user also opened idle and attack on the same path (same rules; attack plays once, not looped).
 
+Decided by the user on 2026-12-12 (Pixel64 agent edits, P3 scope): the agent makes pixel fixes (aseprite-ai-artist in
+Aseprite on the user's PC) and the user only reviews by eye and approves. Read docs/factory/PIXEL64_AGENT_EDIT_DIRECTIVE_20261212.md.
+Edit session copies only and record source/output hashes and gates; never overwrite pinned files or existing approval records.
+Approval stays human. Keep `validate_approval` and the legacy PIXEL_ANIMATION path unchanged and the six MCP tools (no input
+schema change). Never use the tool's gallery `submit` or from-scratch drawing, and do not commit its plugin config.
+
 Change discipline:
 - One topic per branch/PR. Do not bundle research commits into a feature PR.
 - Prefer code plus tests over new dated reports. Add a dated validation document only when
