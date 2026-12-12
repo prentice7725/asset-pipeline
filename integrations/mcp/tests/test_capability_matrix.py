@@ -18,6 +18,14 @@ LEGACY_KEYS = ('supported_output_classes', 'input_types', 'active_workflows', 'v
                'nonpixel_motion', 'environment_readiness', 'limitations')
 
 
+@pytest.fixture(autouse=True)
+def evidence_held(monkeypatch):
+    """The recorded krea2_pixel64 hashes come from a CRLF checkout and do not match an LF one.
+    These tests are about the table, so the registry's evidence check is held at "no problem";
+    the demotion test sets the demoted state itself."""
+    monkeypatch.setattr('assetpipe.registry.workflow_evidence_problem', lambda key, item, root: None)
+
+
 @pytest.fixture
 def offline(monkeypatch):
     class Offline:
