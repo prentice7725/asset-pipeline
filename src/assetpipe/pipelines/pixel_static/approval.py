@@ -116,7 +116,8 @@ def validate_delivery(export, transparent, *, accept_possible_holes=False):
             'possible_holes': holes, 'accepted_possible_holes': bool(holes and accept_possible_holes)}
 
 
-def approve_static(run_dir, *, reviewed_by, reason, aseprite_reviewed, transparent=None, accept_possible_holes=False):
+def approve_static(run_dir, *, reviewed_by, reason, aseprite_reviewed, transparent=None, accept_possible_holes=False,
+                   edit_reports=()):
     if not aseprite_reviewed or not reviewed_by.strip() or not reason.strip():
         raise ValueError('Explicit Aseprite review, reviewer and reason are required')
     path = Path(run_dir).resolve() / 'run_manifest.json'
@@ -128,9 +129,20 @@ def approve_static(run_dir, *, reviewed_by, reason, aseprite_reviewed, transpare
         'source_manifest': str(path), 'source_manifest_sha256': digest(path),
         'aseprite_reviewed': True, 'reviewed_by': reviewed_by.strip(), 'reason': reason.strip(), 'approved_at': now(),
     }
+    if edit_reports:
+        record.update(_edited_fields(manifest, evidence, edit_reports))
+        destination = Path(record['edit_chain'][-1]['report']).parent / 'approval_record.json'
+        if destination.parent == path.parent:
+            raise ValueError('수정 승인은 별도 세션 폴더가 필요합니다')
     if transparent is not None:
-        record['delivery'] = validate_delivery(evidence['export'], transparent, accept_possible_holes=accept_possible_holes)
-    write(destination, record)
+        record['delivery'] = validate_delivery(record['approved_export'], transparent, accept_possible_holes=accept_possible_holes)
+        if edit_reports:
+            _check_delivery_source(record['delivery'], record['approved_export_sha256'])
+    if edit_reports:
+        from ...manifests import write_new
+        write_new(destination, record)
+    else:
+        write(destination, record)
     return destination
 
 
@@ -155,3 +167,62 @@ def validate_approval(master, approval_path, resolver=None):
                      or digest(delivery['report'], resolver) != delivery['report_sha256']):
         raise ValueError('Approved transparent delivery changed')
     return record
+
+
+def _check_delivery_source(delivery, master_sha, resolver=None):
+    path = resolve_path(delivery['report'], resolver)
+    if json.loads(path.read_text(encoding='utf-8')).get('source_sha256') != master_sha:
+        raise ValueError('수정된 마스터에서 납품본을 다시 만들어야 합니다')
+
+
+def _edited_fields(manifest, evidence, reports, resolver=None):
+    from ...pixel.agent_edit import validate_chain, load_opaque_master
+    chain = validate_chain(reports, evidence['export_sha256'], resolver)
+    if not chain:
+        raise ValueError('수정 보고서가 필요합니다')
+    load_opaque_master(resolve_path(evidence['export'], resolver))
+    master = resolve_path(chain[-1]['output'], resolver)
+    load_opaque_master(master)
+    gate = analyze_image(master, target_width=64, target_height=64, allowed_palette=manifest_gate_palette(manifest))
+    if gate['status'] != 'PASS':
+        raise ValueError('수정 마스터 Pixel Gate 실패')
+    return {'status': 'APPROVED_EDITED_STATIC_MASTER', 'base_export': evidence['export'],
+            'base_export_sha256': evidence['export_sha256'], 'edit_chain': chain,
+            'approved_export': str(master), 'approved_export_sha256': chain[-1]['output_sha256']}
+
+
+def validate_edited_approval(master, approval_path, resolver=None):
+    path = resolve_path(approval_path, resolver)
+    record = json.loads(path.read_text(encoding='utf-8'))
+    validate_references(record, resolver)
+    if (record.get('status') != 'APPROVED_EDITED_STATIC_MASTER' or record.get('aseprite_reviewed') is not True
+            or not all(isinstance(record.get(k), str) and record[k].strip() for k in ('reason', 'reviewed_by', 'approved_at'))):
+        raise ValueError('수정 마스터 검토 기록 오류')
+    source = resolve_path(record['source_manifest'], resolver)
+    if source.name != 'run_manifest.json' or digest(source, resolver) != record['source_manifest_sha256']:
+        raise ValueError('기준 manifest 변경')
+    manifest, evidence = validate_run(source, resolver)
+    fields = _edited_fields(manifest, evidence, [r['report'] for r in record['edit_chain']], resolver)
+    if (any(record.get(k) != v for k, v in fields.items()) or record['asset_id'] != manifest['asset_id']
+            or resolve_path(master, resolver) != Path(fields['approved_export'])
+            or path != Path(fields['edit_chain'][-1]['report']).parent / 'approval_record.json'
+            or path.parent == source.parent):
+        raise ValueError('수정 승인 연결 또는 마스터 불일치')
+    if 'delivery' in record:
+        delivery = record['delivery']
+        _check_delivery_source(delivery, fields['approved_export_sha256'], resolver)
+        transparent = resolve_path(delivery['transparent'], resolver)
+        for name in ('transparent_report.json', 'aseprite_roundtrip.json'):
+            resolve_path(transparent.parent / name, resolver)
+        if validate_delivery(fields['approved_export'], transparent,
+                             accept_possible_holes=delivery['accepted_possible_holes']) != delivery:
+            raise ValueError('수정 납품본 변경')
+    return record
+
+
+def validate_static_master_approval(master, approval_path, resolver=None):
+    path = resolve_path(approval_path, resolver)
+    record = json.loads(path.read_text(encoding='utf-8'))
+    if record.get('status') == 'APPROVED_EDITED_STATIC_MASTER':
+        return validate_edited_approval(master, path, resolver)
+    return validate_approval(master, path, resolver)

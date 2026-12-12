@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — Pixel64 부분 편집, 2026-12-12
+
+- 편집 세션, 수정 마스터의 별도 승인과 Pixel64 모션 연동을 추가했다. 장부에서 에이전트 시간과 사람 수정 시간을 구분한다.
+
 ## Unreleased — Pixel64 production path, 2026-11-07
 
 - `krea2_pixel64` now applies the k2-pixel64 DoRA LoRA (all 360 tensors) via the experimental
