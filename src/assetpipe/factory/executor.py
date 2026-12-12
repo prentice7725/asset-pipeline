@@ -134,3 +134,67 @@ def execute_file(request_path, root, *, authorize_generation=False, seed=None,
         receipt['finished_at'] = now()
         write(receipt_path, receipt)
     return receipt_path
+
+
+def read_receipt(record, *, resolver, role=None):
+    """result_v1 for one Factory execution receipt (``factory_budget/<id>/execution.json``). Read-only.
+
+    The receipt only proves one reserved attempt. The answer comes from the run it points to,
+    read by the verifier of that run's own output class, so a run still waiting for a technical
+    or resolution review is never reported as a finished candidate. A receipt that failed or
+    never finished cannot be turned into a candidate by the files left in its run folder.
+    """
+    from ..manifests import execution
+    from ..results import audio, images, pixel
+    from ..results.state import IN_FLIGHT, blocked, classify
+    readers = {'NONPIXEL_IMAGE': images.read_static_run, 'PIXEL_STATIC': pixel.read_pixel_run,
+               'SFX': audio.read_audio_run, 'BGM': audio.read_audio_run}
+    record = resolver(record)
+    receipt = json.loads(record.read_text(encoding='utf-8'))
+    if not isinstance(receipt, dict) or receipt.get('type') != 'FACTORY_EXECUTION_RECEIPT':
+        raise ValueError('Not a Factory execution receipt')
+    status = receipt.get('status')
+    run = record.parent / 'run'
+    manifest_path = run / 'run_manifest.json'
+    manifest = None
+    if manifest_path.is_file():
+        manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+    lines = {'SFX': 'SFX', 'NONPIXEL': 'NONPIXEL_IMAGE', 'PIXEL64': 'PIXEL_STATIC'}
+    output_class = ((manifest or {}).get('output_class') or (receipt.get('route') or {}).get('selected_pipeline')
+                    or lines.get(receipt.get('factory_line')))
+    reader = readers.get(output_class)
+    options = {} if role is None else {'role': role}
+    if status == 'CANDIDATE_REVIEW_REQUIRED':
+        if manifest is None or reader is None:
+            raise ValueError('The receipt does not point to a readable run of a supported output class')
+        evidence = {}
+        if resolver(receipt.get('manifest_path')) != manifest_path:
+            evidence['contained'] = False
+        if any(manifest.get(key) != receipt.get(key) for key in ('project_id', 'asset_id')):
+            evidence['bundle_valid'] = False
+        from ..audio.sfx import sha
+        try:
+            if any(not resolver(row['path']).is_relative_to(run) or sha(resolver(row['path'])) != row['sha256']
+                   for row in receipt['artifacts']):
+                evidence['outputs_intact'] = False
+        except (OSError, ValueError, LookupError, TypeError):
+            evidence['outputs_intact'] = False
+        if sha(manifest_path) != receipt.get('manifest_sha256') and manifest.get('status') != receipt.get('engine_status'):
+            evidence['bundle_valid'] = False
+        if evidence:
+            return classify(manifest.get('status'), output_class, evidence)
+        return reader(manifest_path, resolver=resolver, **options)
+    if manifest is not None and reader is not None:
+        result = reader(manifest_path, resolver=resolver)
+        if result['execution'] != 'COMPLETED':
+            return result
+        if status == 'FAILED':  # e.g. the adapter rejected the run after it was written
+            return blocked(result, 'FAILED', 'FACTORY', execution='FAILED', action='INSPECT_FAILURE')
+        return blocked(result, 'DISPATCH_UNCONFIRMED', 'DISPATCH', execution='UNKNOWN', action='RECONCILE_ONLY')
+    state = execution.assess(run) if run.is_dir() else {'recorded': False}
+    evidence = dict(state['evidence']) if state['recorded'] else {
+        'dispatch': 'NOT_SENT' if status == 'RESERVED' else 'ATTEMPTED' if status in IN_FLIGHT else 'UNKNOWN'}
+    raw = status
+    if state['recorded'] and status in IN_FLIGHT:
+        raw = state['raw_status']
+    return classify(raw, output_class, evidence)

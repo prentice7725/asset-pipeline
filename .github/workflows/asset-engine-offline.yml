@@ -1,0 +1,65 @@
+name: Asset engine offline contracts
+
+on:
+  pull_request:
+    paths:
+      - "src/assetpipe/results/**"
+      - "src/assetpipe/manifests/**"
+      - "src/assetpipe/factory/**"
+      - "src/assetpipe/motion/**"
+      - "src/assetpipe/pixel/**"
+      - "src/assetpipe/audio/**"
+      - "src/assetpipe/pipelines/**"
+      - "src/assetpipe/portrait_delivery.py"
+      - "src/assetpipe/providers/comfyui/**"
+      - "docs/factory/asset-engine/**"
+      - "tests/integration/test_engine_contract.py"
+      - "tests/unit/test_result_contract.py"
+      - "tests/unit/test_execution_recovery.py"
+      - "tests/unit/test_*_delivery_contract.py"
+      - ".github/workflows/asset-engine-offline.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Synthetic records only: no model call, no GPU, no Aseprite, no game engine.
+  # Tests that need a tool that is absent skip themselves and print the reason (-rs).
+  contracts:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.11", "3.13"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install offline dependencies
+        run: python -m pip install -e ".[dev,motion,mcp]"
+      - name: Install FFmpeg (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Record which local tools are present
+        shell: bash
+        run: |
+          python --version
+          ffmpeg -version | head -n 1 || echo "ffmpeg: NOT_INSTALLED (codec tests skip with a reason)"
+          ffprobe -version | head -n 1 || echo "ffprobe: NOT_INSTALLED"
+          echo "Aseprite, GPU, ComfyUI, Godot, Phaser: NOT_RUN in this job"
+      - name: Result contract, recovery and delivery readers
+        run: >
+          python -m pytest -q -rs
+          tests/unit/test_result_contract.py tests/unit/test_execution_recovery.py
+          tests/unit/test_image_delivery_contract.py tests/unit/test_pixel_delivery_contract.py
+          tests/unit/test_audio_delivery_contract.py tests/unit/test_motion_delivery_contract.py
+          tests/integration/test_engine_contract.py tests/unit/test_manifest_writes.py
+          tests/unit/test_factory_execution.py integrations/mcp/tests
+      - name: CLI still loads
+        run: assetpipe --help
