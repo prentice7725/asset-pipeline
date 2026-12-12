@@ -11,6 +11,8 @@ and production activation remain blocked/unverified. See
 
 **Pixel64 (reopened 2026-11-07):** [Pixel64 production plan](PIXEL64_PRODUCTION_PLAN_20261107.md) restarts the Krea2 64px path, LoRA `.magnitude` loader, 64px region edits and one pixel-native generator comparison. 32px stays on hold.
 
+**Pixel64 에이전트 수정 (2026-12-12 지시서):** [에이전트 수정 지시서](PIXEL64_AGENT_EDIT_DIRECTIVE_20261212.md)는 에이전트가 Aseprite에서 고치고 사용자는 눈으로 검수·승인하는 경로의 수정 세션 기록, 수정된 마스터 승인, 장부 변경을 정한다. 아직 구현 전이다.
+
 **Pixel128 (plan only, awaiting reopen):** [Pixel128 research plan](PIXEL128_RESEARCH_PLAN_20261107.md) scopes 128px to bosses/large monsters and dialogue portraits with frame animation; no execution until the user reopens it.
 
 **Reference edits:** [expression/pose variants and general cleanup/detail edits from one selected base](IDENTITY_VARIANT.md) supports explicit Grok and Codex reference-input adapters. [Grok project validation](PROJECT_REFERENCE_EDIT_VALIDATION_20261030.md) records actual experimental edits, local RGBA delivery and user acceptance of identity preservation. [Codex expression validation](CODEX_PROJECT_REFERENCE_EDIT_VALIDATION_20261030.md) and [Codex pose validation](CODEX_PROJECT_POSE_VALIDATION_20261030.md) record actual reference edits, exact attachment/tool-input evidence and separate user identity acceptance. Human identity review is per output; final art/Golden/Aseprite approval remains separate.
