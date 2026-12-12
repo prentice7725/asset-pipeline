@@ -24,6 +24,23 @@ Claude Code 마켓플레이스 정의는 저장소 루트의 `.claude-plugin/mar
 stdio MCP 명령은 호스트 `PATH`에 `assetpipe-mcp`가 있고 `ASSETPIPE_MCP_CONFIG`가 신뢰할 수 있는
 로컬 어댑터 설정을 가리킨다고 가정합니다. 설정이 없으면 실행을 거부합니다.
 
+## 결과 요약과 호스트 연결 (2026-12-12)
+
+도구 6개와 입력 스키마는 그대로입니다. 응답에 두 객체가 추가됩니다.
+
+- `asset_inspect_run` → `result_v1`: 실행·검수 상태와 역할별 파일. 실패·미확정·기술 검토·해상도 검토 상태에서는 기존 `outputs`가 비고, 파일은 열람용 `review_files`에만 실립니다. 끝났는지 알 수 없는 실행은 `status: FAILED`, `error_code: RUN_STATE_UNKNOWN`이며 같은 `run_id`만 다시 조회합니다(재제출 금지).
+- `asset_capabilities` → `capabilities_v1`: 출력 종류·workflow·인터페이스별 지원 범위. `CLI_ONLY` 행은 MCP로 호출하지 않으며, 이 표는 실행 권한을 주지 않습니다.
+
+호스트별 설정 예시와 읽는 법은 엔진 저장소의 `plugin/references/HOST_CONNECTIONS.md`에 있습니다(로컬 설치 준비 스크립트의 복사 목록에는 아직 없습니다).
+
+| 조합 | 상태 |
+| --- | --- |
+| 신 서버 × result_v1을 모르는 소비자(동작 모사) | `integrations/mcp/tests/test_cross_host.py` 통과 |
+| 신 서버 × Codex·Claude Code·Gemini CLI 실연결 | NOT_RUN |
+| 신·구 서버 × hf-game-studio 신 클라이언트 | NOT_RUN (hf-game-studio 변경 미착수) |
+
+되돌릴 때는 이전 고정 버전의 서버로 돌아갑니다. 미확정 요청은 다시 제출하지 않고, 승인·작업·예산 기록은 삭제하거나 되돌리지 않습니다. 이 문서는 호스트 등록, 설치본 교체, 운영 활성화를 허가하지 않습니다.
+
 ## 검증 상태
 
 - 로컬 SDK/MCP 실행: 검증 완료

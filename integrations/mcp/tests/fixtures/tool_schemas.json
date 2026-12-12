@@ -1,0 +1,242 @@
+{
+ "baseline_commit": "b16a2fa",
+ "mcp": "1.30.0",
+ "pydantic": "2.14.1",
+ "tools": {
+  "asset_build_brief": {
+   "additionalProperties": false,
+   "properties": {
+    "action": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Action"
+    },
+    "asset_id": {
+     "default": "asset",
+     "title": "Asset Id",
+     "type": "string"
+    },
+    "duration_seconds": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Duration Seconds"
+    },
+    "prepared_brief": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Prepared Brief"
+    },
+    "project_id": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Project Id"
+    },
+    "reference_image": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Reference Image"
+    },
+    "request_text": {
+     "title": "Request Text",
+     "type": "string"
+    },
+    "requested_output_type": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Requested Output Type"
+    },
+    "source_document_paths": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Source Document Paths"
+    },
+    "workflow_id": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Workflow Id"
+    }
+   },
+   "required": [
+    "request_text"
+   ],
+   "title": "asset_build_briefArguments",
+   "type": "object"
+  },
+  "asset_capabilities": {
+   "additionalProperties": false,
+   "properties": {},
+   "title": "asset_capabilitiesArguments",
+   "type": "object"
+  },
+  "asset_continue_animation": {
+   "additionalProperties": false,
+   "properties": {
+    "action": {
+     "title": "Action",
+     "type": "string"
+    },
+    "animation_constraints": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Animation Constraints"
+    },
+    "asset_reference": {
+     "title": "Asset Reference",
+     "type": "string"
+    },
+    "output_class": {
+     "default": "PIXEL_ANIMATION",
+     "title": "Output Class",
+     "type": "string"
+    }
+   },
+   "required": [
+    "asset_reference",
+    "action"
+   ],
+   "title": "asset_continue_animationArguments",
+   "type": "object"
+  },
+  "asset_generate": {
+   "additionalProperties": false,
+   "properties": {
+    "brief": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Brief"
+    },
+    "brief_file": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Brief File"
+    },
+    "seed": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Seed"
+    }
+   },
+   "title": "asset_generateArguments",
+   "type": "object"
+  },
+  "asset_inspect_run": {
+   "additionalProperties": false,
+   "properties": {
+    "run_id": {
+     "title": "Run Id",
+     "type": "string"
+    }
+   },
+   "required": [
+    "run_id"
+   ],
+   "title": "asset_inspect_runArguments",
+   "type": "object"
+  },
+  "asset_route": {
+   "additionalProperties": false,
+   "properties": {
+    "brief": {
+     "additionalProperties": true,
+     "title": "Brief",
+     "type": "object"
+    }
+   },
+   "required": [
+    "brief"
+   ],
+   "title": "asset_routeArguments",
+   "type": "object"
+  }
+ }
+}
