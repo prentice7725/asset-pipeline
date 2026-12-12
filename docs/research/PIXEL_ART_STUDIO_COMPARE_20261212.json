@@ -1,0 +1,427 @@
+{
+ "kind": "PIXEL_ART_STUDIO_COMPARISON_SUMMARY",
+ "date": "2026-12-12",
+ "status": "OFFLINE_MEASURED / NOT_ADOPTED / GENERATION_NOT_RUN",
+ "tool": {
+  "repo": "https://github.com/Gamezxz/pixel-art-studio",
+  "commit": "f8c246635c4621a6c2b427833149afdc3dc3c719",
+  "license": "MIT",
+  "location": "workspace/third_party/pixel-art-studio (git-ignored, not vendored)"
+ },
+ "scope": "저장소에 커밋된 승인 결과 샘플(docs/samples, 64px를 4배 nearest로 키운 것)만 사용. 영상·1024px 원본은 이 환경에 없어 제외.",
+ "code_reading": {
+  "grid_recovery": "detect_scale은 정확한 정수 nearest 배율만 확인, 실패하면 estimate_scale이 비슷한 색 연속 길이의 중앙값(정수)을 쓴다. 격자 시작 위치(오프셋) 탐지는 없고 칸은 (0,0)에서 시작한다.",
+  "block_downscale": "칸마다 5비트 버킷 최빈값을 고른 뒤 그 버킷 안을 평균해 새 색을 만든다. motion64는 칸 가운데 50%에서 마스터 팔레트 최빈색을 고르므로 새 색이 없다.",
+  "palette_lock": "to_palette는 PIL quantize(RGB 거리), set_palette 재매핑은 밝기 가중 RGB 거리(30/59/11). 지각 색공간이 아니다.",
+  "despeckle": "4방향 연결 불투명 덩어리가 min_cluster보다 작으면 투명으로 지운다. 색은 보지 않는다.",
+  "dedupe_colors": "최대 채널 차이 tol 이내 색을 처음 만난 대표색으로 합친다."
+ },
+ "results": {
+  "grid_recovery": "샘플 11개(정지 7, 애니메이션 4개 32프레임) 모두 4배로 판정하고 64px를 정확히 복원. 정확한 정수 확대에서만 확인한 것이라 영상 프레임에 대한 근거는 아니다.",
+  "despeckle_4conn": "승인 마스터 3장(궁수 18,56 / 기사 22,7 / 칼 든 기사 20,8)에서 1픽셀씩 지우려 했다. 셋 다 대각선으로만 이어진 선 끝(망토 자락 끝, 투구 깃털 끝)이라 오탐이다.",
+  "default_clean": "기본 정리(이진 알파, 잔티 2, 색 합치기 10)를 돌리면 승인 정지 마스터에서 4–196픽셀, 승인 애니메이션 프레임에서 50–374픽셀이 바뀌고 색이 줄어든다(열쇠 16→7색)."
+ },
+ "decision": "파이프라인에 들이지 않는다. 승인된 그림을 바꾸고, 격자 오프셋과 팔레트 문제는 풀지 않는다. 고립 픽셀 힌트를 만든다면 8방향 연결로 세야 한다(대각선 선 끝은 정상).",
+ "not_run": "motion64 영상 프레임 비교: 이 도구에 오프셋 탐지가 없어 가설(격자 위치 차이로 인한 반짝임)을 확인할 수 없으므로 PC 실행도 하지 않는다.",
+ "inputs": [
+  {
+   "sample": "docs/samples/pixel64_archer.png",
+   "sha256": "db3216f8cfd735d6f02f06e8c0c3d0e6cf17b4b671bce4cfebc1dd8b751f271c",
+   "frames": 1,
+   "detect_scale": [
+    4
+   ],
+   "exact_64px_recovery": true,
+   "despeckle_4conn_removed": [
+    1
+   ],
+   "default_clean_changed_px": [
+    28
+   ],
+   "colors_before_after": [
+    [
+     23,
+     22
+    ]
+   ]
+  },
+  {
+   "sample": "docs/samples/pixel64_cleric.png",
+   "sha256": "862d1fc677482b687b787d3ea94586e061afc2183e4c8aa1f50cde614ee8cf09",
+   "frames": 1,
+   "detect_scale": [
+    4
+   ],
+   "exact_64px_recovery": true,
+   "despeckle_4conn_removed": [
+    0
+   ],
+   "default_clean_changed_px": [
+    4
+   ],
+   "colors_before_after": [
+    [
+     23,
+     22
+    ]
+   ]
+  },
+  {
+   "sample": "docs/samples/pixel64_cleric_walk.gif",
+   "sha256": "682dbfae4f34fb23697b6a4f679ea7846def305b76cf35d8cf1d973a7f53188f",
+   "frames": 8,
+   "detect_scale": [
+    4
+   ],
+   "exact_64px_recovery": true,
+   "despeckle_4conn_removed": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "default_clean_changed_px": [
+    58,
+    66,
+    69,
+    59,
+    60,
+    70,
+    62,
+    56
+   ],
+   "colors_before_after": [
+    [
+     24,
+     23
+    ],
+    [
+     24,
+     23
+    ],
+    [
+     24,
+     23
+    ],
+    [
+     24,
+     23
+    ],
+    [
+     24,
+     23
+    ],
+    [
+     24,
+     23
+    ],
+    [
+     24,
+     23
+    ],
+    [
+     24,
+     23
+    ]
+   ]
+  },
+  {
+   "sample": "docs/samples/pixel64_coin.png",
+   "sha256": "33b6ca8547671ec1589b1fac604c42d81c12f599c257b3dd109d115117ff6378",
+   "frames": 1,
+   "detect_scale": [
+    4
+   ],
+   "exact_64px_recovery": true,
+   "despeckle_4conn_removed": [
+    0
+   ],
+   "default_clean_changed_px": [
+    105
+   ],
+   "colors_before_after": [
+    [
+     18,
+     15
+    ]
+   ]
+  },
+  {
+   "sample": "docs/samples/pixel64_key.png",
+   "sha256": "d901979226db73802d6e80f0687ee7b5753f440f21b28e72fe546cccf3917288",
+   "frames": 1,
+   "detect_scale": [
+    4
+   ],
+   "exact_64px_recovery": true,
+   "despeckle_4conn_removed": [
+    0
+   ],
+   "default_clean_changed_px": [
+    83
+   ],
+   "colors_before_after": [
+    [
+     16,
+     7
+    ]
+   ]
+  },
+  {
+   "sample": "docs/samples/pixel64_knight.png",
+   "sha256": "6e6fb2fed1476436e533434bb67822aba2fbbd868171a371766b8ab9c1398505",
+   "frames": 1,
+   "detect_scale": [
+    4
+   ],
+   "exact_64px_recovery": true,
+   "despeckle_4conn_removed": [
+    1
+   ],
+   "default_clean_changed_px": [
+    196
+   ],
+   "colors_before_after": [
+    [
+     23,
+     19
+    ]
+   ]
+  },
+  {
+   "sample": "docs/samples/pixel64_knight_walk.gif",
+   "sha256": "b99aaeeb4c344c94320e36f2f8231819321fdb18491f8cd14d1af039fa2f39c0",
+   "frames": 8,
+   "detect_scale": [
+    4
+   ],
+   "exact_64px_recovery": true,
+   "despeckle_4conn_removed": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "default_clean_changed_px": [
+    283,
+    299,
+    296,
+    304,
+    295,
+    332,
+    338,
+    338
+   ],
+   "colors_before_after": [
+    [
+     24,
+     20
+    ],
+    [
+     24,
+     20
+    ],
+    [
+     24,
+     20
+    ],
+    [
+     24,
+     20
+    ],
+    [
+     24,
+     20
+    ],
+    [
+     24,
+     20
+    ],
+    [
+     24,
+     20
+    ],
+    [
+     24,
+     20
+    ]
+   ]
+  },
+  {
+   "sample": "docs/samples/pixel64_sd_cleric.png",
+   "sha256": "3542b6fd0cb14c49a26d1da92e29dd4d7721b262d65d5a6c2e885bf1232894cf",
+   "frames": 1,
+   "detect_scale": [
+    4
+   ],
+   "exact_64px_recovery": true,
+   "despeckle_4conn_removed": [
+    0
+   ],
+   "default_clean_changed_px": [
+    32
+   ],
+   "colors_before_after": [
+    [
+     23,
+     22
+    ]
+   ]
+  },
+  {
+   "sample": "docs/samples/pixel64_sd_cleric_walk.gif",
+   "sha256": "9dd78cbf76ec69081705ced728a385713e60616471b4b23a67bba22ba38f56a9",
+   "frames": 8,
+   "detect_scale": [
+    4
+   ],
+   "exact_64px_recovery": true,
+   "despeckle_4conn_removed": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "default_clean_changed_px": [
+    51,
+    62,
+    63,
+    70,
+    63,
+    58,
+    67,
+    50
+   ],
+   "colors_before_after": [
+    [
+     24,
+     23
+    ],
+    [
+     24,
+     23
+    ],
+    [
+     24,
+     23
+    ],
+    [
+     24,
+     23
+    ],
+    [
+     24,
+     23
+    ],
+    [
+     24,
+     23
+    ],
+    [
+     24,
+     23
+    ],
+    [
+     24,
+     23
+    ]
+   ]
+  },
+  {
+   "sample": "docs/samples/pixel64_sword_knight.png",
+   "sha256": "497b9da4253f02d61d582f2b23ab61b1c2230b8af85abefb34ff8f78a23bfff4",
+   "frames": 1,
+   "detect_scale": [
+    4
+   ],
+   "exact_64px_recovery": true,
+   "despeckle_4conn_removed": [
+    1
+   ],
+   "default_clean_changed_px": [
+    75
+   ],
+   "colors_before_after": [
+    [
+     23,
+     20
+    ]
+   ]
+  },
+  {
+   "sample": "docs/samples/pixel64_sword_knight_attack.gif",
+   "sha256": "f9bb49193f3f3a761b5b56dda88fe541772fefead8c5fc3c9dc9fe8dfdb3ad14",
+   "frames": 8,
+   "detect_scale": [
+    4
+   ],
+   "exact_64px_recovery": true,
+   "despeckle_4conn_removed": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "default_clean_changed_px": [
+    101,
+    95,
+    372,
+    374,
+    80,
+    99,
+    83,
+    100
+   ],
+   "colors_before_after": [
+    [
+     23,
+     20
+    ],
+    [
+     24,
+     21
+    ],
+    [
+     23,
+     19
+    ],
+    [
+     23,
+     19
+    ],
+    [
+     24,
+     21
+    ],
+    [
+     24,
+     21
+    ],
+    [
+     23,
+     20
+    ],
+    [
+     23,
+     20
+    ]
+   ]
+  }
+ ]
+}
