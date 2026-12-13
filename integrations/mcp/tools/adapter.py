@@ -169,7 +169,8 @@ class Adapter:
             result.update(status='FAILED', error=f"Generation process exited with code {receipt['exit_code']} "
                                                  'while the run manifest was still RUNNING')
         result['outputs'] = [str(self.output_path(p)) for p in result['outputs']]
-        summary = self._summary(manifest, result, project_id, child is not None and exit_code is None)
+        summary = self._summary(manifest, result, project_id, child is not None and exit_code is None,
+                                receipt.get('asset_id'))
         return self._legacy({'run_id': run_id, 'project_id': project_id, **result}, summary)
 
     # ---- result_v1 (H1): read-only; nothing here submits, approves or repairs a run ----
@@ -193,7 +194,7 @@ class Adapter:
             return classify(state['raw_status'], output_class, state['evidence'])
         return classify(status, output_class, {'dispatch': 'UNKNOWN'})
 
-    def _summary(self, manifest, result, project_id, alive):
+    def _summary(self, manifest, result, project_id, alive, asset_id=None):
         """result_v1 for an existing run manifest, re-read through the engine's verifiers."""
         from assetpipe.manifests import execution
         from assetpipe.results import blocked, classify, readers
@@ -209,8 +210,10 @@ class Adapter:
                                state['evidence'] if state['recorded'] else {'dispatch': 'UNKNOWN'})
         if alive and raw in IN_FLIGHT and summary['execution'] == 'UNKNOWN':
             summary = classify(raw, output_class, {'live': True, 'dispatch': summary['dispatch']})
-        recorded = json.loads(manifest.read_text(encoding='utf-8')).get('project_id')
-        if recorded is not None and recorded != project_id:
+        recorded = json.loads(manifest.read_text(encoding='utf-8'))
+        # 요청이 가리킨 프로젝트·에셋의 실행이어야 한다. 같은 프로젝트의 다른 에셋 결과를 돌려주지 않는다.
+        if any(recorded.get(key) is not None and expected is not None and recorded[key] != expected
+               for key, expected in (('project_id', project_id), ('asset_id', asset_id))):
             summary = blocked(summary, 'BUNDLE_INVALID', 'INTEGRITY')
         return summary
 
@@ -219,7 +222,7 @@ class Adapter:
         """Add result_v1 and keep older consumers from adopting files they must not adopt."""
         response['result_v1'] = summary
         adoptable = (summary['execution'] == 'COMPLETED'
-                     and summary['review'] not in ('NOT_ELIGIBLE', 'TECHNICAL_REQUIRED', 'RESOLUTION_REQUIRED'))
+                     and summary['review'] not in ('NOT_ELIGIBLE', 'TECHNICAL_REQUIRED', 'RESOLUTION_REQUIRED', 'HOLD'))
         if not adoptable and response.get('outputs'):
             response['review_files'] = response['outputs']  # 열람용. 채택 대상이 아니다.
             response['outputs'] = []

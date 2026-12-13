@@ -265,3 +265,17 @@ def test_failed_and_unfinished_factory_receipts(factory_box, monkeypatch, summar
     write(receipt, {**read(receipt), 'status': 'RESERVED'})
     assert summarize(receipt, 'FACTORY_RECEIPT', root)['dispatch'] == 'NOT_SENT'
     assert calls == ['attempt']
+
+
+def test_factory_receipt_refuses_a_manifest_rewritten_under_the_same_status(factory_box, monkeypatch, summarize):
+    root, receipt, _ = factory_run(factory_box, monkeypatch, 'CANDIDATE_READY_REVIEW_REQUIRED')
+    manifest_path = RootResolver([root], base=root)(read(receipt)['manifest_path'])
+    manifest = read(manifest_path)
+    other = png(manifest_path.parent / 'other.png', color=(0, 255, 0, 255))
+    # Same status, self-consistent QA row, but another file than the one the receipt recorded.
+    manifest['outputs'] = [str(other)]
+    manifest['qa_results'] = [{'step': 'basic_image_qa', 'status': 'PASS', 'path': str(other),
+                               'sha256': fingerprint(other), 'reasons': []}]
+    manifest_path.write_text(json.dumps(manifest), encoding='utf-8')
+    result = summarize(receipt, 'FACTORY_RECEIPT', root)
+    assert state(result) == ('BLOCKED', 'NOT_ELIGIBLE', 'BUNDLE_INVALID') and result['artifacts'] == []

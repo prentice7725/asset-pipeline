@@ -89,6 +89,9 @@ def read_static_run(record, *, resolver, role=None, artifact_id=None):
     if result['execution'] != 'COMPLETED':
         diagnostics = [row for row in rows if row['usage'] == 'DIAGNOSTIC']
         return attach(result, {'artifacts': diagnostics, 'blocked_reason': None})
+    if evidence['final_gate'] == 'NOT_RUN':
+        # No passing QA record: a review status alone never makes a file a candidate.
+        return blocked(result, 'MISSING_EVIDENCE', 'EVIDENCE')
     if failure is not None:
         stage = 'INTEGRITY' if failure in ('HASH_MISMATCH', 'SIZE_MISMATCH', 'OUTSIDE_ROOT', 'OUTSIDE_RUN',
                                            'MISSING_FILE', 'OUTPUT_DAMAGED') else 'ARTIFACT_SELECTION'
