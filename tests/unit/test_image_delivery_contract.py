@@ -325,3 +325,13 @@ def test_edit_that_changes_its_parent_fails_and_spends_the_budget(lab, monkeypat
     receipt = json.loads((lab.root / 'workspace/factory_budget' / ('a' * 32) / 'variant.json').read_text(encoding='utf-8'))
     assert receipt['status'] == 'FAILED' and 'artifacts' not in receipt
     assert len(lab.calls(lab.grok_dir)) == 1  # one attempt, no retry
+
+
+def test_review_status_without_a_passing_qa_record_offers_no_candidate(box):
+    image = png(box.run / '010_generation/001_a.png')
+    path = box.save(box.manifest(outputs=[image], qa=None))  # a review status and a file, but no QA row
+    result = read_static_run(path, resolver=box.resolver)
+    assert (result['execution'], result['technical_qa'], result['review']) == ('BLOCKED', 'NOT_RUN', 'NOT_ELIGIBLE')
+    assert result['blocked_reason']['code'] == 'MISSING_EVIDENCE' and result['artifacts'] == []
+    path = box.save(box.manifest(outputs=[image], qa='SKIPPED'))  # a row that is not a pass is not a pass
+    assert read_static_run(path, resolver=box.resolver)['blocked_reason']['code'] == 'MISSING_EVIDENCE'

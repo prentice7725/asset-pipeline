@@ -185,3 +185,22 @@ def test_legacy_animation_run_is_classified_without_files(host):
     result = host.inspect()
     assert (result['status'], result['outputs']) == ('REVIEW_REQUIRED', [str(out)])  # legacy path unchanged
     assert (result['result_v1']['review'], result['result_v1']['artifacts']) == ('HUMAN_REQUIRED', [])
+
+
+def test_run_recorded_for_another_asset_is_blocked(host):
+    run = host.plant()
+    out = host.image(run)
+    host.plant('STARTING', host.manifest('CANDIDATE_READY_REVIEW_REQUIRED', [out], asset_id='another-asset'))
+    result = host.inspect()
+    assert result['outputs'] == [] and result['review_files'] == [str(out)]
+    assert (result['result_v1']['execution'], result['result_v1']['blocked_reason']['code']) == ('BLOCKED', 'BUNDLE_INVALID')
+
+
+@pytest.mark.parametrize('listening,adoptable', [(None, True), ('LISTENED', True), ('HOLD', False)])
+def test_audio_on_listening_hold_is_not_listed_for_adoption(listening, adoptable):
+    from assetpipe.results import classify
+    evidence = {'final_gate': 'PASS', **({'listening': listening} if listening else {})}
+    summary = classify('AUDIO_CANDIDATE_READY_REVIEW_REQUIRED', 'SFX', evidence)
+    response = Adapter._legacy({'status': 'REVIEW_REQUIRED', 'outputs': ['sound.wav']}, summary)
+    assert response['outputs'] == (['sound.wav'] if adoptable else [])
+    assert response.get('review_files') == (None if adoptable else ['sound.wav'])

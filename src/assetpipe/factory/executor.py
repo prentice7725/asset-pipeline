@@ -179,7 +179,9 @@ def read_receipt(record, *, resolver, role=None):
                 evidence['outputs_intact'] = False
         except (OSError, ValueError, LookupError, TypeError):
             evidence['outputs_intact'] = False
-        if sha(manifest_path) != receipt.get('manifest_sha256') and manifest.get('status') != receipt.get('engine_status'):
+        # The receipt pins the manifest it saw. Any later rewrite, even one that keeps the status,
+        # can point at other files, so it is read through the run itself, not through this receipt.
+        if sha(manifest_path) != receipt.get('manifest_sha256'):
             evidence['bundle_valid'] = False
         if evidence:
             return classify(manifest.get('status'), output_class, evidence)
