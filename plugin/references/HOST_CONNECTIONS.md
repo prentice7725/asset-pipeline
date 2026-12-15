@@ -82,6 +82,8 @@ registered.
 - `asset_inspect_run` carries `result_v1`. Use `result_v1.artifacts` by role; `outputs` is
   kept for older consumers and is empty for failed, unconfirmed, technical-review and
   resolution-review runs (their files are under `review_files`, for viewing only).
+  Pass `wait_seconds` (up to 45) to wait for a RUNNING run instead of calling it in a loop;
+  a result still RUNNING at the deadline is not a failure. Waiting never submits or retries.
 - `status: FAILED` with `error_code: RUN_STATE_UNKNOWN` (`result_v1.execution: UNKNOWN`,
   `RECONCILE_ONLY`) means the run may still exist: inspect the same `run_id` again or check
   by hand. Never call `asset_generate` again for it.

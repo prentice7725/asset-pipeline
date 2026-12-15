@@ -1,6 +1,8 @@
 # MCP tool contract
 
-Exactly six tools are advertised. Generated request schemas live under
+Six tools are advertised; tools and schemas may change when work needs it (AGENTS.md,
+2026-12-15), with integrations/mcp/tests/fixtures/tool_schemas.json updated in the same PR.
+Generated request schemas live under
 integrations/mcp/schemas and match the server's advertised schemas. Unknown fields,
 wrong types, unknown tools, and invalid briefs are rejected before execution.
 
@@ -11,7 +13,7 @@ wrong types, unknown tools, and invalid briefs are rejected before execution.
 | asset_route | brief | Pipeline/workflow, reason, required capabilities, missing requirements, fallbacks; ROUTED or BLOCKED. |
 | asset_generate | Exactly one of brief / brief_file; optional seed | Core CLI launch with run_id, RUNNING, manifest reference; missing requirements return BLOCKED without launch. |
 | asset_continue_animation | asset_reference (known run UUID or configured brief path), action, output_class, optional animation_constraints | Existing primary animation path or explicit BLOCKED. |
-| asset_inspect_run | run_id | Read-only status, engine_status, route, workflow, manifest reference, QA summary, produced files, reviews, `error_code` and a `provider` summary for CLI-provider runs. |
+| asset_inspect_run | run_id; optional wait_seconds (0-45) | Read-only status, engine_status, route, workflow, manifest reference, QA summary, produced files, reviews, `error_code` and a `provider` summary for CLI-provider runs. With wait_seconds it re-reads while `result_v1.execution` is RUNNING and returns as soon as it is not, or the last reading at the deadline. |
 
 Continuation constraints may contain production references, resolution, frame_target,
 and motion_constraints. The core validates the actual approved master, motion,

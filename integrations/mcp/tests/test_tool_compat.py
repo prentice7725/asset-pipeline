@@ -1,4 +1,6 @@
-"""H1: the six tools and their input schemas are unchanged, checked over a real stdio round trip."""
+"""H1: the tool set and input schemas match the recorded baseline, checked over a real stdio round trip.
+
+Changing a tool or schema is allowed (AGENTS.md, 2026-12-15) but must update fixtures/tool_schemas.json."""
 import asyncio
 import json
 from importlib.metadata import version
@@ -26,7 +28,7 @@ def config(tmp_path):
 
 def test_tool_names_and_input_schemas_match_the_baseline(config):
     tools = {tool.name: tool.inputSchema for tool in asyncio.run(create_server(config).list_tools())}
-    assert sorted(tools) == sorted(BASELINE['tools']) and len(tools) == 6
+    assert sorted(tools) == sorted(BASELINE['tools'])
     for name, schema in tools.items():
         old = BASELINE['tools'][name]
         assert schema['additionalProperties'] is False

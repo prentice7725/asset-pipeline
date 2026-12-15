@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 from uuid import uuid4
 import yaml
 from jsonschema import Draft202012Validator
@@ -133,6 +134,24 @@ class Adapter:
             raise
         return {'run_id': run_id, 'project_id': project_id, 'status': 'RUNNING', 'asset_id': value['asset_id'], 'output_class': value['output_class'],
             'workflow_id': decision['selected_workflow'], 'manifest': receipt['manifest'], 'qa': [], 'outputs': [], 'review_items': []}
+
+    MAX_WAIT_SECONDS = 45
+
+    def inspect_wait(self, run_id, wait_seconds=0, *, poll_seconds=2.0, sleep=time.sleep, clock=time.monotonic):
+        """inspect, re-read while result_v1.execution is RUNNING for at most wait_seconds.
+
+        Read-only like inspect: waiting never submits, retries or reconciles a run. It returns the
+        last reading when the run leaves RUNNING or the time is up; the caller sees which by result_v1."""
+        if isinstance(wait_seconds, bool) or not isinstance(wait_seconds, (int, float)) \
+                or not 0 <= wait_seconds <= self.MAX_WAIT_SECONDS:
+            raise ValueError(f'wait_seconds must be between 0 and {self.MAX_WAIT_SECONDS}')
+        deadline = clock() + wait_seconds
+        while True:
+            result = self.inspect(run_id)
+            remaining = deadline - clock()
+            if result['result_v1']['execution'] != 'RUNNING' or remaining <= 0:
+                return result
+            sleep(min(poll_seconds, remaining))
 
     def inspect(self, run_id):
         if not isinstance(run_id, str) or not re.fullmatch('[a-f0-9]{32}', run_id):

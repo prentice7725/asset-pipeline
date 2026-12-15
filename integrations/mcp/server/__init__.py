@@ -1,8 +1,10 @@
-"""Local stdio MCP server exposing only the six M0 tools."""
+"""Local stdio MCP server exposing the asset pipeline tools (tool set and schemas pinned by tests)."""
 import argparse
 import asyncio
 import os
+from typing import Annotated
 from mcp.server.fastmcp import FastMCP
+from pydantic import Field
 from mcp.types import ToolAnnotations
 from ..tools.adapter import Adapter
 from jsonschema import Draft202012Validator
@@ -53,9 +55,11 @@ def create_server(config):
         return adapter.continue_animation(asset_reference, action, output_class, animation_constraints or {})
 
     @server.tool(annotations=read)
-    def asset_inspect_run(run_id: str) -> dict:
-        """Read manifest, route, QA, produced-file references, and required reviews."""
-        return adapter.inspect(run_id)
+    async def asset_inspect_run(run_id: str, wait_seconds: Annotated[float, Field(ge=0, le=45)] = 0) -> dict:
+        """Read manifest, route, QA, produced-file references, and required reviews.
+
+        Optional wait_seconds (0-45) re-reads the run while it is RUNNING and returns as soon as it is not."""
+        return await asyncio.to_thread(adapter.inspect_wait, run_id, wait_seconds)
     return server
 
 def main():
