@@ -76,6 +76,18 @@ models:
     author_claims:
       - "Refiner author documents logical grid collapse plus palette reduction; this is postprocessing, not semantic validation."
     art_quality: UNKNOWN
+  moss-image-edit:
+    family: MOSS-Image
+    variant: SFT int8 + rank-64 Moss-Image-Edit LoRA, multi-reference edit
+    workflows: [moss_image_edit]
+    status: EXPERIMENTAL
+    local_installation: NOT_PROBED_THIS_SESSION
+    license_review: REQUIRED
+    source: https://huggingface.co/chinoll/Moss-Image-Edit
+    source_kind: COMMUNITY_AUTHOR
+    author_claims:
+      - "LoRA page publishes single-image edit examples; weight license is not stated."
+    art_quality: UNKNOWN
   minimax-motion:
     family: MiniMax
     variant: H3 Ref2VA 8-step local motion-reference graph

@@ -138,9 +138,12 @@ def load_registry(root):
         item['id'] = key
         if engine in CLI_ENGINES:
             _normalize_cli_entry(key, item, root, value.get('registry_version'))
+            # CLI providers attach only the first path; more than one image is not verified for them.
+            item['max_reference_images'] = 1 if item.get('backend', {}).get('edit_tool') else 0
             continue
         if engine in SYNTH_ENGINES:
             _normalize_synth_entry(key, item, root, value.get('registry_version'))
+            item['max_reference_images'] = 0
             continue
         if engine != 'comfyui':
             raise ValueError(f'Unsupported engine: {key}')
@@ -152,6 +155,8 @@ def load_registry(root):
             raise ValueError(f'Workflow name/path mismatch: {key}')
         item['hash'] = workflow.sha256
         item['version'] = workflow.version
+        # The edit source plus each extra reference slot the graph declares; 0 when it takes no image.
+        item['max_reference_images'] = (1 + len(workflow.reference_slots)) if 'input_image' in workflow.bindings else 0
         # 기존 평면 키를 엔진별 backend 구조로도 노출한다. 기존 키는 그대로 유지한다.
         item.setdefault('backend', {'workflow_file': item['workflow_file'], 'workflow_name': item['workflow_name']})
         if item['status'] == 'VALIDATED':

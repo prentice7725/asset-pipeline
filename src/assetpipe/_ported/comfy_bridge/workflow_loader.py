@@ -26,6 +26,44 @@ class Workflow:
     version: str | None = None
     models: dict[str, Any] | None = None
     defaults: dict[str, Any] | None = None
+    # Optional extra reference images, in order. A slot left empty is removed from the graph.
+    reference_slots: tuple[dict[str, Any], ...] = ()
+
+
+def _reference_slots(value: Any, api_prompt: dict[str, Any], bindings: dict[str, dict[str, Any]]) -> tuple[dict[str, Any], ...]:
+    """Validate ``reference_slots``: each names a binding, the nodes removed when it is empty and
+    the inputs outside those nodes that must be detached. No other node may link into a slot."""
+    if value is None:
+        return ()
+    if not isinstance(value, list):
+        raise ConfigurationError("Workflow 'reference_slots' must be an array.")
+    slots: list[dict[str, Any]] = []
+    owned: set[str] = set()
+    for slot in value:
+        if not isinstance(slot, dict):
+            raise ConfigurationError("Each reference slot must be an object.")
+        name, nodes, detach = slot.get("binding"), slot.get("nodes"), slot.get("detach", [])
+        if name not in bindings or bindings[name]["required"]:
+            raise ConfigurationError(f"Reference slot '{name}' needs an optional binding of the same name.")
+        if (not isinstance(nodes, list) or not nodes or any(n not in api_prompt for n in nodes)
+                or bindings[name]["node"] not in nodes or owned & set(nodes)):
+            raise ConfigurationError(f"Reference slot '{name}' needs its own existing nodes, including its binding node.")
+        if not isinstance(detach, list) or any(
+                not isinstance(d, dict) or d.get("node") not in api_prompt or d.get("node") in nodes
+                or d.get("input") not in api_prompt[d["node"]].get("inputs", {}) for d in detach):
+            raise ConfigurationError(f"Reference slot '{name}' detaches a missing or internal input.")
+        detached = {(d["node"], d["input"]) for d in detach}
+        for node_id, node in api_prompt.items():
+            if node_id in nodes:
+                continue
+            for input_name, linked in node.get("inputs", {}).items():
+                if (isinstance(linked, list) and len(linked) == 2 and linked[0] in nodes
+                        and (node_id, input_name) not in detached):
+                    raise ConfigurationError(
+                        f"Reference slot '{name}' would leave {node_id}.{input_name} linked to a removed node.")
+        owned |= set(nodes)
+        slots.append({"binding": name, "nodes": list(nodes), "detach": [dict(d) for d in detach]})
+    return tuple(slots)
 
 
 def load_workflow(name: str, workflows_dir: Path) -> Workflow:
@@ -102,4 +140,5 @@ def load_workflow(name: str, workflows_dir: Path) -> Workflow:
         version=version,
         models=copy.deepcopy(models),
         defaults=copy.deepcopy(defaults),
+        reference_slots=_reference_slots(value.get("reference_slots"), api_prompt, normalized_bindings),
     )

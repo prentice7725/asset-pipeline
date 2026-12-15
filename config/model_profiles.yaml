@@ -71,6 +71,15 @@ profiles:
     sources:
       - https://huggingface.co/e-n-v-y/Krea-2-Pixel-Art
 
+  moss-image-edit:
+    prompt_adapter: natural_language
+    negative_prefix: [nsfw, worst quality, bad anatomy, watermark, jpeg artifact]
+    defaults: {}
+    notes: MOSS-Image SFT + rank-64 edit LoRA (Moss-Image-Edit format). Describe only the change; the negative line is the template's recommended one and also sees the reference images.
+    sources:
+      - https://huggingface.co/Comfy-Org/MOSS-Image
+      - https://huggingface.co/chinoll/Moss-Image-Edit
+
   codex-imagegen:
     prompt_adapter: natural_language
     defaults: {}

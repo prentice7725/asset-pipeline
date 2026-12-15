@@ -16,6 +16,8 @@ class ComfyUIProvider(ImageProvider):
         values = workflow_values(compiled, workflow, brief)
         from pathlib import Path
         reference = Path(brief['source']['paths'][0]) if brief['source']['type'] == 'REFERENCE_IMAGE' else None
+        # Extra visual references follow the edit source in brief order; the graph's reference slots take them.
+        extra = [Path(p) for p in brief['source']['references']] if reference is not None else []
         # Repository custom nodes the graph needs must be loaded at the repository version before submit.
         from .custom_nodes import require
         comfy = self.config.section('comfyui')
@@ -25,7 +27,7 @@ class ComfyUIProvider(ImageProvider):
         record = execution.active(Path(output).parent)
         failed = True
         try:
-            paths = run_workflow(self.config, workflow_name=workflow['workflow_name'], prompt=compiled['positive'], negative_prompt=compiled['negative'], seed=seed, input_image=reference, output_dir=output, workflow_inputs=values, filename_prefix=f'assetpipe/{brief["asset_id"]}')
+            paths = run_workflow(self.config, workflow_name=workflow['workflow_name'], prompt=compiled['positive'], negative_prompt=compiled['negative'], seed=seed, input_image=reference, output_dir=output, workflow_inputs=values, filename_prefix=f'assetpipe/{brief["asset_id"]}', reference_images=extra)
             failed = False
             return paths
         finally:

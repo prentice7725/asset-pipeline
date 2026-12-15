@@ -1,0 +1,393 @@
+{
+  "workflow_version": "1.0.0",
+  "description": "API form of the installed Comfy-Org MOSS-Image Edit LoRA template. The edit source (input_image) is scaled to 1.0 MP and sets the output size; up to three extra references are scaled to 0.5 MP (UNTESTED choice for 8 GB VRAM) and appended in order as images.image_1..3 on both encode nodes. Empty reference slots are removed from the graph. The LoRA was published for single-image edits; multi-reference quality is unverified.",
+  "source_workflow": "image_moss_image_edit.json",
+  "source_workflow_sha256": "d7e50ab526d810885e81cc4dcc335311dcc706e6380ae7d203430065358e841c",
+  "source_choices": {
+    "compare_node": "removed",
+    "notes": "removed",
+    "extra_reference_megapixels": 0.5
+  },
+  "models": {
+    "diffusion": "moss_image_sft_int8_convrot.safetensors",
+    "text_encoder": "qwen3.5_9b_w4a8_gptq.safetensors",
+    "vae": "flux2-vae_small.safetensors",
+    "lora": "moss_image_edit_lora_rank_64_bf16.safetensors"
+  },
+  "api_prompt": {
+    "8": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": "assetpipe_source.png"
+      }
+    },
+    "9": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "filename_prefix": "assetpipe/moss_image_edit",
+        "images": [
+          "38",
+          0
+        ]
+      }
+    },
+    "27": {
+      "class_type": "GetImageSize",
+      "inputs": {
+        "image": [
+          "29",
+          0
+        ]
+      }
+    },
+    "28": {
+      "class_type": "EmptyFlux2LatentImage",
+      "inputs": {
+        "batch_size": 1,
+        "width": [
+          "27",
+          0
+        ],
+        "height": [
+          "27",
+          1
+        ]
+      }
+    },
+    "29": {
+      "class_type": "ImageScaleToTotalPixels",
+      "inputs": {
+        "upscale_method": "lanczos",
+        "megapixels": 1,
+        "resolution_steps": 16,
+        "image": [
+          "8",
+          0
+        ]
+      }
+    },
+    "30": {
+      "class_type": "UNETLoader",
+      "inputs": {
+        "unet_name": "moss_image_sft_int8_convrot.safetensors",
+        "weight_dtype": "default"
+      }
+    },
+    "31": {
+      "class_type": "LoraLoaderModelOnly",
+      "inputs": {
+        "lora_name": "moss_image_edit_lora_rank_64_bf16.safetensors",
+        "strength_model": 1,
+        "model": [
+          "30",
+          0
+        ]
+      }
+    },
+    "32": {
+      "class_type": "SkipLayerGuidanceDiTSimple",
+      "inputs": {
+        "double_layers": "",
+        "single_layers": "22",
+        "start_percent": 0,
+        "end_percent": 1,
+        "model": [
+          "31",
+          0
+        ]
+      }
+    },
+    "33": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "qwen3.5_9b_w4a8_gptq.safetensors",
+        "type": "moss_image",
+        "device": "default"
+      }
+    },
+    "34": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "flux2-vae_small.safetensors"
+      }
+    },
+    "36": {
+      "class_type": "TextEncodeMOSSImageEdit",
+      "inputs": {
+        "prompt": "nsfw, worst quality, bad anatomy, watermark, jpeg artifact",
+        "edit_format": "Moss-Image-Edit",
+        "image_strength": 1,
+        "clip": [
+          "33",
+          0
+        ],
+        "images.image_0": [
+          "29",
+          0
+        ],
+        "vae": [
+          "34",
+          0
+        ],
+        "images.image_1": [
+          "60",
+          0
+        ],
+        "images.image_2": [
+          "61",
+          0
+        ],
+        "images.image_3": [
+          "62",
+          0
+        ]
+      }
+    },
+    "37": {
+      "class_type": "KSampler",
+      "inputs": {
+        "seed": 42,
+        "steps": 30,
+        "cfg": 4,
+        "sampler_name": "euler",
+        "scheduler": "normal",
+        "denoise": 1,
+        "model": [
+          "32",
+          0
+        ],
+        "positive": [
+          "39",
+          0
+        ],
+        "negative": [
+          "36",
+          0
+        ],
+        "latent_image": [
+          "28",
+          0
+        ]
+      }
+    },
+    "38": {
+      "class_type": "VAEDecode",
+      "inputs": {
+        "samples": [
+          "37",
+          0
+        ],
+        "vae": [
+          "34",
+          0
+        ]
+      }
+    },
+    "39": {
+      "class_type": "TextEncodeMOSSImageEdit",
+      "inputs": {
+        "prompt": "Change only the requested detail. Keep the character, face, hair, pose, background and composition unchanged.",
+        "edit_format": "Moss-Image-Edit",
+        "image_strength": 1,
+        "clip": [
+          "33",
+          0
+        ],
+        "images.image_0": [
+          "29",
+          0
+        ],
+        "vae": [
+          "34",
+          0
+        ],
+        "images.image_1": [
+          "60",
+          0
+        ],
+        "images.image_2": [
+          "61",
+          0
+        ],
+        "images.image_3": [
+          "62",
+          0
+        ]
+      }
+    },
+    "50": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": "assetpipe_reference_1.png"
+      }
+    },
+    "51": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": "assetpipe_reference_2.png"
+      }
+    },
+    "52": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": "assetpipe_reference_3.png"
+      }
+    },
+    "60": {
+      "class_type": "ImageScaleToTotalPixels",
+      "inputs": {
+        "image": [
+          "50",
+          0
+        ],
+        "upscale_method": "lanczos",
+        "megapixels": 0.5,
+        "resolution_steps": 16
+      }
+    },
+    "61": {
+      "class_type": "ImageScaleToTotalPixels",
+      "inputs": {
+        "image": [
+          "51",
+          0
+        ],
+        "upscale_method": "lanczos",
+        "megapixels": 0.5,
+        "resolution_steps": 16
+      }
+    },
+    "62": {
+      "class_type": "ImageScaleToTotalPixels",
+      "inputs": {
+        "image": [
+          "52",
+          0
+        ],
+        "upscale_method": "lanczos",
+        "megapixels": 0.5,
+        "resolution_steps": 16
+      }
+    }
+  },
+  "bindings": {
+    "prompt": {
+      "node": "39",
+      "input": "prompt",
+      "required": true
+    },
+    "negative_prompt": {
+      "node": "36",
+      "input": "prompt"
+    },
+    "input_image": {
+      "node": "8",
+      "input": "image",
+      "required": true
+    },
+    "reference_image_1": {
+      "node": "50",
+      "input": "image"
+    },
+    "reference_image_2": {
+      "node": "51",
+      "input": "image"
+    },
+    "reference_image_3": {
+      "node": "52",
+      "input": "image"
+    },
+    "seed": {
+      "node": "37",
+      "input": "seed",
+      "required": true
+    },
+    "steps": {
+      "node": "37",
+      "input": "steps"
+    },
+    "cfg": {
+      "node": "37",
+      "input": "cfg"
+    },
+    "sampler": {
+      "node": "37",
+      "input": "sampler_name"
+    },
+    "scheduler": {
+      "node": "37",
+      "input": "scheduler"
+    },
+    "lora_strength": {
+      "node": "31",
+      "input": "strength_model"
+    },
+    "filename_prefix": {
+      "node": "9",
+      "input": "filename_prefix"
+    }
+  },
+  "reference_slots": [
+    {
+      "binding": "reference_image_1",
+      "nodes": [
+        "50",
+        "60"
+      ],
+      "detach": [
+        {
+          "node": "36",
+          "input": "images.image_1"
+        },
+        {
+          "node": "39",
+          "input": "images.image_1"
+        }
+      ]
+    },
+    {
+      "binding": "reference_image_2",
+      "nodes": [
+        "51",
+        "61"
+      ],
+      "detach": [
+        {
+          "node": "36",
+          "input": "images.image_2"
+        },
+        {
+          "node": "39",
+          "input": "images.image_2"
+        }
+      ]
+    },
+    {
+      "binding": "reference_image_3",
+      "nodes": [
+        "52",
+        "62"
+      ],
+      "detach": [
+        {
+          "node": "36",
+          "input": "images.image_3"
+        },
+        {
+          "node": "39",
+          "input": "images.image_3"
+        }
+      ]
+    }
+  ],
+  "defaults": {
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler": "euler",
+    "scheduler": "normal",
+    "lora_strength": 1.0
+  },
+  "output_nodes": [
+    "9"
+  ]
+}

@@ -5,36 +5,58 @@ from ...qa import basic_image_qa
 REFERENCE_FORMATS = ('PNG', 'JPEG', 'WEBP')
 
 
-def preflight_reference(brief):
-    """Reject reference inputs no provider path handles, before any provider is called.
+def reference_inputs(brief, workflow=None):
+    """Check every reference image before any provider is called; asset_route runs the same check.
 
-    Exactly one readable PNG/JPEG/WebP is accepted. Providers read only the first path, so
-    extra references would be dropped silently; they are refused instead of routed elsewhere.
+    ``source.paths`` holds exactly one edit source and ``source.references`` the extra visual
+    references, in order. The count includes the source and may not exceed the workflow's
+    ``max_reference_images`` (1 without a workflow). Each file must be a readable PNG/JPEG/WebP.
+    Returns one row per image (order, role, path, sha256), or None for a non-reference brief.
     """
     if brief['source']['type'] != 'REFERENCE_IMAGE':
         return None
-    paths = brief['source']['paths']
-    if len(paths) != 1 or brief['source']['references']:
-        raise ValueError('REFERENCE_COUNT_UNSUPPORTED: exactly one reference image is supported')
+    import hashlib
     from pathlib import Path
     from PIL import Image, UnidentifiedImageError
-    reference = Path(paths[0])
-    if not reference.is_file():
-        raise ValueError('REFERENCE_MISSING: reference image does not exist')
-    try:
-        with Image.open(reference) as image:
-            kind = image.format
-            image.verify()
-    except (UnidentifiedImageError, OSError, SyntaxError, ValueError):
-        raise ValueError('REFERENCE_FORMAT_UNSUPPORTED: reference is not a readable image') from None
-    if kind not in REFERENCE_FORMATS:
-        raise ValueError(f'REFERENCE_FORMAT_UNSUPPORTED: {kind} reference images are not supported')
-    return reference
+    paths, extra = brief['source']['paths'], brief['source']['references']
+    # The registry sets max_reference_images on every entry; an entry built without it keeps the old one-image rule.
+    limit = 1 if workflow is None else workflow.get('max_reference_images', 1)
+    if len(paths) != 1:
+        raise ValueError('REFERENCE_COUNT_UNSUPPORTED: exactly one edit source image is required in source.paths')
+    if 1 + len(extra) > limit:
+        raise ValueError(f'REFERENCE_COUNT_UNSUPPORTED: {1 + len(extra)} images supplied; '
+                         f'the workflow accepts at most {limit} including the edit source')
+    rows = []
+    for order, value in enumerate([*paths, *extra]):
+        reference = Path(value)
+        if not reference.is_file():
+            raise ValueError(f'REFERENCE_MISSING: reference image {order} does not exist')
+        try:
+            with Image.open(reference) as image:
+                kind = image.format
+                image.verify()
+        except (UnidentifiedImageError, OSError, SyntaxError, ValueError):
+            raise ValueError(f'REFERENCE_FORMAT_UNSUPPORTED: reference image {order} is not a readable image') from None
+        if kind not in REFERENCE_FORMATS:
+            raise ValueError(f'REFERENCE_FORMAT_UNSUPPORTED: {kind} reference images are not supported')
+        rows.append({'order': order, 'role': 'source' if order == 0 else 'reference', 'path': str(reference.resolve()),
+                     'sha256': hashlib.sha256(reference.read_bytes()).hexdigest()})
+    return rows
+
+
+def preflight_reference(brief, workflow=None):
+    """Single-source compatibility wrapper: returns the edit source path, or None."""
+    rows = reference_inputs(brief, workflow)
+    from pathlib import Path
+    return Path(rows[0]['path']) if rows else None
 
 
 def run(brief, workflow, config, directory, manifest, seed):
     from ...portrait_delivery import profile, preflight, process
-    preflight_reference(brief)
+    references = reference_inputs(brief, workflow)
+    if references:
+        # Order, role and hash of every image the provider receives, recorded before it is called.
+        manifest['generation']['reference_inputs'] = references
     delivery = profile(brief, config.root, workflow['id'], workflow)
     if delivery:
         preflight(delivery)

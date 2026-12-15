@@ -41,8 +41,12 @@ def edited_wall(workflow_id, kind='CLEANUP'):
 
 
 @pytest.mark.parametrize('editor', ['codex_imagegen', 'grok_imagine'])
-def test_wall_cleanup_routes_to_explicit_editor_with_opaque_delivery(editor):
-    decision = route_brief(edited_wall(editor), ROOT)
+def test_wall_cleanup_routes_to_explicit_editor_with_opaque_delivery(editor, tmp_path):
+    # asset_route checks the reference file the same way asset_generate does, so it must exist.
+    wall = tmp_path / 'wall.png'
+    Image.new('RGB', (1920, 1080), (240, 236, 226)).save(wall)
+    child, _ = variant_brief(environment_wall(), cleanup_job(editor), str(wall))
+    decision = route_brief(child, ROOT)
     assert decision['status'] == 'ROUTED' and decision['selected_workflow'] == editor
     assert decision['delivery_handling']['operation'] == 'LOCAL_RESIZE_SAME_ASPECT'
     assert decision['delivery_handling']['resolution'] == [1920, 1080]
