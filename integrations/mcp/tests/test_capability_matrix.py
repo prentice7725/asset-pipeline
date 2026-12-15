@@ -33,7 +33,7 @@ def offline(monkeypatch):
 
         def check_connection(self): raise OSError('offline')
     monkeypatch.setattr(api, 'ComfyClient', Offline)
-    monkeypatch.setattr('assetpipe.providers.diagnose_providers', lambda config: {
+    monkeypatch.setattr('assetpipe.providers.diagnose_providers', lambda config, engines=None: {
         'codex_cli': {'status': 'AVAILABLE'}, 'grok_cli': {'status': 'UNAUTHENTICATED'}})
     return api.capabilities(ROOT)
 
@@ -130,3 +130,27 @@ def test_malformed_tables_are_rejected(change):
     table['rows'][-1] = {**table['rows'][0], 'workflow_id': 'x', 'environment': 'OK'}
     with pytest.raises(ValueError):
         validate_matrix(table)
+
+
+@pytest.mark.parametrize('answers', [[OSError('timed out'), {'system': {}}], [{'system': {'comfyui_version': 'X'}}, OSError('timed out')]])
+def test_comfyui_is_probed_once_and_both_fields_agree(monkeypatch, answers):
+    """A busy ComfyUI could answer one probe and time out on the next; one response must not say both."""
+    calls = []
+
+    class Flaky:
+        def __init__(self, *a, **k): pass
+
+        def check_connection(self):
+            answer = answers[len(calls)]
+            calls.append(answer)
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+    monkeypatch.setattr(api, 'ComfyClient', Flaky)
+    monkeypatch.setattr('assetpipe.providers.comfyui.ComfyClient', Flaky)
+    monkeypatch.setattr('assetpipe.providers.diagnose_providers', lambda config, engines=None: {
+        'codex_cli': {'status': 'AVAILABLE'}, 'grok_cli': {'status': 'UNAUTHENTICATED'}})
+    result = api.capabilities(ROOT)
+    ready = result['environment_readiness']['comfyui']['ready']
+    assert len(calls) == 1
+    assert result['provider_readiness']['comfyui']['status'] == ('AVAILABLE' if ready else 'UNAVAILABLE')

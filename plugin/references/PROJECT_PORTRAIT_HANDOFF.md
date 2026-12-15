@@ -5,7 +5,17 @@ Use the existing prepared Asset Brief with its registered `project_id`.
 common catalog. No new MCP tool is needed; pass the prepared Brief to `asset_route`.
 
 For isekai examiner portraits use `project_id: isekai_examiner` and
-`asset_type: character_portrait`. The engine resolves the source-backed portrait
+`asset_type: character_portrait`. The id is exactly `isekai_examiner`; an unregistered id
+such as `isekai-immigration` routes without project style, or blocks with
+`PROJECT_SOT_UNREGISTERED` when the contract is required.
+
+`asset_build_brief` with only `request_text` always returns `asset_type: character` and
+its `project_id` argument does not add `project_contract_required`, so that Brief blocks
+with `PROJECT_ASSET_CONTRACT_UNREGISTERED: character`. Send the complete Brief as
+`prepared_brief` and pass the returned Brief to `asset_route` unchanged. Local alpha
+delivery (`LOCAL_MASK_UNIFORM_CONTAIN`) needs `project_contract_required: true`, explicit
+`constraints.resolution`, `constraints.transparency: true` and `krea2_base`; without the
+opt-in the route reports `transparent_output` as unavailable. The engine resolves the source-backed portrait
 adaptation from `config/styles/projects/isekai_examiner/visual_sot.yaml`, with an
 UNTESTED project recipe. It does not apply the common bold/saturated STYLE-104
 contract or impose portrait rules on environments. Environment routing is not
@@ -19,7 +29,8 @@ source and separately identifies `config/styles/style_menu_v1.yaml` as the menu
 binding source. The current menu's CAND-011 is shown only as its recorded exemplar.
 Both recipe and style remain UNTESTED / REVIEW_REQUIRED.
 
-Use `subject_integrity.class: character_portrait`, explicit source-required visible
+Put the subject contract at `prompt_spec.subject_integrity`; a top-level
+`subject_integrity` is rejected by the Brief schema. Use `class: character_portrait`, explicit source-required visible
 parts, `physically_connected_body: true`, and `whole_subject_required: false`.
 Preserve source crop, identity, clothing and forbidden requirements. Do not mix
 project free-text style with `prompt_spec.style_contract_id: STYLE-104`, which

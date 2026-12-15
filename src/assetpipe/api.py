@@ -25,11 +25,14 @@ def factory_execute(request_path, root, *, authorize_generation=False, seed=None
 def capabilities(root):
     registry = load_registry(root)
     config = load_config(Path(root) / 'config/pipeline.yaml')
+    comfy_url = config.section('comfyui').get('base_url', 'http://127.0.0.1:8188')
     comfy = {'ready': False}
+    stats = comfy_error = None
     try:
-        stats = ComfyClient(config.section('comfyui').get('base_url', 'http://127.0.0.1:8188'), request_timeout=2).check_connection()
+        stats = ComfyClient(comfy_url, request_timeout=2).check_connection()
         comfy = {'ready': True, 'version': stats.get('system', {}).get('comfyui_version')}
     except Exception as exc:
+        comfy_error = exc
         comfy['reason'] = str(exc)
     aseprite = {'ready': False}
     try:
@@ -38,8 +41,12 @@ def capabilities(root):
             aseprite = {'ready': True, 'version': get_version(executable, timeout=5)}
     except Exception as exc:
         aseprite['reason'] = str(exc)
-    from .providers import diagnose_providers
-    readiness = diagnose_providers(config)
+    from .providers import CLI_ENGINES, diagnose_providers
+    from .providers.comfyui import connection_diagnosis
+    # A second /system_stats probe could time out while the first one answered (busy ComfyUI),
+    # so provider_readiness.comfyui reuses the environment probe above.
+    readiness = {'comfyui': connection_diagnosis(comfy_url, stats, comfy_error).as_dict(),
+                 **diagnose_providers(config, CLI_ENGINES)}
     external = {k: {'engine': v['engine'], 'status': v['status'], 'selection': v.get('selection'), 'capabilities': v['capabilities'], 'validation': v.get('validation', {}).get('status')}
         for k, v in registry.items() if v.get('engine', 'comfyui') != 'comfyui'}
     from .results.capabilities import matrix

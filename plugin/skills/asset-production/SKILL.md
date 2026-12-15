@@ -50,13 +50,16 @@ PIXEL/SFX routes. Project SOT identity and output contracts remain authoritative
 Project adaptations must include the registered `project_id`; set
 `project_contract_required: true` when common-catalog fallback is prohibited.
 The isekai examiner portrait binding is `project_id: isekai_examiner`,
-`asset_type: character_portrait`. Its source-backed adaptation is scoped to
-portraits; environments have no selected route. Use the portrait subject class
+`asset_type: character_portrait`; the project also registers
+`environment_background_layer`. A request_text-only `asset_build_brief` returns
+`asset_type: character`, which this project does not register: send the full Brief as
+`prepared_brief`. Use the portrait subject class at `prompt_spec.subject_integrity`
 and source-defined visible parts, not a full-character framing lock. Do not mix
 the unchanged common structured STYLE-104 contract with project free-text style.
 See [project portrait handoff](../../references/PROJECT_PORTRAIT_HANDOFF.md).
-Krea2 alpha, native negatives and arbitrary delivery dimensions remain blocked
-until supported and validated; never remove project requirements to route.
+Krea2 native alpha, native negatives and arbitrary delivery dimensions stay unsupported;
+the portrait's local mask delivery applies only with `project_contract_required: true`.
+Never remove project requirements to route.
 
 For a user asking how to design a project's own reference, model choice or style,
 read [Style Intelligence](../../references/STYLE_INTELLIGENCE.md)

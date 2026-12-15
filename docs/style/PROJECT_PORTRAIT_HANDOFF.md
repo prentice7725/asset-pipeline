@@ -9,7 +9,27 @@ Use `project_id: isekai_examiner` and `project_contract_required: true` in the B
 This explicit requirement blocks an unregistered project instead of silently using
 the common catalog. Existing Briefs without this opt-in remain compatible.
 
-A portrait uses `subject_integrity.class: character_portrait`,
+The project id is exactly `isekai_examiner`. Any other id, such as `isekai-immigration`,
+is not registered: without the opt-in it routes through the common catalog with no
+project style, and with the opt-in it blocks with `PROJECT_SOT_UNREGISTERED`.
+
+### Building the Brief through MCP
+
+`asset_build_brief` with only `request_text` always returns `asset_type: character`; it
+does not classify the prompt. Its `project_id` argument adds only `project_id`, not
+`project_contract_required`. This project registers `character_portrait` and
+`environment_background_layer` only, so such a Brief blocks with
+`PROJECT_ASSET_CONTRACT_UNREGISTERED: character`. Pass a complete Brief as
+`prepared_brief` with `asset_type`, `project_id`, `project_contract_required: true`,
+the workflow and the delivery constraints; its output then goes to `asset_route` unchanged.
+
+The local alpha delivery (`LOCAL_MASK_UNIFORM_CONTAIN`) applies only with
+`project_contract_required: true`, explicit `constraints.resolution`,
+`constraints.transparency: true` and the `krea2_base` workflow. Without the opt-in the
+route reports `required capabilities unavailable: transparent_output`.
+
+A portrait uses `prompt_spec.subject_integrity` (not a top-level Brief field, which the
+schema rejects) with `class: character_portrait`,
 `whole_subject_required: false`, `physically_connected_body: true` and explicit
 source-required visible parts. A full-character contract is not a bust contract.
 For this project adaptation, omit `prompt_spec.style_contract_id`: the project
