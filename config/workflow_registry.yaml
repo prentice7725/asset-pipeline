@@ -400,6 +400,53 @@ workflows:
     installation_check:
       status: PASS
       missing: []
+  moss_image_edit:
+    model_profile: moss-image-edit
+    output_class: NONPIXEL_IMAGE
+    engine: comfyui
+    workflow_file: config/workflows/moss_image_edit_api.json
+    workflow_name: moss_image_edit_api
+    status: EXPERIMENTAL
+    selection: explicit_only
+    priority: 40
+    output_size: SOURCE
+    tags:
+    - edit
+    - reference
+    - illustration
+    models:
+      diffusion_models:
+      - moss_image_sft_int8_convrot.safetensors
+      text_encoders:
+      - qwen3.5_9b_w4a8_gptq.safetensors
+      vae:
+      - flux2-vae_small.safetensors
+      loras:
+      - moss_image_edit_lora_rank_64_bf16.safetensors
+    capabilities:
+      text_to_image: false
+      image_to_image: true
+      character_reference: true
+      transparent_output: false
+      motion_conditioning: false
+      image_to_video: false
+      negative_prompt: true
+      exact_resolution: false
+    presets:
+      edit:
+        steps: 30
+        cfg: 4.0
+        sampler: euler
+        scheduler: normal
+    default_preset: edit
+    post_pipeline:
+    - image_qa
+    source_workflow: image_moss_image_edit.json
+    source_workflow_sha256: d7e50ab526d810885e81cc4dcc335311dcc706e6380ae7d203430065358e841c
+    validation:
+      status: OFFLINE_CONTRACT_ONLY
+      router_smoke: PENDING
+      notes: Edit LoRA weight license is not stated upstream (chinoll/Moss-Image-Edit); commercial use needs the author's confirmation.
   krea2_pixel64:
     model_profile: krea2-pixel64
     output_class: PIXEL_STATIC

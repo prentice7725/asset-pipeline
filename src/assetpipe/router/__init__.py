@@ -65,6 +65,9 @@ def _route_bound(brief, registry, root, menu_decision=None):
     if brief['constraints']['resolution'] and brief['output_class'] == 'NONPIXEL_IMAGE':
         # 정확한 해상도를 보장하지 못하는 provider로 보내면 과금 후 QA에서 반드시 실패하므로 미리 차단한다.
         required.append('exact_resolution')
+    # Edit source plus extra references; a workflow that takes fewer is rejected here, before any call.
+    image_count = (len(brief['source']['paths']) + len(brief['source']['references'])
+                   if brief['source']['type'] == 'REFERENCE_IMAGE' else 0)
     candidates = []
     rejections = {}
     missing_by_workflow = {}
@@ -102,6 +105,9 @@ def _route_bound(brief, registry, root, menu_decision=None):
             reason = 'required capabilities unavailable: ' + ', '.join(unavailable)
             if constraints_by_workflow[key]:
                 reason += '; DELIVERY_RESOLUTION_UNSUPPORTED'
+        elif image_count > item.get('max_reference_images', 1):
+            reason = (f'REFERENCE_COUNT_UNSUPPORTED: {image_count} images supplied; the workflow accepts at most '
+                      f"{item.get('max_reference_images', 1)} including the edit source")
         elif constraints_by_workflow[key]:
             reason = 'DELIVERY_RESOLUTION_UNSUPPORTED: exact dimensions require multiples of ' + str(multiple)
         elif item['status'] == 'REJECTED':

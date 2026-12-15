@@ -57,6 +57,14 @@ Edit session copies only and record source/output hashes and gates; never overwr
 Approval stays human. Keep `validate_approval` and the legacy PIXEL_ANIMATION path unchanged and the six MCP tools (no input
 schema change). Never use the tool's gallery `submit` or from-scratch drawing, and do not commit its plugin config.
 
+Reopened by the user on 2026-12-15 (MOSS-Image i2i edits): read docs/factory/MULTI_REFERENCE_EDIT.md. A local ComfyUI
+MOSS-Image edit workflow (`moss_image_edit`) takes one edit source in `source.paths` plus ordered extra references in
+`source.references`, up to the workflow's `max_reference_images`. asset_route and generation share one reference check
+and record order, role and SHA-256. The user approved extending the `_ported` ComfyUI runner/loader for reference slots
+(fill in order, remove empty slots). EXPERIMENTAL explicit_only, one attempt per reserved run, no retry/fallback,
+HUMAN_REQUIRED review. CLI editors stay at one image until verified. The edit LoRA's weight license is unconfirmed:
+no production use until the user confirms it.
+
 Change discipline:
 - One topic per branch/PR. Do not bundle research commits into a feature PR.
 - Prefer code plus tests over new dated reports. Add a dated validation document only when

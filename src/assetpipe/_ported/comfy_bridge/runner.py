@@ -8,7 +8,7 @@ import math
 import secrets
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 from uuid import uuid4
 
 from ..config import PipelineConfig
@@ -29,8 +29,16 @@ def patch_workflow(
     filename_prefix: str | None = None,
     lora_strength: float | None = None,
     workflow_inputs: Mapping[str, Any] | None = None,
+    reference_images: Sequence[str] = (),
 ) -> dict[str, Any]:
     graph = copy.deepcopy(workflow.api_prompt)
+    if len(reference_images) > len(workflow.reference_slots):
+        raise ConfigurationError(
+            f"Workflow '{workflow.name}' accepts at most {len(workflow.reference_slots)} extra reference image(s)."
+        )
+    slot_names = {slot["binding"] for slot in workflow.reference_slots}
+    if slot_names & set(workflow_inputs or {}):
+        raise ConfigurationError("Reference slots are filled only from reference_images.")
     values: dict[str, Any] = {
         "prompt": prompt,
         "negative_prompt": negative_prompt,
@@ -41,6 +49,8 @@ def patch_workflow(
     }
     override_names = set(workflow_inputs or {})
     values.update(workflow_inputs or {})
+    for slot, image in zip(workflow.reference_slots, reference_images):
+        values[slot["binding"]] = image
     for name, value in values.items():
         binding = workflow.bindings.get(name)
         if value is None:
@@ -67,6 +77,12 @@ def patch_workflow(
     for name, binding in workflow.bindings.items():
         if binding.get("required") and name not in values:
             raise ConfigurationError(f"Workflow '{workflow.name}' requires a value for '{name}'.")
+    # Empty slots leave the graph; the loader checked that nothing else still links into them.
+    for slot in workflow.reference_slots[len(reference_images):]:
+        for node_id in slot["nodes"]:
+            graph.pop(node_id, None)
+        for target in slot["detach"]:
+            graph[target["node"]]["inputs"].pop(target["input"], None)
     return graph
 
 
@@ -92,6 +108,7 @@ def run_workflow(
     filename_prefix: str | None = None,
     lora_strength: float | None = None,
     workflow_inputs: Mapping[str, Any] | None = None,
+    reference_images: Sequence[Path] = (),
 ) -> list[Path]:
     if not prompt.strip():
         raise ConfigurationError("Prompt must not be empty.")
@@ -117,7 +134,18 @@ def run_workflow(
     reserved_dir = output_dir
     try:
         input_image_sha256 = hashlib.sha256(input_image.read_bytes()).hexdigest() if input_image else None
+        if reference_images and input_image is None:
+            raise ConfigurationError("Extra reference images need an input image to edit.")
+        if len(reference_images) > len(workflow.reference_slots):
+            raise ConfigurationError(
+                f"Workflow '{workflow.name}' accepts at most {len(workflow.reference_slots)} extra reference image(s)."
+            )
+        references = [{"order": index, "role": "reference", "path": str(Path(path).resolve()),
+                       "sha256": hashlib.sha256(Path(path).read_bytes()).hexdigest()}
+                      for index, path in enumerate(reference_images, start=1)]
         uploaded_image = client.upload_image(input_image) if input_image else None
+        for row, path in zip(references, reference_images):
+            row["uploaded"] = client.upload_image(Path(path))
         api_prompt = patch_workflow(
             workflow,
             prompt=prompt,
@@ -127,6 +155,7 @@ def run_workflow(
             filename_prefix=filename_prefix or f"pixelpipe/{workflow_name}",
             lora_strength=lora_strength,
             workflow_inputs=workflow_inputs,
+            reference_images=[row["uploaded"] for row in references],
         )
         client_id = str(uuid4())
         prompt_id = client.queue_prompt(api_prompt, client_id)
@@ -163,6 +192,7 @@ def run_workflow(
         "input_image": str(input_image.resolve()) if input_image else None,
         "input_image_sha256": input_image_sha256,
         "uploaded_input_image": uploaded_image,
+        **({"reference_images": references} if references else {}),
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "artifacts": [],
     }

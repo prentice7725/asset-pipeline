@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — MOSS-Image 다중 참조 편집, 2026-12-15
+
+- `moss_image_edit`(EXPERIMENTAL, explicit_only)를 추가했다. 편집 원본 1장과 `source.references`의 기준 이미지를 순서대로 붙인다.
+- `asset_route`와 생성이 같은 참조 검사를 쓰고, `ROUTED`에 `max_reference_images`를 돌려준다. 실행 기록에 참조 순서·역할·해시를 남긴다.
+
 ## Unreleased — asset_inspect_run 대기, 2026-12-15
 
 - `asset_inspect_run`에 선택 인자 `wait_seconds`(0~45)를 추가했다. 실행이 RUNNING인 동안 다시 읽고, 끝나면 바로 돌려준다.

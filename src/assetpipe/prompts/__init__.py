@@ -325,6 +325,8 @@ def workflow_values(compiled, workflow, brief):
     values = {**compiled['defaults'], **workflow['presets'][preset], **workflow.get('workflow_inputs', {})}
     resolution = brief['constraints']['resolution']
     ratio = compiled['aspect_ratio']
+    if ratio and workflow.get('output_size') == 'SOURCE':
+        raise ValueError('SOURCE_SIZED_OUTPUT: this workflow takes its size from the edit source; omit aspectRatio')
     if resolution:
         if ratio:
             w, h = map(int, ratio.split(':'))
@@ -346,4 +348,8 @@ def workflow_values(compiled, workflow, brief):
         values['width'], values['height'] = unit * w, unit * h
         if max(values['width'], values['height']) > 2048:
             raise ValueError('Aspect ratio exceeds configured generation size limit; supply resolution')
+    if workflow.get('output_size') == 'SOURCE':
+        # The graph sizes its output from the edit source; any resize happens in local delivery afterwards.
+        values.pop('width', None)
+        values.pop('height', None)
     return values

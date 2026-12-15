@@ -93,7 +93,8 @@ def route_brief(brief, root, resolver=None):
     missing = []
     try:
         validate(brief)
-        decision = route(brief, load_registry(root))
+        registry = load_registry(root)
+        decision = route(brief, registry)
     except ValueError as exc:
         return {'status': 'BLOCKED', 'selected_pipeline': brief.get('output_class', 'UNKNOWN'), 'selected_workflow': None, 'reason': str(exc), 'required_capabilities': [], 'missing_requirements': [str(exc)], 'fallback_candidates': [], **getattr(exc, 'details', {})}
     if brief['source']['type'] == 'DOCUMENTS' and not brief['identity']['canonical_traits']:
@@ -105,6 +106,15 @@ def route_brief(brief, root, resolver=None):
             animation_preflight(brief, resolver)
         except (ValueError, OSError, KeyError) as exc:
             missing.append(str(exc))
+    selected = registry.get(decision.get('selected_workflow'))
+    if selected is not None and brief['source']['type'] == 'REFERENCE_IMAGE':
+        # The same check asset_generate runs, so a route never promises what generation will refuse.
+        from .pipelines.nonpixel_image import reference_inputs
+        try:
+            reference_inputs(brief, selected)
+        except ValueError as exc:
+            missing.append(str(exc))
+        decision = {**decision, 'max_reference_images': selected['max_reference_images']}
     return {**decision, 'status': 'BLOCKED' if missing else 'ROUTED', 'selected_pipeline': brief['output_class'],
         'reason': decision['selection_reason'], 'missing_requirements': missing}
 
