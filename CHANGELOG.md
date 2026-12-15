@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — asset_inspect_run 대기, 2026-12-15
+
+- `asset_inspect_run`에 선택 인자 `wait_seconds`(0~45)를 추가했다. 실행이 RUNNING인 동안 다시 읽고, 끝나면 바로 돌려준다.
+- MCP 도구와 입력 스키마는 더 이상 동결하지 않는다. 바꿀 때는 같은 PR에서 기준 스키마와 테스트를 갱신한다(AGENTS.md).
+
 ## Unreleased — Pixel64 부분 편집, 2026-12-12
 
 - 편집 세션, 수정 마스터의 별도 승인과 Pixel64 모션 연동을 추가했다. 장부에서 에이전트 시간과 사람 수정 시간을 구분한다.

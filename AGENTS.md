@@ -11,8 +11,8 @@ Frozen until the user explicitly reopens them in a new request:
 - 32px research. (Krea2 / Pixel64 / LoRA / DoRA loader research and pixel postprocessing
   were reopened on 2026-11-07; see below.)
 - Per-sample polishing of existing fox/rabbit candidates (extra alpha, loop, timing reports).
-- New providers, new styles, new MCP tools or schema changes (except the single pixel-native
-  generator comparison reopened on 2026-11-07).
+- New providers and new styles (except the single pixel-native generator comparison reopened
+  on 2026-11-07). MCP tools and their input schemas are no longer frozen; see Change discipline.
 Do not start frozen work because a document lists it as "remaining"; ask the user instead.
 
 Reopened by the user on 2026-10-28 (identity variants only): read docs/factory/IDENTITY_VARIANT.md.
@@ -62,6 +62,13 @@ Change discipline:
 - Prefer code plus tests over new dated reports. Add a dated validation document only when
   real execution evidence must be preserved, and link it from docs/factory/README.md, not README.md.
 - Keep README.md a usage guide; keep CHANGELOG entries to a few lines.
+- User decision (2026-12-15): MCP tools and their input schemas may change when the work needs it.
+  This supersedes "six MCP tools" and "no input schema change" in the scopes below. Prefer an optional,
+  backward-compatible argument over a new tool, and a new tool over changing an existing argument.
+  In the same PR, update integrations/mcp/tests/fixtures/tool_schemas.json, the tool-set tests and the
+  plugin references that list the tools. A change never weakens review gates, explicit workflow choice,
+  one attempt per reserved run or path restrictions. Hosts see it only after a runtime redeploy, which
+  still needs the user's approval.
 - Production/operational generation needs a separately authorized budget in the current request.
 - User decision (2026-10-29): verification of the authorized pipeline has no fixed generation
   budget/count cap. Do not request approval again solely for additional verification trials.
