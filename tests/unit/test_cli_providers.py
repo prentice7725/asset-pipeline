@@ -653,10 +653,17 @@ def test_env_name_validation_and_json_helpers():
 
 
 def test_capabilities_report_all_provider_states_and_list_cli_workflows_as_experimental(monkeypatch):
-    fake = {e: {'provider_id': e, 'engine': e, 'status': 'BLOCKED', 'reasons': ['x'], 'details': {}, 'checked_at': 't'} for e in ('comfyui', 'codex_cli', 'grok_cli')}
+    fake = {e: {'provider_id': e, 'engine': e, 'status': 'BLOCKED', 'reasons': ['x'], 'details': {}, 'checked_at': 't'} for e in ('codex_cli', 'grok_cli')}
     monkeypatch.setattr('assetpipe.providers.diagnose_providers', lambda config, engines=None: fake)
+
+    class Offline:
+        def __init__(self, *a, **k): pass
+        def check_connection(self): raise OSError('offline')
+    monkeypatch.setattr(api, 'ComfyClient', Offline)
     result = api.capabilities(ROOT)
-    assert {'codex_cli', 'grok_cli'} <= set(result['providers']) and result['provider_readiness'] == fake
+    assert {'codex_cli', 'grok_cli'} <= set(result['providers'])
+    assert {k: v for k, v in result['provider_readiness'].items() if k != 'comfyui'} == fake
+    assert result['provider_readiness']['comfyui']['status'] == UNAVAILABLE
     assert 'codex_imagegen' not in result['active_workflows'] and result['external_cli_workflows']['grok_imagine']['status'] == 'EXPERIMENTAL'
     assert set(CLI_ENGINES) == {'codex_cli', 'grok_cli'} and result['environment_readiness']['comfyui'] is not None
 

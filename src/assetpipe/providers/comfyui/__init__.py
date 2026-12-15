@@ -59,13 +59,23 @@ class ComfyUIProvider(ImageProvider):
         try:
             stats = ComfyClient(url, request_timeout=2).check_connection()
         except Exception as exc:
-            return Diagnosis(self.engine, self.engine, UNAVAILABLE, [f'ComfyUI is not reachable: {exc}'], {'base_url': url, 'block_code': 'COMFYUI_UNREACHABLE'})
-        return Diagnosis(self.engine, self.engine, AVAILABLE, [], {'base_url': url, 'version': stats.get('system', {}).get('comfyui_version'), 'generation_probe': 'NOT_RUN'})
+            return connection_diagnosis(url, error=exc)
+        return connection_diagnosis(url, stats)
 
     def run(self, brief, entry, output, seed):
         paths = self.generate(brief, entry, output, seed)
         return ProviderRun(list(paths), {'provider_id': entry.get('id', self.engine), 'engine': self.engine, 'status': 'COMPLETED',
             'reproducibility': {'seed': 'SUPPORTED', 'seed_requested': seed, 'seed_applied': True}})
+
+
+def connection_diagnosis(url, stats=None, error=None):
+    """One /system_stats probe as a provider diagnosis.
+
+    asset_capabilities builds this from the same probe as environment_readiness, so one
+    response cannot report ComfyUI both reachable and unreachable."""
+    if error is not None:
+        return Diagnosis('comfyui', 'comfyui', UNAVAILABLE, [f'ComfyUI is not reachable: {error}'], {'base_url': url, 'block_code': 'COMFYUI_UNREACHABLE'})
+    return Diagnosis('comfyui', 'comfyui', AVAILABLE, [], {'base_url': url, 'version': stats.get('system', {}).get('comfyui_version'), 'generation_probe': 'NOT_RUN'})
 
 
 def _note_acceptance(record, output, error=None):
