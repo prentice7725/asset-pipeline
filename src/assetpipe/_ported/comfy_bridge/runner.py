@@ -6,6 +6,8 @@ import json
 import logging
 import math
 import secrets
+import shutil
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping, Sequence
@@ -17,6 +19,27 @@ from .client import ComfyClient
 from .workflow_loader import Workflow, load_workflow
 
 logger = logging.getLogger(__name__)
+
+
+def _prepare_upload_image(path: Path, upload_dir: Path, slot_name: str) -> tuple[Path, str | None]:
+    """Composite transparent references onto solid white before ComfyUI LoadImage strips alpha.
+
+    Returns the file to upload and, when it was flattened, the SHA-256 of that flattened copy."""
+    from PIL import Image
+
+    with Image.open(path) as opened:
+        # RGBA/LA carry an alpha band; palette and RGB images may carry a tRNS transparent colour instead.
+        if "A" not in opened.getbands() and "transparency" not in opened.info:
+            return path, None
+        rgba = opened.convert("RGBA")
+    alpha_min, _ = rgba.getchannel("A").getextrema()
+    if alpha_min >= 255:
+        return path, None
+    flattened = Image.alpha_composite(Image.new("RGBA", rgba.size, (255, 255, 255, 255)), rgba).convert("RGB")
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    dest = upload_dir / f"{slot_name}_{path.stem}_whitebg.png"
+    flattened.save(dest)
+    return dest, hashlib.sha256(dest.read_bytes()).hexdigest()
 
 
 def patch_workflow(
@@ -132,6 +155,7 @@ def run_workflow(
         output_dir = Path(output_dir).expanduser().resolve()
         output_dir.mkdir(parents=True, exist_ok=False)
     reserved_dir = output_dir
+    upload_dir = (output_dir / "_comfy_upload") if output_dir is not None else Path(tempfile.mkdtemp(prefix="comfy_upload_"))
     try:
         input_image_sha256 = hashlib.sha256(input_image.read_bytes()).hexdigest() if input_image else None
         if reference_images and input_image is None:
@@ -143,9 +167,18 @@ def run_workflow(
         references = [{"order": index, "role": "reference", "path": str(Path(path).resolve()),
                        "sha256": hashlib.sha256(Path(path).read_bytes()).hexdigest()}
                       for index, path in enumerate(reference_images, start=1)]
-        uploaded_image = client.upload_image(input_image) if input_image else None
+        input_flattened_sha256 = None
+        if input_image:
+            prepared_input, input_flattened_sha256 = _prepare_upload_image(Path(input_image), upload_dir, "source")
+            uploaded_image = client.upload_image(prepared_input)
+        else:
+            uploaded_image = None
         for row, path in zip(references, reference_images):
-            row["uploaded"] = client.upload_image(Path(path))
+            prepared_ref, ref_flattened_sha256 = _prepare_upload_image(Path(path), upload_dir, f"ref{row['order']}")
+            row["uploaded"] = client.upload_image(prepared_ref)
+            if ref_flattened_sha256:
+                row["flattened_white_bg"] = True
+                row["flattened_sha256"] = ref_flattened_sha256
         api_prompt = patch_workflow(
             workflow,
             prompt=prompt,
@@ -160,10 +193,16 @@ def run_workflow(
         client_id = str(uuid4())
         prompt_id = client.queue_prompt(api_prompt, client_id)
     except BaseException:
+        if output_dir is None:
+            shutil.rmtree(upload_dir, ignore_errors=True)
         # 큐 등록 전 실패면 방금 만든 빈 폴더를 지워 같은 경로로 다시 실행할 수 있게 한다.
-        if reserved_dir is not None and not any(reserved_dir.iterdir()):
-            reserved_dir.rmdir()
+        if reserved_dir is not None:
+            shutil.rmtree(reserved_dir / "_comfy_upload", ignore_errors=True)
+            if not any(reserved_dir.iterdir()):
+                reserved_dir.rmdir()
         raise
+    if output_dir is None:
+        shutil.rmtree(upload_dir, ignore_errors=True)
 
     if output_dir is None:
         output_dir = (config.path_for("workspace", "intermediate") / f"comfy_{prompt_id}").expanduser().resolve()
@@ -191,6 +230,8 @@ def run_workflow(
         "comfyui_version": comfy_version,
         "input_image": str(input_image.resolve()) if input_image else None,
         "input_image_sha256": input_image_sha256,
+        **({"input_image_flattened_white_bg": True, "input_image_flattened_sha256": input_flattened_sha256}
+           if input_flattened_sha256 else {}),
         "uploaded_input_image": uploaded_image,
         **({"reference_images": references} if references else {}),
         "created_at_utc": datetime.now(timezone.utc).isoformat(),

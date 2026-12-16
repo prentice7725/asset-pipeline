@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — MOSS 편집 투명 입력, 2026-12-16
+
+- ComfyUI 러너가 투명 픽셀이 있는 입력·참조 이미지를 순백에 합성해 올린다. 원본 해시와 사본 해시를 따로 기록한다.
+- `moss_image_edit` 참조 편집에는 T2I용 구도·배경 문단과 `Subject:` 접두어를 붙이지 않는다.
+
 ## Unreleased — Pixel64 모션 H3 프롬프트, 2026-12-16
 
 - Pixel64 walk/idle/attack 영상 프롬프트를 MiniMax H3 Ref2VA 공식 6구역 형식으로 바꿨다. 금지 목록을 빼고 대사 없음·소리 필드 N/A를 넣었다.

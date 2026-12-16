@@ -215,3 +215,83 @@ def test_source_sized_workflow_drops_size_and_refuses_aspect_ratio(images):
     assert 'width' not in values and values['steps'] == 30
     with pytest.raises(ValueError, match='SOURCE_SIZED_OUTPUT'):
         workflow_values({'defaults': {}, 'aspect_ratio': '16:9'}, workflow, copy.deepcopy(brief))
+
+
+def test_runner_flattens_rgba_reference_onto_white_backdrop_and_keeps_source_hash(monkeypatch, tmp_path):
+    import numpy as np
+
+    rgba_path = tmp_path / 'rgba_src.png'
+    arr = np.zeros((64, 64, 4), dtype=np.uint8)
+    arr[16:48, 16:48] = [200, 150, 120, 255]
+    Image.fromarray(arr, 'RGBA').save(rgba_path)
+
+    uploaded_samples = []
+
+    class InspectUploadClient(UploadClient):
+        def upload_image(self, path):
+            with Image.open(path) as im:
+                uploaded_samples.append((im.mode, np.asarray(im)[0, 0].tolist(), np.asarray(im)[32, 32].tolist()))
+            return super().upload_image(path)
+
+    UploadClient.uploads, UploadClient.graphs = [], []
+    monkeypatch.setattr(runner, 'ComfyClient', InspectUploadClient)
+    config = load_config(ROOT / 'config/pipeline.yaml')
+    runner.run_workflow(config, workflow_name='moss_image_edit_api', prompt='Change expression only.', seed=1,
+                        input_image=rgba_path, output_dir=tmp_path / 'out')
+    assert uploaded_samples == [('RGB', [255, 255, 255], [200, 150, 120])]
+    record = json.loads((tmp_path / 'out/generation.json').read_text(encoding='utf-8'))
+    assert record['input_image_sha256'] == hashlib.sha256(rgba_path.read_bytes()).hexdigest()
+    assert record['input_image_flattened_white_bg'] is True
+    flattened = tmp_path / 'out/_comfy_upload/source_rgba_src_whitebg.png'
+    assert record['input_image_flattened_sha256'] == hashlib.sha256(flattened.read_bytes()).hexdigest()
+
+
+def test_flatten_handles_palette_transparency_and_leaves_opaque_images_alone(tmp_path):
+    import numpy as np
+
+    palette = Image.new('P', (8, 8), 0)
+    palette.putpalette([0, 0, 0, 200, 30, 30] + [0] * 762)
+    palette.paste(1, (2, 2, 6, 6))
+    palette.save(tmp_path / 'indexed.png', transparency=0)
+    dest, digest = runner._prepare_upload_image(tmp_path / 'indexed.png', tmp_path / 'up', 'ref1')
+    with Image.open(dest) as im:
+        assert im.mode == 'RGB' and im.getpixel((0, 0)) == (255, 255, 255) and im.getpixel((3, 3)) == (200, 30, 30)
+    assert digest == hashlib.sha256(dest.read_bytes()).hexdigest()
+
+    opaque = np.full((8, 8, 4), 255, dtype=np.uint8)
+    Image.fromarray(opaque, 'RGBA').save(tmp_path / 'opaque.png')
+    Image.new('RGB', (8, 8), (10, 20, 30)).save(tmp_path / 'rgb.png')
+    for name in ('opaque.png', 'rgb.png'):
+        assert runner._prepare_upload_image(tmp_path / name, tmp_path / 'up', 'src') == (tmp_path / name, None)
+
+
+def test_runner_records_flattened_hash_for_each_extra_reference(monkeypatch, tmp_path, images):
+    import numpy as np
+
+    rgba = np.zeros((32, 32, 4), dtype=np.uint8)
+    rgba[8:24, 8:24] = [30, 60, 90, 255]
+    Image.fromarray(rgba, 'RGBA').save(tmp_path / 'ref_rgba.png')
+    UploadClient.uploads, UploadClient.graphs = [], []
+    monkeypatch.setattr(runner, 'ComfyClient', UploadClient)
+    config = load_config(ROOT / 'config/pipeline.yaml')
+    runner.run_workflow(config, workflow_name='moss_image_edit_api', prompt='edit', seed=1, input_image=images[0],
+                        reference_images=[tmp_path / 'ref_rgba.png', images[1]], output_dir=tmp_path / 'out')
+    record = json.loads((tmp_path / 'out/generation.json').read_text(encoding='utf-8'))
+    first, second = record['reference_images']
+    assert first['flattened_white_bg'] is True and len(first['flattened_sha256']) == 64
+    assert 'flattened_sha256' not in second and 'input_image_flattened_sha256' not in record
+
+
+def test_moss_reference_edit_keeps_direct_prompt_without_t2i_boilerplate(images):
+    from assetpipe.prompts import compile_prompt
+
+    b = edit_brief(images[0])
+    b['prompt'] = 'Change only the facial expression to a gentle warm smile. Keep everything else identical.'
+    b['constraints'].update(resolution=[512, 512], transparency=True)
+    compiled = compile_prompt(b, load_registry(ROOT)['moss_image_edit'], ROOT)
+    assert compiled['positive'] == b['prompt']
+    assert 'Subject:' not in compiled['positive']
+    assert 'Composition:' not in compiled['positive']
+    assert 'Uniform solid white backdrop' not in compiled['positive']
+
+
