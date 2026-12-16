@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — Pixel64 모션 H3 프롬프트, 2026-12-16
+
+- Pixel64 walk/idle/attack 영상 프롬프트를 MiniMax H3 Ref2VA 공식 6구역 형식으로 바꿨다. 금지 목록을 빼고 대사 없음·소리 필드 N/A를 넣었다.
+- 레퍼런스에 마스터 배경색을 기록하고 배경 문구에 쓴다. 투명 마스터는 레퍼런스로 받지 않는다.
+
 ## Unreleased — MOSS-Image 다중 참조 편집, 2026-12-15
 
 - `moss_image_edit`(EXPERIMENTAL, explicit_only)를 추가했다. 편집 원본 1장과 `source.references`의 기준 이미지를 순서대로 붙인다.
