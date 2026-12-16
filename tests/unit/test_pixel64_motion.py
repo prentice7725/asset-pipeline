@@ -42,6 +42,60 @@ def test_reference_is_integer_nearest_upscale(tmp_path):
         assert image.getpixel((26 * 12 + 5, 20 * 12 + 5)) == COLORS[0]
 
 
+def test_reference_records_master_background_and_refuses_transparent_master(tmp_path):
+    record = motion64.build_reference(_master(tmp_path), tmp_path / 'ref')
+    assert record['background_rgb'] == [252, 252, 252] and record['margin'] == 0
+    rgba = np.zeros((64, 64, 4), dtype=np.uint8)
+    rgba[20:40, 20:40] = (200, 30, 30, 255)
+    Image.fromarray(rgba, 'RGBA').save(tmp_path / 'transparent.png')
+    with pytest.raises(ValueError, match='REFERENCE_ALPHA'):
+        motion64.build_reference(tmp_path / 'transparent.png', tmp_path / 'ref2')
+
+
+@pytest.mark.parametrize('action', sorted(motion64.ACTIONS))
+def test_motion_prompt_follows_ref2va_sections(action):
+    prompt = motion64.motion_prompt(action, [255, 255, 255])
+    headers = [line for line in prompt.split('\n') if line.endswith(':') and ' ' not in line]
+    assert headers == ['subject_definitions:', 'summary:', 'retention_analysis:', 'detailed_description:',
+                       'overall_soundscape:', 'non_diegetic_music:']
+    assert '<Picture 1>' in prompt and 'Picture 1 ' not in prompt.replace('<Picture 1>', '')
+    assert '[reference generation]' in prompt and 'fully_preserved' in prompt and '[Shot 1]' in prompt
+    assert 'pure white backdrop' in prompt and 'No dialogue or narration.' in prompt
+    assert prompt.endswith('overall_soundscape:\nN/A\n\nnon_diegetic_music:\nN/A')
+    # The official guide asks for what should appear, not a ban list.
+    assert not any(phrase in prompt.lower() for phrase in ('no glow', 'no particles', 'no motion trails', 'no zoom'))
+    rule = motion64.LOOP_RULE if motion64.ACTIONS[action]['loop'] else motion64.ONCE_RULE
+    assert rule in prompt
+
+
+def test_motion_prompt_describes_a_non_white_backdrop_from_the_reference():
+    prompt = motion64.motion_prompt('walk', [200, 220, 240])
+    assert 'pure white' not in prompt and 'same single colour as the background of <Picture 1>' in prompt
+    with pytest.raises(ValueError, match='ACTION'):
+        motion64.motion_prompt('run', [255, 255, 255])
+
+
+def test_video_submit_reads_background_from_older_reference_records(tmp_path, monkeypatch):
+    import assetpipe._ported.comfy_bridge.runner as runner
+    from pathlib import Path as P
+    motion64.build_reference(_master(tmp_path), tmp_path / 'ref')
+    path = tmp_path / 'ref/reference.json'
+    record = json.loads(path.read_text(encoding='utf-8'))
+    del record['background_rgb']
+    path.write_text(json.dumps(record), encoding='utf-8')
+
+    def fake_run(config, **kwargs):
+        kwargs['output_dir'].mkdir(parents=True)
+        (kwargs['output_dir'] / 'a.mp4').write_bytes(b'v')
+        return [kwargs['output_dir'] / 'a.mp4']
+    monkeypatch.setattr(runner, 'run_workflow', fake_run)
+
+    class Config:
+        root = P(__file__).resolve().parents[2]
+    run = motion64.submit_video(tmp_path / 'ref', tmp_path / 'v', seed=1, config=Config(), action='idle')
+    assert run['background_rgb'] == [252, 252, 252] and 'pure white backdrop' in run['prompt']
+
+
 def test_selection_rules(tmp_path):
     path = tmp_path / 'selection.json'
     good = {'action': 'walk', 'reviewed_by': 'me', 'source_video_sha256': 'v', 'frames': [1, 4, 7, 10], 'fps': 8}
@@ -230,8 +284,10 @@ def test_motion_note_is_appended_and_recorded(tmp_path, monkeypatch):
         root = P(__file__).resolve().parents[2]
     record = motion64.submit_video(tmp_path / 'ref', tmp_path / 'v', seed=1, config=Config(), action='attack',
                                    motion_note='draws the sword from the belt with the right hand')
-    assert seen[0].endswith('Motion detail: draws the sword from the belt with the right hand')
-    assert 'no motion trails' in seen[0] and record['motion_note'].startswith('draws the sword')
+    detailed = seen[0].split('detailed_description:\n')[1].split('\n')[0]
+    assert detailed.endswith('Motion detail: draws the sword from the belt with the right hand')
+    assert 'The action happens once' in detailed and record['motion_note'].startswith('draws the sword')
+    assert record['prompt'] == seen[0] and record['prompt_format'] == motion64.PROMPT_FORMAT
     with pytest.raises(ValueError, match='NOTE'):
         motion64.submit_video(tmp_path / 'ref', tmp_path / 'v2', seed=1, config=Config(), action='attack', motion_note=' ')
 

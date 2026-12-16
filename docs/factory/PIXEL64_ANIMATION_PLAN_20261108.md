@@ -20,7 +20,7 @@
 
 ```text
 승인된 64px Static Master (approval_record.json)
-→ A1 레퍼런스: 마스터를 정수 배율 nearest로 키워 흰 배경 768×768에 놓는다
+→ A1 레퍼런스: 승인된 불투명 마스터를 정수 배율 nearest로 768×768로 키운다(여백 0, 마스터 배경색 그대로 기록)
 → A2 영상: MiniMax H3 R2V 한 번 (walk 프롬프트, 고정 seed)
 → A3 프레임 선택: 접촉 시트를 보고 사람이 위상별 프레임 번호를 고른다(selection.json, reviewed_by)
 → A4 픽셀화: 프레임마다 피사체 상자 → 마스터와 같은 높이로 축소 → 발 기준선 정렬 → 64×64
@@ -178,3 +178,16 @@ attack 영상 seed 20261137 한 번: 메모 "이미 오른손에 든 장검을 �
 줄이 있다. 다시 빌드하려면 사용자 재승인이 필요하다.
 기사 walk는 같은 영상·선택으로 `walk_seed20261126_r4`를 다시 만들었다(0열만 달라짐). 사용자가 Aseprite 확인 후 승인했고
 r3를 대체한다.
+
+H3 프롬프트 형식 교체(2026-12-16, 사용자 "H3부터 고쳐줘"): 영상 프롬프트를 MiniMax H3 Ref2VA 공식 6구역 형식
+(`subject_definitions` / `summary` / `retention_analysis` / `detailed_description` / `overall_soundscape` /
+`non_diegetic_music`, 참조는 `<Picture 1>`, [공식 가이드](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/docs/VIDEO_PROMPT_WRITING_GUIDE_ref_en.md))로
+바꿨다(`PROMPT_FORMAT = H3_REF2VA_SECTIONS_V1`, 영상 기록에 남는다). 금지 목록("빛·잔상·입자 없음")은 뺐다. ComfyUI 가이드가
+"금지 목록은 원치 않는 개념을 더한다"고 하고, 위 기사 attack에서도 "잔상 없음"을 넣은 뒤 궤적이 생겼다. 대신 보여야 할 것(고정
+카메라, 한 바닥선, 비어 있는 단색 배경, 대사 없음, 소리 필드 N/A)을 쓴다. 배경 문구는 레퍼런스에 기록한 마스터 배경색으로 정한다
+(모든 채널 245 이상이면 흰색, 아니면 "<Picture 1>과 같은 단색"). 투명 파일을 레퍼런스로 넣으면 거부한다. 이 형식으로 만든 영상은
+아직 없다. 이전 형식 결과와의 비교는 다음 실제 run에서 한다.
+
+알려진 차이(고치지 않음): `deno_minimax_h3_r2v_8step` 그래프의 SageAttention 노드(190)는 `BasicScheduler`에만 이어져 있어
+샘플링에 쓰이지 않는다. pruned 체크포인트만 있어서 Deno Acc 로더가 AdaLN LoRA 쌍을 건너뛰는 호환 모드로 돈다. 그래프는 기존
+PIXEL_ANIMATION 경로와 같이 쓰므로 이 계획 범위에서 바꾸지 않는다.

@@ -11,21 +11,71 @@ from PIL import Image, ImageDraw
 
 from ...manifests import now, write
 
-_COMMON = ('full body visible, facing the same direction as the reference, fixed camera, no zoom, no camera movement, '
-           'plain white background, no other objects, no glow, no visual effects, no motion trails, no particles.')
-# Frame counts per action, whether the engine loops it, and the motion prompt for the reference-to-video model.
+# Frame counts per action, whether the engine loops it, and the action wording of the reference-to-video prompt.
 ACTIONS = {
     'walk': {'counts': (4, 6, 8), 'loop': True,
-             'prompt': 'The character from Picture 1 walks in place with a steady walk cycle, feet staying on the same ground line, ' + _COMMON},
+             'summary': 'walking steadily in place',
+             'motion': '<Subject 1> walks steadily in place with full alternating strides, opposite counter-swinging arms '
+                       'and smooth weight transfer, the feet meeting one fixed horizontal floor baseline, without travelling '
+                       'across the frame.'},
     'idle': {'counts': (4, 6, 8), 'loop': True,
-             'prompt': 'The character from Picture 1 stands still and breathes calmly in a relaxed idle pose, feet planted and not moving, '
-                       'only small natural body movement, ' + _COMMON},
+             'summary': 'breathing calmly in a relaxed idle pose',
+             'motion': '<Subject 1> stands in a relaxed idle pose with both feet planted on one fixed horizontal floor '
+                       'baseline and breathes calmly; the chest and shoulders rise and fall slightly and loose hair or '
+                       'clothing sways gently while the feet stay still.'},
     'attack': {'counts': (4, 5, 6, 7, 8), 'loop': False,
-               'prompt': 'The character from Picture 1 performs one attack with the weapon already in hand: wind up, strike, '
-                         'then return to the starting pose, feet staying on the same ground line, ' + _COMMON},
+               'summary': 'performing one attack with the weapon already in hand',
+               'motion': '<Subject 1> performs one attack with the weapon already in hand: a short wind-up, a fast strike, '
+                         'then a return to the starting pose, the feet staying on one fixed horizontal floor baseline.'},
 }
+LOOP_RULE = 'The cycle repeats evenly, so the last frame returns to the same limb placement as the first frame.'
+ONCE_RULE = 'The action happens once, and the last frames hold the starting pose.'
+# MiniMax H3 Ref2VA six-section format (docs/VIDEO_PROMPT_WRITING_GUIDE_ref_en.md in MiniMaxAI/MiniMax-H3).
+PROMPT_FORMAT = 'H3_REF2VA_SECTIONS_V1'
 REFERENCE_SIZE = 768
 DEFAULT_TOLERANCE = 24
+WHITE_MIN = 245
+
+
+def _backdrop(background_rgb):
+    if min(background_rgb) >= WHITE_MIN:
+        return 'a solid, flat, pure white backdrop'
+    return 'a solid, flat backdrop of the same single colour as the background of <Picture 1>'
+
+
+def motion_prompt(action, background_rgb, motion_note=None):
+    """Ref2VA prompt in MiniMax H3's six sections: what should appear is stated, with no ban list,
+    no dialogue and no sound fields to fill (the pipeline discards the audio track)."""
+    if action not in ACTIONS:
+        raise ValueError(f'PIXEL64_MOTION_ACTION: action must be one of {sorted(ACTIONS)}')
+    spec, backdrop = ACTIONS[action], _backdrop(background_rgb)
+    note = f' Motion detail: {motion_note}' if motion_note else ''
+    return '\n'.join([
+        'subject_definitions:',
+        '<Subject 1> is the pixel-art game character in <Picture 1>, with its face, hair or headgear, outfit, '
+        'equipment, colours and body proportions.',
+        '',
+        'summary:',
+        f'[reference generation] A static full-body sprite animation of <Subject 1> {spec["summary"]}, facing the '
+        f'same direction as in <Picture 1>, on {backdrop}.',
+        '',
+        'retention_analysis:',
+        '<Subject 1> (appears in [Shot 1]): fully_preserved - face, hair or headgear, outfit, equipment, colours, '
+        'proportions and pixel-art style from <Picture 1> stay the same.',
+        '',
+        'detailed_description:',
+        f'The target video keeps the flat pixel-art look of <Picture 1>, with hard-edged pixels, a limited palette and '
+        f'soft, even, shadowless lighting on {backdrop}. [Shot 1] The camera holds a static, locked full-body shot that '
+        'frames <Subject 1> centered with generous headroom and floor margin, at the same size and facing the same '
+        f'direction as in <Picture 1>. {spec["motion"]} {LOOP_RULE if spec["loop"] else ONCE_RULE} <Subject 1> is the '
+        f'only thing in the frame and the backdrop stays empty and unchanged. No dialogue or narration.{note}',
+        '',
+        'overall_soundscape:',
+        'N/A',
+        '',
+        'non_diegetic_music:',
+        'N/A',
+    ])
 
 
 def _sha(path):
@@ -76,8 +126,12 @@ def master_geometry(master, tolerance=DEFAULT_TOLERANCE):
 
 
 def build_reference(master, output, *, size=REFERENCE_SIZE):
-    """Nearest-neighbour integer upscale of the approved master for the video model's reference image."""
+    """Nearest-neighbour integer upscale of the approved opaque master for the video model's reference image.
+    The master keeps its own background colour, recorded so the prompt can describe the same backdrop."""
     with Image.open(master) as image:
+        if image.convert('RGBA').getchannel('A').getextrema()[0] < 255:
+            # convert('RGB') would expose whatever colour hides under transparent pixels.
+            raise ValueError('PIXEL64_MOTION_REFERENCE_ALPHA: use the approved opaque master, not a transparent delivery')
         source = image.convert('RGB')
     if size % source.width or size % source.height or source.width != source.height:
         raise ValueError('PIXEL64_MOTION_REFERENCE_SCALE: reference size must be an integer multiple of a square master')
@@ -87,8 +141,9 @@ def build_reference(master, output, *, size=REFERENCE_SIZE):
     path = output / 'reference.png'
     source.resize((size, size), Image.NEAREST).save(path)
     record = {'kind': 'PIXEL64_MOTION_REFERENCE', 'master': str(Path(master).resolve()), 'master_sha256': _sha(master),
-              'scale': scale, 'size': [size, size], 'resample': 'NEAREST', 'reference': str(path), 'reference_sha256': _sha(path),
-              'created_at': now()}
+              'scale': scale, 'size': [size, size], 'resample': 'NEAREST', 'margin': 0,
+              'background_rgb': list(_border_color(np.asarray(source, dtype=np.int16))),
+              'reference': str(path), 'reference_sha256': _sha(path), 'created_at': now()}
     write(output / 'reference.json', record)
     return record
 
@@ -442,7 +497,6 @@ def build_animation(*, master, approval_record, video, selection_path, output, c
 
 
 VIDEO_WORKFLOW = 'deno_minimax_h3_r2v_8step'
-WALK_PROMPT = ACTIONS['walk']['prompt']
 
 
 def submit_video(reference_dir, output, *, seed, config, action='walk', motion_note=None):
@@ -458,18 +512,21 @@ def submit_video(reference_dir, output, *, seed, config, action='walk', motion_n
         raise ValueError('PIXEL64_MOTION_SEED: an explicit nonnegative integer seed is required')
     if action not in ACTIONS:
         raise ValueError(f'PIXEL64_MOTION_ACTION: action must be one of {sorted(ACTIONS)}')
-    prompt = ACTIONS[action]['prompt']
+    note = None
     if motion_note is not None:
         # A per-character instruction, e.g. which hand holds the weapon. Recorded verbatim with the run.
         note = str(motion_note).strip()
         if not note or len(note) > 300:
             raise ValueError('PIXEL64_MOTION_NOTE: 1-300 characters')
-        prompt = f'{prompt} Motion detail: {note}'
+    # References built before the background was recorded: read it from the opaque reference image itself.
+    background = reference.get('background_rgb') or list(_border_color(_rgb(reference['reference'])))
+    prompt = motion_prompt(action, background, note)
     workflow = load_workflow(VIDEO_WORKFLOW, Path(config.root) / 'config/workflows')
     output.mkdir(parents=True, exist_ok=False)
     record = {'kind': 'PIXEL64_MOTION_VIDEO_RUN', 'status': 'RESERVED', 'attempt': 1, 'retry': 'NONE',
               'workflow': VIDEO_WORKFLOW, 'workflow_sha256': workflow.sha256, 'workflow_version': workflow.version,
-              'action': action, 'motion_note': motion_note, 'prompt': prompt, 'seed': seed, 'reference': reference['reference'], 'reference_sha256': reference['reference_sha256'],
+              'action': action, 'motion_note': motion_note, 'prompt_format': PROMPT_FORMAT, 'background_rgb': background,
+              'prompt': prompt, 'seed': seed, 'reference': reference['reference'], 'reference_sha256': reference['reference_sha256'],
               'master_sha256': reference['master_sha256'], 'reserved_at': now()}
     write(output / 'video_run.json', record)
     started = __import__('time').monotonic()
