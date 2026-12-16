@@ -173,13 +173,14 @@ def compile_spec(brief, workflow, root, spec, *, preserve_case=False, style_cont
     delivery = delivery_profile(brief, root, workflow['id'], workflow)
     requested_environment = spec.get('environment')
     requested_composition = spec.get('composition')
+    moss_reference_edit = workflow.get('model_profile') == 'moss-image-edit' and brief['source']['type'] == 'REFERENCE_IMAGE'
     if delivery and delivery['operation'] == RESIZE:
         # Opaque reference edit: the scene stays as the reference shows it; only the job's change applies.
         spec = copy.deepcopy(spec)
         spec['composition'] = 'Preserve the reference framing, canvas and aspect ratio exactly; no zoom, recrop or extension.'
         spec.setdefault('constraints', []).append(
             'Edit the supplied reference image itself; do not regenerate or restyle the scene.')
-    elif delivery:
+    elif delivery and not moss_reference_edit:
         # Delivery is RGBA, but the registered T2I workflow generates opaque RGB.
         # Keep that technical source stage separate from the final scene contract.
         spec = copy.deepcopy(spec)
@@ -245,7 +246,10 @@ def compile_spec(brief, workflow, root, spec, *, preserve_case=False, style_cont
     fields += spec.get('style', []) + [row['description'] for row in spec.get('styleSources', [])] + spec.get('constraints', [])
     fields = list(dict.fromkeys(fields))
     if adapter == 'natural_language':
-        positive = natural_language_prompt(brief, spec)
+        if moss_reference_edit:
+            positive = spec['subject'].strip()
+        else:
+            positive = natural_language_prompt(brief, spec)
     elif adapter == 'anima':
         positive = ', '.join(profile.get('positive_prefix', []) + (fields if preserve_case else [value.lower() for value in fields]))
     elif adapter == 'anima_hybrid':
@@ -303,7 +307,7 @@ def compile_spec(brief, workflow, root, spec, *, preserve_case=False, style_cont
         result['portrait_source'] = {'background': 'SOLID_WHITE',
                                      'requested_environment': requested_environment,
                                      'requested_composition': requested_composition,
-                                     'framing': spec['composition'],
+                                     'framing': spec.get('composition'),
                                      'final_transparency': brief['constraints']['transparency']}
     if spatial['mappings']:
         result['spatial_relationships'] = spatial['mappings']

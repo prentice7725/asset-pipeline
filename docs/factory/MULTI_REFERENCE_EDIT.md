@@ -77,6 +77,18 @@ CLI `assetpipe create --brief`로 원본 1장과 기준 1장을 넣어 실행했
 유지됐고 교복은 리벳 박힌 갈색 가죽 갑옷으로 바뀌었다. 강철 견갑은 가죽으로 나왔다. 출력은 1MP로 줄어 원본보다
 작다. 사람 검토 전 후보다.
 
+## 투명 입력과 편집 프롬프트 (2026-12-16)
+
+`TextEncodeMOSSImageEdit`는 VAE로 인코딩할 때 RGB만 쓰고 알파를 버린다(ComfyUI `nodes_moss_image.py`).
+투명 PNG를 그대로 올리면 투명 픽셀 밑의 색, 보통 검정이 배경으로 들어간다. 러너는 투명 픽셀이 있는 입력과
+참조(RGBA·LA, 팔레트 tRNS)를 순백에 합성한 RGB 사본으로 올린다. 사본은 run 폴더 `_comfy_upload/`에 남는다.
+원본 해시는 그대로 기록하고, 사본 해시를 `input_image_flattened_sha256`과 참조 행의 `flattened_sha256`으로
+따로 남긴다. 흰색은 파이프라인의 선택이고 공식 권장값은 없다.
+
+`moss-image-edit` 프로필의 `REFERENCE_IMAGE` 편집은 브리프 지시문만 보낸다. T2I용 구도·배경 문단과
+`Subject:` 접두어는 붙이지 않는다. 공식 템플릿 문형은 `Change only the X to Y. Keep the character, face, hair,
+pose, background and composition unchanged.`이다.
+
 ## 남은 확인
 
 - 편집 LoRA(chinoll/Moss-Image-Edit)는 가중치 라이선스가 적혀 있지 않습니다. 상업 이용 전 원 저작자
