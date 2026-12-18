@@ -2,6 +2,7 @@
 import hashlib
 import json
 import math
+import re
 import subprocess
 from pathlib import Path
 from jsonschema import Draft202012Validator
@@ -21,6 +22,46 @@ CHECKS = ['intent_matches','no_unwanted_music','no_unwanted_voice','no_unwanted_
 # rfxgen 합성음은 0.02–10초. 길이는 요청값이 아니라 렌더링 결과에서 정해진다.
 SYNTH_CONTRACT = obj({**AUDIO_CONTRACT['properties'], 'duration_seconds': {'type':'number','minimum':0.02,'maximum':10}},
                      ['duration_seconds'])
+
+# Stable Audio 3 text: the model card's SFX format (Stability-AI/stable-audio-3 docs/guides/prompting.md
+# and the ComfyUI template's SFX reprompt): an optional "TrackType: SFX" tag, 1-2 dense sentences on the
+# source, the action and the recording, then "Length: N seconds" matching the requested clip length.
+# The text encoder does not negate: "no music, no voice" puts music and voice into the conditioning,
+# and the distilled checkpoint samples at CFG 1, where a negative prompt has no effect.
+NEGATION = re.compile(r'^(?:no|not|without|never|avoid|zero)\b', re.IGNORECASE)
+LENGTH_CLAUSE = re.compile(r'^length\s*:', re.IGNORECASE)
+TRACK_TAG = re.compile(r'^tracktype\s*:', re.IGNORECASE)
+
+
+def _clauses(text):
+    return [c.strip() for c in re.split(r'[,;]|\.(?=\s|$)', text) if c.strip()]
+
+
+def sfx_text(spec, duration_seconds):
+    """Return (model_text, record). The record lists every Brief phrase that was not sent, and why."""
+    parts = [spec['subject'], *[spec[k] for k in ('environment', 'mood') if spec.get(k)], *spec.get('style', [])]
+    kept, negations, replaced = [], [], []
+    for part in parts:
+        for clause in _clauses(part):
+            if NEGATION.match(clause):
+                negations.append(clause)
+            elif LENGTH_CLAUSE.match(clause) or TRACK_TAG.match(clause):
+                replaced.append(clause)
+            elif clause not in kept:
+                kept.append(clause)
+    if not kept:
+        raise ValueError('SFX_PROMPT_EMPTY: describe the sound itself (source, action, recording)')
+    seconds = max(1, round(duration_seconds))
+    text = 'TrackType: SFX, ' + ', '.join(kept) + f". Length: {seconds} second{'' if seconds == 1 else 's'}"
+    excluded = [t for t in dict.fromkeys([*spec.get('appearance', []), *spec.get('constraints', []),
+                                          *([spec['pose']] if spec.get('pose') else [])])
+                if t.strip() and t not in spec['subject']]
+    record = {'format': 'STABLE_AUDIO_3_SFX', 'model_text': text, 'length_seconds': seconds,
+              'removed_negations': negations, 'replaced_tags': replaced,
+              'not_sent_brief_text': excluded,
+              'note': 'Negations and visual/design notes are not sent; describe what should be heard instead.'}
+    return text, record
+
 
 def clip_contract(value, asset_id, *, synth=False):
     contract=SYNTH_CONTRACT if synth else AUDIO_CONTRACT

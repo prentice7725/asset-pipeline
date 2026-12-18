@@ -1,0 +1,490 @@
+{
+ "captured": "2026-12-18",
+ "comfyui_version": "0.49.1",
+ "nodes": {
+  "AceMusicFlashGenerateABC": {
+   "deprecated": false,
+   "inputs": {
+    "abc_penalty_window": {
+     "max": 100,
+     "min": 0,
+     "section": "optional",
+     "type": "INT"
+    },
+    "abc_repetition_penalty": {
+     "max": 2.0,
+     "min": 1.0,
+     "section": "optional",
+     "type": "FLOAT"
+    },
+    "abc_temperature": {
+     "max": 2.0,
+     "min": 0.05,
+     "section": "optional",
+     "type": "FLOAT"
+    },
+    "abc_top_k": {
+     "max": 1000,
+     "min": 1,
+     "section": "optional",
+     "type": "INT"
+    },
+    "abc_top_p": {
+     "max": 1.0,
+     "min": 0.01,
+     "section": "optional",
+     "type": "FLOAT"
+    },
+    "caption": {
+     "section": "required",
+     "type": "STRING"
+    },
+    "clip": {
+     "section": "required",
+     "type": "CLIP"
+    },
+    "duration": {
+     "max": 600,
+     "min": 0.08,
+     "section": "required",
+     "type": "FLOAT"
+    },
+    "loop_depth": {
+     "max": 20,
+     "min": 1,
+     "section": "optional",
+     "type": "INT"
+    },
+    "lyrics": {
+     "section": "required",
+     "type": "STRING"
+    },
+    "max_abc_tokens": {
+     "max": 8192,
+     "min": 1,
+     "section": "required",
+     "type": "INT"
+    },
+    "plan_mode": {
+     "dynamic_options": {
+      "generate": {
+       "plan_penalty_window": {
+        "max": 100,
+        "min": 0,
+        "type": "INT"
+       },
+       "plan_repetition_penalty": {
+        "max": 2.0,
+        "min": 1.0,
+        "type": "FLOAT"
+       },
+       "plan_temperature": {
+        "max": 2.0,
+        "min": 0.05,
+        "type": "FLOAT"
+       },
+       "plan_top_k": {
+        "max": 1000,
+        "min": 1,
+        "type": "INT"
+       },
+       "plan_top_p": {
+        "max": 1.0,
+        "min": 0.01,
+        "type": "FLOAT"
+       }
+      },
+      "use supplied plan": {
+       "plan": {
+        "type": "STRING"
+       }
+      }
+     },
+     "options": [
+      "generate",
+      "use supplied plan"
+     ],
+     "section": "optional"
+    },
+    "seed": {
+     "max": 18446744073709551615,
+     "min": 0,
+     "section": "required",
+     "type": "INT"
+    }
+   },
+   "output": [
+    "STRING",
+    "STRING"
+   ]
+  },
+  "CheckpointLoaderSimple": {
+   "deprecated": false,
+   "inputs": {
+    "ckpt_name": {
+     "options": [
+      "ace_music_v1_flash_int8_convrot.safetensors"
+     ],
+     "section": "required"
+    }
+   },
+   "output": [
+    "MODEL",
+    "CLIP",
+    "VAE"
+   ]
+  },
+  "ConditioningZeroOut": {
+   "deprecated": false,
+   "inputs": {
+    "conditioning": {
+     "section": "required",
+     "type": "CONDITIONING"
+    }
+   },
+   "output": [
+    "CONDITIONING"
+   ]
+  },
+  "EmptyAceMusicFlashLatentAudio": {
+   "deprecated": false,
+   "inputs": {
+    "batch_size": {
+     "max": 4096,
+     "min": 1,
+     "section": "required",
+     "type": "INT"
+    },
+    "seconds": {
+     "max": 600,
+     "min": 0.04,
+     "section": "required",
+     "type": "FLOAT"
+    }
+   },
+   "output": [
+    "LATENT"
+   ]
+  },
+  "KSampler": {
+   "deprecated": false,
+   "inputs": {
+    "cfg": {
+     "max": 100.0,
+     "min": 0.0,
+     "section": "required",
+     "type": "FLOAT"
+    },
+    "denoise": {
+     "max": 1.0,
+     "min": 0.0,
+     "section": "required",
+     "type": "FLOAT"
+    },
+    "latent_image": {
+     "section": "required",
+     "type": "LATENT"
+    },
+    "model": {
+     "section": "required",
+     "type": "MODEL"
+    },
+    "negative": {
+     "section": "required",
+     "type": "CONDITIONING"
+    },
+    "positive": {
+     "section": "required",
+     "type": "CONDITIONING"
+    },
+    "sampler_name": {
+     "options": [
+      "ab3",
+      "cfgpp_ud10_ab",
+      "ddim",
+      "ddpm",
+      "deis",
+      "dpm_2",
+      "dpm_2_ancestral",
+      "dpm_adaptive",
+      "dpm_fast",
+      "dpmpp_2m",
+      "dpmpp_2m_cfg_pp",
+      "dpmpp_2m_sde",
+      "dpmpp_2m_sde_gpu",
+      "dpmpp_2m_sde_heun",
+      "dpmpp_2m_sde_heun_gpu",
+      "dpmpp_2s_ancestral",
+      "dpmpp_2s_ancestral_cfg_pp",
+      "dpmpp_3m_sde",
+      "dpmpp_3m_sde_gpu",
+      "dpmpp_sde",
+      "dpmpp_sde_gpu",
+      "er_sde",
+      "euler",
+      "euler_ancestral",
+      "euler_ancestral_cfg_pp",
+      "euler_cfg_pp",
+      "exp_heun_2_x0",
+      "exp_heun_2_x0_sde",
+      "gradient_estimation",
+      "gradient_estimation_cfg_pp",
+      "heun",
+      "heunpp2",
+      "ipndm",
+      "ipndm_v",
+      "lcm",
+      "lms",
+      "res_multistep",
+      "res_multistep_ancestral",
+      "res_multistep_ancestral_cfg_pp",
+      "res_multistep_cfg_pp",
+      "sa_solver",
+      "sa_solver_pece",
+      "seeds_2",
+      "seeds_3",
+      "uni_pc",
+      "uni_pc_bh2"
+     ],
+     "section": "required"
+    },
+    "scheduler": {
+     "options": [
+      "beta",
+      "ddim_uniform",
+      "exponential",
+      "karras",
+      "kl_optimal",
+      "linear_quadratic",
+      "normal",
+      "sgm_uniform",
+      "simple"
+     ],
+     "section": "required"
+    },
+    "seed": {
+     "max": 18446744073709551615,
+     "min": 0,
+     "section": "required",
+     "type": "INT"
+    },
+    "steps": {
+     "max": 10000,
+     "min": 1,
+     "section": "required",
+     "type": "INT"
+    }
+   },
+   "output": [
+    "LATENT"
+   ]
+  },
+  "PrimitiveFloat": {
+   "deprecated": false,
+   "inputs": {
+    "value": {
+     "max": 9223372036854775807,
+     "min": -9223372036854775807,
+     "section": "required",
+     "type": "FLOAT"
+    }
+   },
+   "output": [
+    "FLOAT"
+   ]
+  },
+  "PrimitiveStringMultiline": {
+   "deprecated": false,
+   "inputs": {
+    "value": {
+     "section": "required",
+     "type": "STRING"
+    }
+   },
+   "output": [
+    "STRING"
+   ]
+  },
+  "SaveAudio": {
+   "deprecated": true,
+   "inputs": {
+    "audio": {
+     "section": "required",
+     "type": "AUDIO"
+    },
+    "filename_prefix": {
+     "section": "required",
+     "type": "STRING"
+    }
+   },
+   "output": [
+    "AUDIO"
+   ]
+  },
+  "TextEncodeAceMusicFlash": {
+   "deprecated": false,
+   "inputs": {
+    "abc": {
+     "section": "optional",
+     "type": "STRING"
+    },
+    "abc_penalty_window": {
+     "max": 100,
+     "min": 0,
+     "section": "optional",
+     "type": "INT"
+    },
+    "abc_repetition_penalty": {
+     "max": 2.0,
+     "min": 1.0,
+     "section": "optional",
+     "type": "FLOAT"
+    },
+    "abc_temperature": {
+     "max": 2.0,
+     "min": 0.05,
+     "section": "optional",
+     "type": "FLOAT"
+    },
+    "abc_top_k": {
+     "max": 1000,
+     "min": 1,
+     "section": "optional",
+     "type": "INT"
+    },
+    "abc_top_p": {
+     "max": 1.0,
+     "min": 0.01,
+     "section": "optional",
+     "type": "FLOAT"
+    },
+    "caption": {
+     "section": "required",
+     "type": "STRING"
+    },
+    "clip": {
+     "section": "required",
+     "type": "CLIP"
+    },
+    "duration": {
+     "max": 600,
+     "min": 0.08,
+     "section": "required",
+     "type": "FLOAT"
+    },
+    "loop_depth": {
+     "max": 20,
+     "min": 1,
+     "section": "optional",
+     "type": "INT"
+    },
+    "lyrics": {
+     "section": "required",
+     "type": "STRING"
+    },
+    "music_penalty_window": {
+     "max": 100,
+     "min": 0,
+     "section": "optional",
+     "type": "INT"
+    },
+    "music_repetition_penalty": {
+     "max": 2.0,
+     "min": 1.0,
+     "section": "optional",
+     "type": "FLOAT"
+    },
+    "music_temperature": {
+     "max": 2.0,
+     "min": 0.05,
+     "section": "optional",
+     "type": "FLOAT"
+    },
+    "music_top_k": {
+     "max": 1000,
+     "min": 1,
+     "section": "optional",
+     "type": "INT"
+    },
+    "music_top_p": {
+     "max": 1.0,
+     "min": 0.01,
+     "section": "optional",
+     "type": "FLOAT"
+    },
+    "plan_mode": {
+     "dynamic_options": {
+      "generate": {
+       "plan_penalty_window": {
+        "max": 100,
+        "min": 0,
+        "type": "INT"
+       },
+       "plan_repetition_penalty": {
+        "max": 2.0,
+        "min": 1.0,
+        "type": "FLOAT"
+       },
+       "plan_temperature": {
+        "max": 2.0,
+        "min": 0.05,
+        "type": "FLOAT"
+       },
+       "plan_top_k": {
+        "max": 1000,
+        "min": 1,
+        "type": "INT"
+       },
+       "plan_top_p": {
+        "max": 1.0,
+        "min": 0.01,
+        "type": "FLOAT"
+       }
+      },
+      "use supplied plan": {
+       "plan": {
+        "type": "STRING"
+       }
+      }
+     },
+     "options": [
+      "generate",
+      "use supplied plan"
+     ],
+     "section": "optional"
+    },
+    "seed": {
+     "max": 18446744073709551615,
+     "min": 0,
+     "section": "required",
+     "type": "INT"
+    },
+    "use_abc": {
+     "section": "required",
+     "type": "BOOLEAN"
+    }
+   },
+   "output": [
+    "CONDITIONING",
+    "FLOAT"
+   ]
+  },
+  "VAEDecodeAudio": {
+   "deprecated": false,
+   "inputs": {
+    "samples": {
+     "section": "required",
+     "type": "LATENT"
+    },
+    "vae": {
+     "section": "required",
+     "type": "VAE"
+    }
+   },
+   "output": [
+    "AUDIO"
+   ]
+  }
+ },
+ "source": "GET http://127.0.0.1:8188/object_info/<Node> (read-only; no prompt queued)"
+}

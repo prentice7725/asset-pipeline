@@ -43,3 +43,19 @@ def test_audio_gate_detects_silence_and_duration(tmp_path):
     save(np.sin(np.arange(44100) * .1) * 10000)
     assert analyze_audio(path, 1)['status'] == 'PASS'
     assert analyze_audio(path, 5)['status'] == 'FAIL'
+
+
+def test_sfx_text_follows_the_stable_audio_3_sfx_format():
+    from assetpipe.audio.sfx import sfx_text
+    spec = {'subject': 'Short dry game sound effect: a brass-capped stone pillar set into earth, one soft solid thunk '
+                       'with a faint metallic ring, quick decay, no music, no melody.',
+            'appearance': ['Commit: 설치 확정음 (placement confirmation)'], 'style': ['close-miked in a dead room']}
+    text, record = sfx_text(spec, 1)
+    assert text.startswith('TrackType: SFX, Short dry game sound effect: a brass-capped stone pillar')
+    assert text.endswith('close-miked in a dead room. Length: 1 second')
+    assert 'music' not in text and 'melody' not in text and '설치' not in text
+    assert record['removed_negations'] == ['no music', 'no melody']
+    assert record['not_sent_brief_text'] == ['Commit: 설치 확정음 (placement confirmation)']
+    assert sfx_text({'subject': 'metal hit. Length: 9 seconds'}, 2.6)[0] == 'TrackType: SFX, metal hit. Length: 3 seconds'
+    with pytest.raises(ValueError, match='SFX_PROMPT_EMPTY'):
+        sfx_text({'subject': 'no music, no voice'}, 3)

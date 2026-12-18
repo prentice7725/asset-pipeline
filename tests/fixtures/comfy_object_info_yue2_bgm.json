@@ -1,6 +1,6 @@
 {
- "captured": "2026-10-30",
- "comfyui_version": "0.42.4",
+ "captured": "2026-12-18",
+ "comfyui_version": "0.49.1",
  "nodes": {
   "CheckpointLoaderSimple": {
    "deprecated": false,
@@ -83,6 +83,7 @@
     },
     "sampler_name": {
      "options": [
+      "ab3",
       "cfgpp_ud10_ab",
       "ddim",
       "ddpm",
@@ -162,6 +163,18 @@
     "LATENT"
    ]
   },
+  "PreviewAny": {
+   "deprecated": false,
+   "inputs": {
+    "source": {
+     "section": "required",
+     "type": "*"
+    }
+   },
+   "output": [
+    "STRING"
+   ]
+  },
   "SaveAudio": {
    "deprecated": true,
    "inputs": {
@@ -212,11 +225,8 @@
      "type": "INT"
     },
     "mode": {
-     "options": [
-      "full",
-      "melody"
-     ],
-     "section": "required"
+     "section": "required",
+     "type": "COMBO"
     },
     "penalty_window": {
      "max": 20000,
@@ -291,11 +301,8 @@
      "type": "FLOAT"
     },
     "mode": {
-     "options": [
-      "full",
-      "melody"
-     ],
-     "section": "required"
+     "section": "required",
+     "type": "COMBO"
     },
     "repetition_penalty": {
      "max": 10.0,

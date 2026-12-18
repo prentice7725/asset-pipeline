@@ -121,6 +121,17 @@ models:
     source_kind: LOCAL_CONFIG
     author_claims: []
     art_quality: UNKNOWN
+  ace-music-v1-flash:
+    family: ACE Music
+    variant: V1 Flash int8 convrot text-to-music (BGM, ACE Music v1 Flash Community License)
+    workflows: [audio_ace_music_flash_bgm]
+    status: EXPERIMENTAL
+    local_installation: NOT_PROBED_THIS_SESSION
+    license_review: REQUIRED
+    source: https://github.com/prentice7725/asset-pipeline
+    source_kind: LOCAL_CONFIG
+    author_claims: []
+    art_quality: UNKNOWN
   rfxgen:
     family: rFXGen
     variant: v5 sfxr-style parameter synthesizer (.rfx render, SFX offline contract, generation not run)

@@ -60,8 +60,8 @@ def mutate(root, name, callback):
 def test_complete_mapping_and_counts():
     result = build_snapshot(ROOT)
     assert result["research_state"] == "INVENTORY_ONLY"
-    assert result["counts"]["workflows"] == 16  # krea2_pixel64 (DoRA node) + krea2_pixel64_stock + moss_image_edit
-    assert result["counts"]["model_variants"] == 13
+    assert result["counts"]["workflows"] == 17  # krea2_pixel64 (DoRA node) + krea2_pixel64_stock + moss_image_edit + audio_ace_music_flash_bgm
+    assert result["counts"]["model_variants"] == 14  # + ace-music-v1-flash
     assert result["counts"]["model_profiles"] == 11  # Includes MiniMax research, Krea2 Pixel64 and MOSS edit profiles.
     assert result["counts"]["styles"] == 33
     assert result["counts"]["runtime_recipes"] == 91

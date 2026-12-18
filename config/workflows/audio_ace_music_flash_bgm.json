@@ -1,0 +1,229 @@
+{
+  "workflow_version": "0.1.0",
+  "api_prompt": {
+    "1": {
+      "class_type": "CheckpointLoaderSimple",
+      "inputs": {
+        "ckpt_name": "ace_music_v1_flash_int8_convrot.safetensors"
+      }
+    },
+    "2": {
+      "class_type": "PrimitiveStringMultiline",
+      "inputs": {
+        "value": "Calm fantasy exploration music with harp and soft strings. Instrumental track with no vocals; the lead instrument carries the melody."
+      }
+    },
+    "3": {
+      "class_type": "PrimitiveStringMultiline",
+      "inputs": {
+        "value": ""
+      }
+    },
+    "4": {
+      "class_type": "PrimitiveFloat",
+      "inputs": {
+        "value": 60.0
+      }
+    },
+    "6": {
+      "class_type": "AceMusicFlashGenerateABC",
+      "inputs": {
+        "clip": [
+          "1",
+          1
+        ],
+        "caption": [
+          "2",
+          0
+        ],
+        "lyrics": [
+          "3",
+          0
+        ],
+        "duration": [
+          "4",
+          0
+        ],
+        "seed": 20261218,
+        "max_abc_tokens": 8192,
+        "plan_mode": "generate",
+        "plan_mode.plan_temperature": 1.0,
+        "plan_mode.plan_top_k": 30,
+        "plan_mode.plan_top_p": 0.9,
+        "plan_mode.plan_repetition_penalty": 1.0,
+        "plan_mode.plan_penalty_window": 0,
+        "abc_temperature": 0.7,
+        "abc_top_k": 30,
+        "abc_top_p": 0.9,
+        "abc_repetition_penalty": 1.005,
+        "abc_penalty_window": 100,
+        "loop_depth": 2
+      }
+    },
+    "7": {
+      "class_type": "TextEncodeAceMusicFlash",
+      "inputs": {
+        "clip": [
+          "1",
+          1
+        ],
+        "caption": [
+          "2",
+          0
+        ],
+        "lyrics": [
+          "3",
+          0
+        ],
+        "duration": [
+          "4",
+          0
+        ],
+        "seed": 20261218,
+        "use_abc": false,
+        "plan_mode": "use supplied plan",
+        "plan_mode.plan": [
+          "6",
+          1
+        ],
+        "abc": [
+          "6",
+          0
+        ],
+        "music_temperature": 1.0,
+        "music_top_k": 100,
+        "music_top_p": 0.95,
+        "music_repetition_penalty": 1.2,
+        "music_penalty_window": 50,
+        "abc_temperature": 0.7,
+        "abc_top_k": 30,
+        "abc_top_p": 0.9,
+        "abc_repetition_penalty": 1.005,
+        "abc_penalty_window": 100,
+        "loop_depth": 2
+      }
+    },
+    "8": {
+      "class_type": "EmptyAceMusicFlashLatentAudio",
+      "inputs": {
+        "seconds": [
+          "7",
+          1
+        ],
+        "batch_size": 1
+      }
+    },
+    "9": {
+      "class_type": "ConditioningZeroOut",
+      "inputs": {
+        "conditioning": [
+          "7",
+          0
+        ]
+      }
+    },
+    "10": {
+      "class_type": "KSampler",
+      "inputs": {
+        "model": [
+          "1",
+          0
+        ],
+        "positive": [
+          "7",
+          0
+        ],
+        "negative": [
+          "9",
+          0
+        ],
+        "latent_image": [
+          "8",
+          0
+        ],
+        "seed": 20261218,
+        "steps": 15,
+        "cfg": 1.0,
+        "sampler_name": "ab3",
+        "scheduler": "simple",
+        "denoise": 1.0
+      }
+    },
+    "11": {
+      "class_type": "VAEDecodeAudio",
+      "inputs": {
+        "samples": [
+          "10",
+          0
+        ],
+        "vae": [
+          "1",
+          2
+        ]
+      }
+    },
+    "13": {
+      "class_type": "SaveAudio",
+      "inputs": {
+        "audio": [
+          "11",
+          0
+        ],
+        "filename_prefix": "audio/assetpipe_bgm"
+      }
+    }
+  },
+  "bindings": {
+    "prompt": {
+      "node": "2",
+      "input": "value",
+      "required": true
+    },
+    "lyrics": {
+      "node": "3",
+      "input": "value",
+      "required": true
+    },
+    "duration_seconds": {
+      "node": "4",
+      "input": "value",
+      "required": true
+    },
+    "seed": {
+      "node": "6",
+      "input": "seed",
+      "required": true
+    },
+    "music_seed": {
+      "node": "7",
+      "input": "seed",
+      "required": true
+    },
+    "sampler_seed": {
+      "node": "10",
+      "input": "seed",
+      "required": true
+    },
+    "filename_prefix": {
+      "node": "13",
+      "input": "filename_prefix"
+    }
+  },
+  "output_nodes": [
+    "13"
+  ],
+  "models": {
+    "checkpoints": [
+      "ace_music_v1_flash_int8_convrot.safetensors"
+    ],
+    "loras": []
+  },
+  "defaults": {
+    "duration_seconds": 60
+  },
+  "source": {
+    "template": "audio_ace_music_flash",
+    "comfyui_version": "0.49.1",
+    "adaptation": "Template graph kept: Generate ABC writes the score and plan, Generate Music uses the supplied plan and score, 15 steps at CFG 1 with ab3/simple; caption, lyrics and maximum duration shared through primitive nodes as in the template; one seed bound to planner, music and sampler like the template's seed node; lossless SaveAudio FLAC instead of MP3 V0"
+  }
+}

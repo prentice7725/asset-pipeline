@@ -1,0 +1,71 @@
+{
+  "workflow_version": "0.1.0",
+  "api_prompt": {
+    "15": {
+      "class_type": "CheckpointLoaderSimple",
+      "inputs": {
+        "ckpt_name": "yue2_3b_int8_convrot.safetensors"
+      }
+    },
+    "24": {
+      "class_type": "YuE2GenerateABC",
+      "inputs": {
+        "clip": [
+          "15",
+          1
+        ],
+        "style": "Instrumental, no vocals, game background music.",
+        "lyrics": "[Verse]\n\n[Chorus]",
+        "seed": 20261030,
+        "mode": "full",
+        "max_abc_tokens": 8192,
+        "temperature": 0.7,
+        "top_p": 0.9,
+        "top_k": 30,
+        "repetition_penalty": 1.005,
+        "penalty_window": 100
+      }
+    },
+    "14": {
+      "class_type": "PreviewAny",
+      "inputs": {
+        "source": [
+          "24",
+          0
+        ]
+      }
+    }
+  },
+  "bindings": {
+    "prompt": {
+      "node": "24",
+      "input": "style",
+      "required": true
+    },
+    "lyrics": {
+      "node": "24",
+      "input": "lyrics",
+      "required": true
+    },
+    "seed": {
+      "node": "24",
+      "input": "seed",
+      "required": true
+    }
+  },
+  "output_nodes": [
+    "14"
+  ],
+  "models": {
+    "checkpoints": [
+      "yue2_3b_int8_convrot.safetensors"
+    ],
+    "loras": []
+  },
+  "defaults": {},
+  "source": {
+    "template": "audio_yue2_text2music",
+    "templates_version": "0.11.94",
+    "adaptation": "Planning half of the template (YuE2GenerateABC, template sampling values); PreviewAny returns the score text so the pipeline can move the Vocal melody into Ins before audio_yue2_bgm renders it"
+  }
+}

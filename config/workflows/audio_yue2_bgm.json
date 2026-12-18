@@ -1,5 +1,5 @@
 {
-  "workflow_version": "0.1.0",
+  "workflow_version": "0.2.0",
   "api_prompt": {
     "15": {
       "class_type": "CheckpointLoaderSimple",
@@ -14,8 +14,8 @@
           "15",
           1
         ],
-        "style": "Instrumental game background music, no vocals.",
-        "lyrics": "",
+        "style": "Instrumental, no vocals, game background music.",
+        "lyrics": "[Verse]\n\n[Chorus]",
         "abc": "",
         "seed": 20261030,
         "mode": "full",
@@ -23,7 +23,8 @@
         "temperature": 1.0,
         "top_p": 0.95,
         "top_k": 100,
-        "repetition_penalty": 1.2
+        "repetition_penalty": 1.2,
+        "cfg_scale": 1.0
       }
     },
     "18": {
@@ -125,6 +126,11 @@
     "filename_prefix": {
       "node": "57",
       "input": "filename_prefix"
+    },
+    "abc": {
+      "node": "25",
+      "input": "abc",
+      "required": true
     }
   },
   "output_nodes": [
@@ -143,6 +149,6 @@
     "template": "audio_yue2_text2music",
     "templates_version": "0.11.94",
     "template_sha256": "6df2eb4b7337816ae2d342fad40abf7554aeafa61451ccdd471c01ff3ce6dbc7",
-    "adaptation": "Subgraph flattened; generation nodes and sampler settings retained; ABC planning off (empty abc, YuE2GenerateABC not dispatched); style=prompt, lyrics empty for instrumental; one seed bound to music and sampler; lossless SaveAudio FLAC output like the SFX path"
+    "adaptation": "Subgraph flattened; generation nodes and sampler settings retained; ABC planning on as in the template, run as a separate stage (audio_yue2_bgm_plan) so the pipeline can move the Vocal melody into Ins for instrumentals (YuE2 authors' instrumental workflow) before this graph renders the bound score; tag-only lyrics for instrumentals; cfg_scale 1.0 as in the ABC workflow; one seed bound to music and sampler; lossless SaveAudio FLAC output"
   }
 }

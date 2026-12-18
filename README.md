@@ -19,7 +19,7 @@ ComfyUI 같은 생성 도구를 부르고, 결과를 자동으로 검사한 뒤,
 | 64px 픽셀 걷기·대기·공격 | Pixel64 애니메이션 | 실험적 |
 | 효과음 | `SFX` | 사용 가능 |
 | 효과음(rfxgen 합성) | `SFX` | 계약만 있음, 실제 실행 전 |
-| 배경음악 | `BGM` | 계약만 있음, 실제 생성 전 |
+| 배경음악 | `BGM` | EXPERIMENTAL (ACE Music V1 Flash·YuE2), 실제 생성 확인, 루프 QA·청취 검토 필요 |
 
 ## 샘플
 
@@ -112,7 +112,7 @@ assetpipe create --type nonpixel-image --project game-a --asset-id scout --workf
 효과음 후보 하나(3초):
 
 ```powershell
-assetpipe create --type sfx --project game-a --asset-id sword_hit --duration 3 --prompt "A single metallic sword impact, sharp clang with a short ringing decay, dry close recording, no music, no speech."
+assetpipe create --type sfx --project game-a --asset-id sword_hit --duration 2 --prompt "A single steel sword striking a steel shield, sharp bright clang with a short metallic ring and fast decay, close-miked in a dead room"
 ```
 
 결과는 `workspace/<프로젝트>/runs/<애셋>/<실행ID>/`에 저장됩니다. 명령이 끝나면 `run_manifest.json` 경로를 알려 주는데,

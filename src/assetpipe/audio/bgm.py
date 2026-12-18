@@ -30,17 +30,51 @@ def music_contract(brief):
     return value
 
 
+def music_text_parts(spec):
+    """The sound description, and the Brief text that is not sent to a music model.
+
+    Visual traits, silhouettes and design-document notes (identity traits copied from a GDD, often
+    in another language) describe the game, not the music; models read them as music words.
+    """
+    parts = [spec['subject'], *spec.get('style', []), *[spec[k] for k in ('environment', 'mood') if spec.get(k)]]
+    parts = list(dict.fromkeys(p.strip().rstrip('.') for p in parts if p and p.strip()))
+    other = [*spec.get('appearance', []), *spec.get('constraints', []), *([spec['pose']] if spec.get('pose') else [])]
+    return parts, [t for t in dict.fromkeys(other) if t.strip() and t.strip().rstrip('.') not in parts
+                   and t not in spec['subject']]
+
+
 def style_text(brief, spec, music):
-    parts = [spec['subject'], *spec.get('appearance', []), *spec.get('style', []), *spec.get('constraints', [])]
+    """YuE2 style field: comma-separated descriptors, most important first (YuE2 prompting guides).
+
+    Instrumentals open with "Instrumental, no vocals" as in the authors' instrumental example; the
+    structure comes from the tag-only lyrics and the score transfer, not from more negations here.
+    """
+    parts = ['Instrumental, no vocals'] if music['instrumental'] else []
+    parts += music_text_parts(spec)[0]
     if music.get('mood'):
         parts.append(f"{music['mood']} mood")
     if music.get('tempo_bpm'):
         parts.append(f"{music['tempo_bpm']} BPM")
-    if music['instrumental']:
-        parts.append('instrumental only, no vocals, no singing, no speech')
     if music['loop']:
-        parts.append('game background music loop, steady energy, no intro, no fade-out ending')
-    return ', '.join(p.strip().rstrip('.') for p in parts if p and p.strip())
+        parts.append('steady energy throughout for a seamless game loop')
+    return ', '.join(parts)
+
+
+def ace_caption(brief, spec, music):
+    """ACE Music V1 Flash caption: what a listener hears (genre, instruments, mood, tempo, structure, mix).
+
+    Empty lyrics already make the model plan [Instrumental]; the caption must not ask for a voice.
+    """
+    sentences = list(music_text_parts(spec)[0])
+    if music.get('tempo_bpm'):
+        sentences.append(f"{music['tempo_bpm']} BPM")
+    if music.get('mood'):
+        sentences.append(f"{music['mood'][0].upper()}{music['mood'][1:]} mood")
+    if music['instrumental']:
+        sentences.append('Instrumental track with no vocals; the lead instrument carries the melody')
+    if music['loop']:
+        sentences.append('Steady energy from start to end so the track can loop as game background music')
+    return ' '.join(s.rstrip('.') + '.' for s in sentences)
 
 
 def integrated_loudness(path):

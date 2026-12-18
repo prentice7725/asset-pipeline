@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — 오디오 모델 사용법 정렬, 2026-12-18
+
+- SFX 프롬프트를 Stable Audio 3 형식(`TrackType: SFX, …. Length: N seconds`)으로 만든다. 부정어와 외형·제약 문구는 보내지 않고 기록만 한다.
+- YuE2 BGM은 먼저 ABC 악보를 계획하고, 연주곡이면 Vocal 음표를 Ins로 옮긴 뒤 요청 길이 구간만 렌더한다. 계획이 짧으면 렌더 전에 멈춘다.
+- `audio_ace_music_flash_bgm`(ACE Music V1 Flash, EXPERIMENTAL)을 추가했다. 연주곡은 빈 가사로 보낸다.
+
 ## Unreleased — 테스트 병렬 실행, 2026-12-18
 
 - `pytest-xdist`를 dev 의존성에 넣고 기본 `-n auto`로 돌린다. 이 PC에서 전체 테스트가 19분 24초에서 6분 31초로 줄었다. `-n 0`으로 끈다.

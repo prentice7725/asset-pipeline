@@ -716,6 +716,30 @@ workflows:
     validation:
       status: OFFLINE_CONTRACT_PASS_GENERATION_NOT_RUN
       evidence: tests/fixtures/comfy_object_info_yue2_bgm.json
+  audio_ace_music_flash_bgm:
+    output_class: BGM
+    engine: comfyui
+    workflow_file: config/workflows/audio_ace_music_flash_bgm.json
+    workflow_name: audio_ace_music_flash_bgm
+    status: EXPERIMENTAL
+    selection: explicit_only
+    priority: 100
+    tags:
+    - bgm
+    - audio
+    - music
+    models:
+      checkpoints:
+      - ace_music_v1_flash_int8_convrot.safetensors
+      loras: []
+    capabilities:
+      text_to_music: true
+      lyrics: true
+      negative_prompt: false
+      audio_reference: false
+    validation:
+      status: OFFLINE_CONTRACT_PASS_GENERATION_NOT_RUN
+      evidence: tests/fixtures/comfy_object_info_ace_music_flash_bgm.json
   codex_imagegen:
     model_profile: codex-imagegen
     output_class: NONPIXEL_IMAGE
