@@ -249,6 +249,7 @@ python -m pytest
 assetpipe --help
 ```
 
+テストは`pytest-xdist`でCPUコア数だけ並列実行します。デバッガを使う場合は`python -m pytest -n 0`で無効にします。
 Asepriteがない場合は実際のAsepriteテストをスキップし、ローカルのベンチマークがない場合は該当するアニメーションの回帰検証をスキップします。単体テストには起動中のComfyUIは不要です。
 
 ```text

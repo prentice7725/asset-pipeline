@@ -228,6 +228,7 @@ python -m pytest
 assetpipe --help
 ```
 
+테스트는 `pytest-xdist`로 CPU 코어 수만큼 병렬 실행합니다. 디버거를 붙이거나 한 줄씩 보려면 `python -m pytest -n 0`으로 끕니다.
 단위 테스트에는 ComfyUI가 필요 없습니다. Aseprite가 없으면 Aseprite 테스트는 건너뜁니다.
 기여 규칙은 [AGENTS.md](AGENTS.md)에 있고, 코드 구조와 실행 기록 형식은 [상세 사용 안내](docs/USAGE.md#실행-기록과-개발)에 있습니다.
 외부 프로그램과 모델 가중치는 저장소에 들어 있지 않습니다.

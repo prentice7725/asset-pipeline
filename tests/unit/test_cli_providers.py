@@ -21,6 +21,7 @@ from assetpipe.prompts import compile_prompt
 from assetpipe.providers import CLI_ENGINES, cli_base, diagnose_providers
 from assetpipe.providers.base import AVAILABLE, BLOCKED, UNAVAILABLE, ProviderBlocked
 from assetpipe.providers.cli_runner import DEPTH_ENV, MAX_LOG_CHARS, SAFE_ENV_NAMES, Redactor, assert_not_nested, build_env, canonical_path, image_paths_in, iter_json_values
+from assetpipe.providers import codex_cli as codex_cli_module, grok_cli as grok_cli_module
 from assetpipe.providers.codex_cli import CodexCliProvider
 from assetpipe.providers.comfyui import ComfyUIProvider
 from assetpipe.providers.grok_cli import GrokCliProvider
@@ -30,6 +31,17 @@ from assetpipe._ported.config import load_config
 
 ROOT = Path(__file__).resolve().parents[2]
 FAKES = ROOT / 'tests/fakes'
+# 가짜 CLI는 .cmd 런처 뒤의 Python 스크립트라, 병렬 테스트(pytest -n) 부하에서는 시작만으로
+# 운영 probe 제한(10~20초)을 넘길 수 있다. 테스트에서만 하한을 둔다. probe 타임아웃 자체를
+# 검증하는 테스트는 probe를 직접 바꿔 끼우므로 영향이 없다.
+FAKE_PROBE_TIMEOUT_FLOOR = 120
+
+
+def patient_probes(monkeypatch):
+    for module in (cli_base, codex_cli_module, grok_cli_module):
+        def patient(argv, *, timeout, _real=module.probe, **kwargs):
+            return _real(argv, timeout=max(timeout, FAKE_PROBE_TIMEOUT_FLOOR), **kwargs)
+        monkeypatch.setattr(module, 'probe', patient)
 
 
 def install_fake(directory, script, name, **mode):
@@ -61,6 +73,7 @@ class Sandbox:
         monkeypatch.setenv('SECRET_TOKEN', 'sk-LEAKCHECK123456')
         monkeypatch.delenv(DEPTH_ENV, raising=False)
         monkeypatch.delenv('XAI_API_KEY', raising=False)
+        patient_probes(monkeypatch)
         self.codex_dir, self.grok_dir = tmp_path / 'codex_bin', tmp_path / 'grok_bin'
         self.providers = {'codex_cli': {'executable': None, 'pass_env': [], 'job_root': str(self.jobs)},
                           'grok_cli': {'executable': None, 'pass_env': [], 'job_root': str(self.jobs)}}

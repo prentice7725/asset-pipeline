@@ -5,8 +5,6 @@ import pathlib
 import sys
 import time
 
-from PIL import Image
-
 here = pathlib.Path(__file__).resolve().parent
 cfg = json.loads((here / 'mode.json').read_text(encoding='utf-8'))
 args = sys.argv[1:]
@@ -42,6 +40,7 @@ elif '--prompt-file' in args:
     session_id = args[args.index('--session-id') + 1] if '--session-id' in args else 'sess-1'
     image = session_parent / session_id / 'images' / '1.jpg'
     image.parent.mkdir(parents=True, exist_ok=True)
+    from PIL import Image  # 이미지를 만들 때만 불러와 진단 호출(--version 등)의 시작을 가볍게 둔다.
     Image.new('RGB', tuple(cfg.get('size', (64, 64))), (30, 90, 200)).save(image, 'JPEG')
     print(json.dumps({'type': 'result', 'session_id': session_id, 'model': 'grok-fake', 'usage': {'input_tokens': 7, 'output_tokens': 3}, 'result': f'saved {image}'}))
 else:

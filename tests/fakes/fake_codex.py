@@ -9,8 +9,6 @@ import pathlib
 import sys
 import time
 
-from PIL import Image
-
 here = pathlib.Path(__file__).resolve().parent
 cfg = json.loads((here / 'mode.json').read_text(encoding='utf-8'))
 args = sys.argv[1:]
@@ -24,6 +22,7 @@ def record(kind, **extra):
 
 def png(path, size):
     path.parent.mkdir(parents=True, exist_ok=True)
+    from PIL import Image  # 이미지를 만들 때만 불러와 진단 호출(--version 등)의 시작을 가볍게 둔다.
     Image.new('RGB', tuple(size), (200, 120, 40)).save(path)
 
 
