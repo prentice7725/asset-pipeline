@@ -36,11 +36,11 @@
   "source_notes": [
     {
       "classification": "EXPLICIT",
-      "text": "A short soft interface confirmation chime, no music, no voice.",
+      "text": "A short soft interface confirmation chime, two bright bell tones with a fast clean decay, dry.",
       "source": "user input"
     }
   ],
-  "prompt": "A short soft interface confirmation chime, no music, no voice.",
+  "prompt": "A short soft interface confirmation chime, two bright bell tones with a fast clean decay, dry.",
   "project_id": "example_game",
   "audio": {
     "duration_seconds": 2

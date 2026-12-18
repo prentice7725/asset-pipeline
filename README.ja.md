@@ -29,7 +29,7 @@
 | `NONPIXEL_ANIMATION` | 既存の静止画 + 明示的なモーションジョブ → 動画 → フレーム・アルファ・ループ → アトラス・Godot/Phaser書き出し | 実験的。明示的なジョブファイルでのみ実行し、プロンプトからの自動モーションは未対応 |
 | `SFX` | Stable Audio 3 Mediumによる生成、FLAC・WAVの保存、オーディオQA | 利用可能。試聴レビューが必要 |
 | `SFX`（合成） | 人が作成したrfxgen `.rfx`のレンダリング（[rfxgen案内](docs/SFX_RFXGEN.md)、韓国語） | オフライン契約のみ。実行は未検証 |
-| `BGM` | YuE2による生成、ループ継ぎ目・ラウドネスQA（[BGM案内](docs/BGM.md)、韓国語） | オフライン契約のみ。実生成は未実行 |
+| `BGM` | ACE Music V1 Flash・YuE2による生成、ループ継ぎ目・ラウドネスQA（[BGM案内](docs/BGM.md)、韓国語） | EXPERIMENTAL。実生成を確認済み、ループQAと試聴レビューが必要 |
 | `PIXEL_STATIC` | ピクセル候補 → 分析 → アルファ処理 → Pixel Gate → 解像度レビュー → Aseprite → 明示的な承認 | 保存（研究凍結） |
 | `PIXEL_ANIMATION` | 承認済みのStatic Master + レビュー済みのモーションによる8フレーム歩行 | 保存（研究凍結）。検証済みの単一プロファイルのみ対応 |
 
@@ -117,7 +117,7 @@ assetpipe create --type nonpixel-image --project game-a --asset-id scout --workf
 効果音の候補：
 
 ```powershell
-assetpipe create --type sfx --project game-a --asset-id sword_hit --duration 3 --prompt "A single metallic sword impact, sharp clang with a short ringing decay, dry close recording, no music, no speech."
+assetpipe create --type sfx --project game-a --asset-id sword_hit --duration 2 --prompt "A single steel sword striking a steel shield, sharp bright clang with a short metallic ring and fast decay, close-miked in a dead room"
 ```
 
 SFXの長さは1〜30秒で、デフォルトは5秒です。現在、`audio_stable_audio_3_medium`はテキストを直接入力する経路で接続しており、オプションのQwen拡張段階は除外しています。元のFLACと16-bit PCM WAV、および長さ・無音・ピーク・RMSなどのQA記録を保存します。QAを通過した後も試聴レビューが必要です。[SFXの利用案内](docs/SFX.md)

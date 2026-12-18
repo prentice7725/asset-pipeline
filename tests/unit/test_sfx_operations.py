@@ -51,6 +51,8 @@ def test_category_receipt_and_real_pcm_format(box,category):
     assert receipt['clip']['category']==category and receipt['clip']['no_music'] is True
     assert receipt['sample_format']['sample_rate']==24000 and receipt['sample_format']['channels']==1
     assert len(calls)==1 and receipt['attempts']==1 and receipt['fallback']=='NONE'
+    assert calls[0]['prompt']=='TrackType: SFX, offline fixture. Length: 1 second'==receipt['prompt_compile']['model_text']
+    assert receipt['prompt_compile']['removed_negations']==['no music','no voice']
     assert receipt['status']==manifest['status']=='AUDIO_CANDIDATE_READY_REVIEW_REQUIRED'
     assert not receipt['game_ready'] and not manifest['game_ready']
     with wave.open(str(run/'020_audio/fixture_clip.wav')) as stream:assert stream.getsampwidth()==2

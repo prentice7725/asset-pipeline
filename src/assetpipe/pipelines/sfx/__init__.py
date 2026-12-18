@@ -77,10 +77,10 @@ def run(brief, workflow, config, directory, manifest, seed, *, clip=None):
     manifest['audio_clip_receipt_path'] = str(receipt_path)
     manifest['game_ready'] = False
     write(receipt_path,receipt)
-    prompt = '. '.join([spec['subject'], *spec.get('appearance', []),
-        *[spec[k] for k in ('environment', 'mood', 'pose') if spec.get(k)],
-        *spec.get('style', []), *spec.get('constraints', [])])
+    from ...audio.sfx import sfx_text
     try:
+        prompt, receipt['prompt_compile'] = sfx_text(spec, duration)
+        write(receipt_path, receipt)
         scope = hashlib.sha256(str(directory).encode()).hexdigest()[:12]
         paths = run_workflow(config, workflow_name=workflow['workflow_name'], prompt=prompt,
             seed=seed, output_dir=directory / '010_generation', workflow_inputs={'duration_seconds': duration},

@@ -207,7 +207,7 @@ def test_bgm_candidate_hold_and_tamper(bgm_box):
     wav = run / '020_audio/forest.wav'
     wav.write_bytes(wav.read_bytes() + b'changed')
     assert summary(run)['execution'] == 'BLOCKED'
-    assert len(calls) == 1
+    assert [bool(call.get('plan')) for call in calls] == [True, False]  # one score plan, one render
 
 
 def test_bgm_failures_stay_failed_and_unmeasured_loudness_is_not_zero(bgm_box, tmp_path):

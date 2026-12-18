@@ -36,11 +36,11 @@
   "source_notes": [
     {
       "classification": "EXPLICIT",
-      "text": "Gentle environmental wind and distant leaves, no music, no voice.",
+      "text": "Gentle wind moving through distant tree leaves, soft continuous rustle, wide outdoor stereo ambience.",
       "source": "user input"
     }
   ],
-  "prompt": "Gentle environmental wind and distant leaves, no music, no voice.",
+  "prompt": "Gentle wind moving through distant tree leaves, soft continuous rustle, wide outdoor stereo ambience.",
   "project_id": "example_game",
   "audio": {
     "duration_seconds": 8
