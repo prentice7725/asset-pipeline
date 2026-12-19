@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — 참조 편집 정확한 크기, 2026-12-19
+
+- 브리프만으로 불투명 참조 편집에 `resolution`을 적을 수 있다. `exact_resolution`이 없는 편집기는 같은 비율일 때만 로컬 리사이즈로 전달하고, 편집 원본 비율이 다르면 과금 전에 차단한다.
+
 ## Unreleased — 오디오 모델 사용법 정렬, 2026-12-18
 
 - SFX 프롬프트를 Stable Audio 3 형식(`TrackType: SFX, …. Length: N seconds`)으로 만든다. 부정어와 외형·제약 문구는 보내지 않고 기록만 한다.

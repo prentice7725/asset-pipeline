@@ -6,7 +6,9 @@ Two triggers share one implementation:
   without native transparent output, using the ``nonpixel_delivery`` section of config/pipeline.yaml.
 
 Opaque reference edits use ``LOCAL_RESIZE_SAME_ASPECT``: the edited image is resized back to the
-reference canvas only when its aspect ratio already matches; no crop, padding or stretch.
+reference canvas only when its aspect ratio already matches; no crop, padding or stretch. A brief
+alone triggers it too: ``constraints.resolution`` on a reference edit whose workflow lacks
+``exact_resolution``, with the edit source already at the requested aspect ratio.
 """
 import copy
 import hashlib
@@ -96,13 +98,18 @@ def default_profile(brief, root, workflow_id, workflow=None):
     config has no ``nonpixel_delivery`` section, so routing blocks as before.
     """
     constraints = brief['constraints']
-    if (brief['output_class'] != 'NONPIXEL_IMAGE' or not constraints['resolution']
-            or constraints['transparency'] is not True):
+    if brief['output_class'] != 'NONPIXEL_IMAGE' or not constraints['resolution']:
+        return None
+    if constraints['transparency'] is not True and brief['source']['type'] != 'REFERENCE_IMAGE':
         return None
     if workflow is None:
         from .registry import load_registry
         workflow = load_registry(root).get(workflow_id)
-    if workflow is None or workflow.get('capabilities', {}).get('transparent_output'):
+    if workflow is None:
+        return None
+    if constraints['transparency'] is not True:
+        return _reference_resize_profile(brief, workflow_id, workflow)
+    if workflow.get('capabilities', {}).get('transparent_output'):
         return None
     root = Path(root).resolve()
     config = yaml.safe_load((root / 'config/pipeline.yaml').read_text(encoding='utf-8')) or {}
@@ -119,6 +126,35 @@ def default_profile(brief, root, workflow_id, workflow=None):
                  trigger='BRIEF_RESOLUTION_AND_TRANSPARENCY', max_file_kb=constraints.get('max_file_kb'))
     return value
 
+
+def _reference_resize_profile(brief, workflow_id, workflow):
+    """Brief-only opaque reference edit: exact dimensions on an editor that cannot guarantee them.
+
+    The editor keeps the edit source's aspect ratio, so the edited image is brought to the requested
+    canvas by ``resize_same_aspect`` (no crop, padding or stretch). ``preflight`` checks the edit
+    source's aspect ratio against the request before any provider call, so a mismatch blocks routing
+    instead of failing after a paid edit.
+    """
+    if workflow.get('capabilities', {}).get('exact_resolution'):
+        return None
+    paths = brief['source']['paths']
+    return {'operation': RESIZE, 'workflow_id': workflow_id, 'human_review_required': True,
+            'source': 'PIPELINE_DEFAULT', 'trigger': 'BRIEF_RESOLUTION_REFERENCE_EDIT',
+            'resolution': list(brief['constraints']['resolution']),
+            'edit_source': str(paths[0]) if paths else None,
+            'max_file_kb': brief['constraints'].get('max_file_kb')}
+
+def _check_edit_source_aspect(value):
+    source = value.get('edit_source')
+    if not source or not Path(source).is_file():
+        return  # The shared reference check reports a missing edit source.
+    with Image.open(source) as image:
+        width, height = image.size
+    target = value['resolution']
+    deviation = abs((width / height) / (target[0] / target[1]) - 1)
+    if deviation > ASPECT_TOLERANCE:
+        raise ValueError(f'DELIVERY_ASPECT_MISMATCH: edit source {width}x{height} does not match requested '
+                         f'{target[0]}x{target[1]}; local delivery resizes without crop, padding or stretch')
 
 def framing_text(brief):
     return SOURCE_FRAMING if brief['asset_type'] == 'character_portrait' else GENERIC_SOURCE_FRAMING
@@ -155,7 +191,8 @@ def profile(brief, root, workflow_id, workflow=None):
 
 def preflight(value):
     if value['operation'] == RESIZE:
-        return None  # Resize only; no segmentation model is involved.
+        _check_edit_source_aspect(value)  # Resize only; no segmentation model is involved.
+        return None
     model = Path(value['model_path']).resolve()
     roots = [Path(p).resolve() for p in value['model_roots']]
     if not any(model.is_relative_to(root) for root in roots):
