@@ -174,7 +174,12 @@ def compile_spec(brief, workflow, root, spec, *, preserve_case=False, style_cont
     requested_environment = spec.get('environment')
     requested_composition = spec.get('composition')
     moss_reference_edit = workflow.get('model_profile') == 'moss-image-edit' and brief['source']['type'] == 'REFERENCE_IMAGE'
-    if delivery and delivery['operation'] == RESIZE:
+    if delivery and delivery['operation'] == RESIZE and delivery.get('source') == 'PIPELINE_DEFAULT':
+        # Brief-only exact size: the brief's own composition stays; only the aspect ratio is locked.
+        spec = copy.deepcopy(spec)
+        spec.setdefault('constraints', []).append(
+            'Keep the reference canvas aspect ratio exactly; no recrop, padding or canvas extension.')
+    elif delivery and delivery['operation'] == RESIZE:
         # Opaque reference edit: the scene stays as the reference shows it; only the job's change applies.
         spec = copy.deepcopy(spec)
         spec['composition'] = 'Preserve the reference framing, canvas and aspect ratio exactly; no zoom, recrop or extension.'

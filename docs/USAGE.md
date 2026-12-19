@@ -135,7 +135,7 @@ CLI provider는 아래를 보장하지 못합니다. 요청에 이런 조건이 
 | 항목 | 처리 |
 | --- | --- |
 | `seed`, 정확한 재현 | 미지원. manifest에 `seed: null`, `seed_support: UNSUPPORTED`로 기록하고 사용자가 지정한 값은 `requested_seed`로만 남김 |
-| 정확한 해상도(`constraints.resolution`) | 라우터가 `exact_resolution` 부족으로 차단 |
+| 정확한 해상도(`constraints.resolution`) | 참조 편집이면 편집 원본이 요청과 같은 비율일 때 로컬 리사이즈로 전달(아래 "크기·투명·용량 규격으로 내보내기"), 비율이 다르거나 T2I면 라우터가 `exact_resolution` 부족으로 차단 |
 | 투명 배경 | `resolution`과 함께 요청하면 로컬 배경 제거로 전달(아래 "크기·투명·용량 규격으로 내보내기"), 크기 없이 요청하면 라우터가 `transparent_output` 부족으로 차단 |
 | 이미지 속 글자 | 라우터가 `text_rendering` 부족으로 차단 |
 | 종횡비 | Grok은 지원 목록 밖이면 요청 전에 중단, 그 외는 결과를 QA가 3% 허용 오차로 검사 |
@@ -208,6 +208,12 @@ Codex·Grok은 npm으로 설치하면 `.cmd` 실행 파일이 생깁니다. 이 
 모델이 없거나 해시가 다르면 과금 전에 라우터가 차단합니다. `max_file_kb`를 넘는 결과는 QA가 실패 처리합니다.
 프로젝트 Visual SOT가 있는 프로젝트는 SOT의 `delivery_profile`만 따르고 이 기본값을 쓰지 않습니다.
 결과는 여전히 `CANDIDATE_READY_REVIEW_REQUIRED`, `game_ready: false`이며 사람이 고릅니다.
+
+불투명 참조 편집(`source.type: REFERENCE_IMAGE`, `transparency`가 `true`가 아님)에 `resolution`을 적으면,
+`exact_resolution`이 없는 편집 workflow(`codex_imagegen`, `grok_imagine`, `moss_image_edit`)는 편집 결과를
+같은 비율일 때만 요청 크기로 로컬 리사이즈합니다(`LOCAL_RESIZE_SAME_ASPECT`, 자르기·여백·늘리기 없음).
+편집 원본의 비율이 요청과 1% 넘게 다르면 과금 전에 라우터가 `DELIVERY_ASPECT_MISMATCH`로 차단합니다.
+편집기가 비율을 바꿔 돌려주면 한 번 호출한 뒤 같은 코드로 실패하고 원본 출력은 증거로 남습니다(재시도 없음).
 
 ## Asset Brief와 공통 프롬프트
 
