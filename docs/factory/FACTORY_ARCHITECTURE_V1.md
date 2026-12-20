@@ -1,5 +1,8 @@
 # Factory Architecture v1 — M3 four production lines
 
+> Historical M3 design record. Where it differs from [AGENTS.md](../../AGENTS.md), AGENTS.md wins: MCP tools may
+> change, nonpixel motion was removed on 2026-12-20, and only the three safeguards there are fixed.
+
 **State:** PROPOSED / DOCUMENTATION_ONLY / NO_RUNTIME_CHANGES
 **Decision date:** 2026-10-11 (Asia/Tokyo)
 **Repository baseline:** main at abd7fe246b36be3d79a8ea1ed9d7a022339f16d0

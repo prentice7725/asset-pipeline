@@ -1,5 +1,8 @@
 # M3 Factory Workplan — four lines with optional sprite production
 
+> Historical M3 design record. Where it differs from [AGENTS.md](../../AGENTS.md), AGENTS.md wins: MCP tools may
+> change, nonpixel motion was removed on 2026-12-20, and only the three safeguards there are fixed.
+
 > 2026-10-27 사용자 우선순위 변경: **넌픽셀 정지 이미지·애니메이션 우선,
 > 픽셀 경로는 연구과제**. 현재 개발 순서와 검증 경계는
 > [넌픽셀 생산 계획](https://github.com/prentice7725/asset-pipeline/blob/archive/pre-cleanup-20261220/docs/factory/NONPIXEL_PRODUCTION_PLAN_20261027.md)을 따른다.

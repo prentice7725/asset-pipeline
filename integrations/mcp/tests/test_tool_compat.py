@@ -1,6 +1,6 @@
 """H1: the tool set and input schemas match the recorded baseline, checked over a real stdio round trip.
 
-Changing a tool or schema is allowed (AGENTS.md, 2026-12-15) but must update fixtures/tool_schemas.json."""
+Changing a tool or schema is allowed (AGENTS.md) but must update fixtures/tool_schemas.json."""
 import asyncio
 import json
 from importlib.metadata import version
