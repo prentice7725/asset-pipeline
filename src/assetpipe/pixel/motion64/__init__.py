@@ -100,7 +100,7 @@ def _mask(rgb, background, tolerance):
 def _subject(rgb, background, tolerance):
     """Subject = everything except background-coloured pixels connected to the image border, so white
     details inside the figure (eye whites, highlights) stay opaque."""
-    from ..direct.ported import edge_connected
+    from ..transparent import edge_connected
     return ~edge_connected(~_mask(rgb, background, tolerance))
 
 

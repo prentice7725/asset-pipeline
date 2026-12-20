@@ -1,16 +1,11 @@
 """Native engine resource formatting for a verified, still-unapproved recipe."""
 import json
 import re
-import shutil
 from pathlib import Path
-from fractions import Fraction
 
 from PIL import Image
 
-from .recipe import inspect_recipe
-from ..factory.provenance import fingerprint
 from ..manifests import write
-from ..paths import RootResolver
 
 
 def resource_names(action, asset_id):
@@ -19,29 +14,6 @@ def resource_names(action, asset_id):
         return re.sub(r'[^a-z0-9]+', '_', str(value).lower()).strip('_')
     name = slug(action) or 'motion'
     return {'animation': name, 'godot_resource': f'{name}.tres', 'phaser_key': f'{slug(asset_id) or "asset"}_{name}'}
-
-
-def export_candidate(candidate, expected_sha256, output, root, *, action, asset_id, allowed_roots=None):
-    root = Path(root).resolve(strict=True)
-    outputs = RootResolver([root], base=root)
-    candidate = outputs(candidate)
-    inspect_recipe(candidate, root, expected_sha256=expected_sha256, allowed_roots=allowed_roots)
-    output = outputs(output, strict=False)
-    workspace = outputs(root / 'workspace', strict=False)
-    if (workspace != root / 'workspace' or output == workspace or not output.is_relative_to(workspace)
-            or candidate.is_relative_to(output) or output.is_relative_to(candidate)):
-        raise ValueError('MOTION_EXPORT_OUTPUT_INVALID')
-    atlas = json.loads((candidate / 'atlas.json').read_text(encoding='utf-8'))
-    frames = atlas['frames']
-    fps = float(Fraction(atlas['fps']))
-    output.mkdir(parents=True, exist_ok=False)
-    shutil.copyfile(candidate / 'sprites.png', output / 'sprites.png')
-    if fingerprint(output / 'sprites.png') != fingerprint(candidate / 'sprites.png'):
-        raise ValueError('MOTION_EXPORT_SOURCE_CHANGED')
-    write_engine_resources(output, frames, fps, action=action, asset_id=asset_id,
-                           placement={'candidate_manifest_sha256': expected_sha256})
-    inspect_recipe(candidate, root, expected_sha256=expected_sha256, allowed_roots=allowed_roots)
-    return [{'path': str(path), 'sha256': fingerprint(path)} for path in sorted(output.iterdir())]
 
 
 def write_engine_resources(output, frames, fps, *, action, asset_id, placement, loop=True, durations_ms=None):

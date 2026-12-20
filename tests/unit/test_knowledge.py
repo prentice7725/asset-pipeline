@@ -23,7 +23,6 @@ REQUIRED_FILES = (
     "config/workflows/baseline_anima_api.json",
     "config/workflows/anima_base_rebuilt_api.json",
     "config/workflows/anima_turbo_api.json",
-    "config/workflows/deno_minimax_h3_r2v_8step.json",
     "config/workflows/krea2_turbo_api.json",
     "config/model_profiles.yaml",
     "config/styles/catalog.yaml",
@@ -60,9 +59,9 @@ def mutate(root, name, callback):
 def test_complete_mapping_and_counts():
     result = build_snapshot(ROOT)
     assert result["research_state"] == "INVENTORY_ONLY"
-    assert result["counts"]["workflows"] == 17  # krea2_pixel64 (DoRA node) + krea2_pixel64_stock + moss_image_edit + audio_ace_music_flash_bgm
-    assert result["counts"]["model_variants"] == 14  # + ace-music-v1-flash
-    assert result["counts"]["model_profiles"] == 11  # Includes MiniMax research, Krea2 Pixel64 and MOSS edit profiles.
+    assert result["counts"]["workflows"] == 15
+    assert result["counts"]["model_variants"] == 13
+    assert result["counts"]["model_profiles"] == 10
     assert result["counts"]["styles"] == 33
     assert result["counts"]["runtime_recipes"] == 91
     assert result["counts"]["recipe_states"] == {"TESTED": 2, "UNTESTED": 89}

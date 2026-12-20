@@ -80,13 +80,13 @@ def test_read_only_flow_over_stdio(host):
             'request_text': '숲의 정찰병 a forest scout', 'requested_output_type': 'NONPIXEL_IMAGE', 'asset_id': 'scout'})
         routed = await client.call_tool('asset_route', {'brief': payload(brief)['brief']})
         blocked_brief = await client.call_tool('asset_build_brief', {
-            'request_text': 'walk loop', 'requested_output_type': 'NONPIXEL_ANIMATION', 'asset_id': 'scout', 'action': 'walk'})
+            'request_text': 'scout', 'requested_output_type': 'NONPIXEL_IMAGE', 'asset_id': 'scout', 'workflow_id': 'tomohi_character'})
         blocked = await client.call_tool('asset_route', {'brief': payload(blocked_brief)['brief']})
         inspected = await client.call_tool('asset_inspect_run', {'run_id': RUN})
         return tools, capabilities, brief, routed, blocked, inspected
     tools, capabilities, brief, routed, blocked, inspected = walk(config, steps)
     hints = {tool.name: tool.annotations.readOnlyHint for tool in tools.tools}
-    assert len(hints) == 6 and {name for name, read in hints.items() if read} == READ_TOOLS
+    assert len(hints) == 5 and {name for name, read in hints.items() if read} == READ_TOOLS
     validate_matrix(payload(capabilities)['capabilities_v1'])
     assert payload(brief)['status'] == 'BRIEF_READY'
     assert payload(routed)['status'] in ('ROUTED', 'BLOCKED')  # routing is a check, never a permission

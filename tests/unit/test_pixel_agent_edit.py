@@ -12,7 +12,6 @@ from assetpipe.manifests import write
 from assetpipe.paths import RootResolver
 from assetpipe.pixel import agent_edit as agent, edit, ledger, transparent
 from assetpipe.pipelines.pixel_static import approval
-from assetpipe.pipelines.pixel_animation import preflight
 from assetpipe._ported.aseprite_bridge.runner import find_aseprite
 
 META = dict(reason='합성 시험', editor='aseprite-ai-artist', editor_version='0.8.5', created_by='test')
@@ -129,9 +128,6 @@ def test_edited_approval_and_boundary(run):
         approval.approve_static(run, edit_reports=[a, b], **REVIEW)
     with pytest.raises(ValueError):
         approval.validate_approval(master, path)
-    with pytest.raises(ValueError, match='approval/hash'):
-        preflight({'production': dict(static_master=master, approval_record=path, motion_reference='x',
-                                      selection='x', direct_profile='x')})
     summary = api.static_approval_summary(run / 'run_manifest.json', RootResolver([run]))
     assert summary['valid'] and summary['edited_static_approvals'][0]['valid']
     inspected = api.inspect_manifest(run / 'run_manifest.json', RootResolver([run]))

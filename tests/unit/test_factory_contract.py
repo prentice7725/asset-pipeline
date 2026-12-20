@@ -38,10 +38,7 @@ def box(tmp_path, monkeypatch):
             value['image']={'style_source':'EXPLICIT_UNAPPROVED_TEST_CONTRACT'}
             if line=='PIXEL64': value['image']['logical_size']=[64,64]
         if line=='SFX': value['audio']={'duration_seconds':2}
-        if mode=='IMAGE_TO_SPRITE':
-            value['motion']={'action':'explicit_test_motion','fps':12,'duration_seconds':1.5,
-                             'target_frames':8,'background_policy':'PRESERVE_OR_REVIEW','workflow_id':'unverified_test_only'}
-        cls={'NONPIXEL':'NONPIXEL_IMAGE','PIXEL64':'PIXEL_STATIC','SFX':'SFX','REFERENCE_MOTION':'NONPIXEL_IMAGE'}[line]
+        cls={'NONPIXEL':'NONPIXEL_IMAGE','PIXEL64':'PIXEL_STATIC','SFX':'SFX'}[line]
         if kind=='GENERATE':
             b=make(asset_id='synthetic',output_class=cls,prompt='synthetic contract only')
             b['project_id']='test_project'; b['workflow_preferences']['id']='explicit_fixture_workflow'
@@ -53,7 +50,6 @@ def box(tmp_path, monkeypatch):
             for i in range(count):
                 p=tmp_path/f'image{i}.png'; Image.new('RGB',(64,64),(10+i,30,50)).save(p)
                 images.append({'path':p.name,'sha256':sha(p),'role':['IDENTITY_PRIMARY','ALTERNATE_VIEW','POSE_ANCHOR'][i%3]})
-                if kind=='EXTERNAL_IMAGES':images[-1].update(ownership='SYNTHETIC_FIXTURE',license='SYNTHETIC_FIXTURE')
             value['source']['images']=images
             if kind=='EXISTING_RUN':
                 parent_brief=make(asset_id='old_parent',output_class=cls,prompt='immutable source identity')
@@ -68,14 +64,11 @@ def box(tmp_path, monkeypatch):
         return value
     return tmp_path,request
 
-@pytest.mark.parametrize('line,mode,count,expected',[
-    ('NONPIXEL','IMAGE_ONLY',1,'NONPIXEL_IMAGE'),('NONPIXEL','IMAGE_TO_SPRITE',1,'NONPIXEL_ANIMATION'),
-    ('PIXEL64','IMAGE_ONLY',1,'PIXEL_STATIC'),('PIXEL64','IMAGE_TO_SPRITE',1,'PIXEL_ANIMATION'),
-    ('SFX','AUDIO_ONLY',1,'SFX'),
-    *[('REFERENCE_MOTION','IMAGE_TO_SPRITE',n,'NONPIXEL_ANIMATION') for n in (1,2,3)]])
-def test_valid_matrix_without_dispatch(box,line,mode,count,expected):
+@pytest.mark.parametrize('line,mode,expected',[
+    ('NONPIXEL','IMAGE_ONLY','NONPIXEL_IMAGE'),('PIXEL64','IMAGE_ONLY','PIXEL_STATIC'),('SFX','AUDIO_ONLY','SFX')])
+def test_valid_matrix_without_dispatch(box,line,mode,expected):
     root,request=box
-    value=request(line,mode,'EXTERNAL_IMAGES' if line=='REFERENCE_MOTION' else 'GENERATE',count)
+    value=request(line,mode,'GENERATE')
     Draft202012Validator(SCHEMA).validate(value)
     p=save(root/'request.json',value)
     before={f.name:sha(f) for f in root.iterdir() if f.is_file()}
@@ -83,29 +76,13 @@ def test_valid_matrix_without_dispatch(box,line,mode,count,expected):
     assert result['mapped_output_class']==expected and result['status']=='OFFLINE_CONTRACT_PASS'
     assert result['dispatches']==result['budget_reservations']==result['provider_allocations']==0
     assert result['game_ready'] is False and result['review_state']=='NOT_EVALUATED'
-    if mode=='IMAGE_TO_SPRITE':
-        assert [t['id'] for t in result['tasks']]==['source','motion','frames','sprites']
-        assert 'BLOCKED_BACKEND_NOT_VERIFIED' in result['remaining_gates']
-        assert result['motion_contract']==value['motion']
-        assert result['tasks'][1]['source_binding']['required_before_dispatch'] is True
-        assert all(t['run_owner']=='motion' for t in result['tasks'][1:])
-        assert [t['new_run'] for t in result['tasks'][1:]]==[True,False,False]
-    else:
-        assert len(result['tasks'])==1 and result['tasks'][0]['kind'] in ['IMAGE','AUDIO']
-        assert result['motion_contract'] is None
-    if line=='REFERENCE_MOTION':
-        assert len(result['images'])==count
-        assert result['tasks'][0]['kind']=='EXISTING_IMAGE'
-    else:
-        assert result['source_brief']['workflow_preferences']['id']=='explicit_fixture_workflow'
+    assert len(result['tasks'])==1 and result['tasks'][0]['kind'] in ['IMAGE','AUDIO']
+    assert result['source_brief']['workflow_preferences']['id']=='explicit_fixture_workflow'
     assert {f.name:sha(f) for f in root.iterdir() if f.is_file()}==before
 
-@pytest.mark.parametrize('line,mode,count',[
-    ('NONPIXEL','IMAGE_ONLY',1),('NONPIXEL','IMAGE_TO_SPRITE',1),
-    ('PIXEL64','IMAGE_ONLY',1),('PIXEL64','IMAGE_TO_SPRITE',1),
-    *[('REFERENCE_MOTION','IMAGE_TO_SPRITE',n) for n in (1,2,3)]])
-def test_existing_parent_never_regenerated_or_modified(box,line,mode,count):
-    root,request=box;value=request(line,mode,'EXISTING_RUN',count)
+@pytest.mark.parametrize('line',['NONPIXEL','PIXEL64'])
+def test_existing_parent_never_regenerated_or_modified(box,line):
+    root,request=box;value=request(line,'IMAGE_ONLY','EXISTING_RUN')
     before=sha(root/'parent.json')
     result=plan(value,root)
     assert result['parent']['manifest_sha256']==before
@@ -116,34 +93,33 @@ def test_existing_parent_never_regenerated_or_modified(box,line,mode,count):
     assert sha(root/'parent.json')==before
 
 @pytest.mark.parametrize('line,mode',[
-    ('NONPIXEL','AUDIO_ONLY'),('PIXEL64','AUDIO_ONLY'),('SFX','IMAGE_ONLY'),('REFERENCE_MOTION','IMAGE_ONLY')])
+    ('NONPIXEL','AUDIO_ONLY'),('PIXEL64','AUDIO_ONLY'),('SFX','IMAGE_ONLY'),('REFERENCE_MOTION','IMAGE_ONLY'),
+    ('NONPIXEL','IMAGE_TO_SPRITE')])
 def test_wrong_line_modes_rejected(box,line,mode):
     root,request=box
     value=request();value.update(factory_line=line,output_mode=mode)
     with pytest.raises(ValueError,match='FACTORY_REQUEST_INVALID'):plan(value,root)
 
-@pytest.mark.parametrize('change', ['zero','four','missing_role','duplicate_role','style_only','missing_license','duplicate_path','hash_drift'])
+@pytest.mark.parametrize('change', ['zero','four','missing_role','duplicate_role','style_only','duplicate_path','hash_drift'])
 def test_invalid_reference_contract(box,change):
-    root,request=box;value=request('REFERENCE_MOTION','IMAGE_TO_SPRITE','EXTERNAL_IMAGES',2)
+    root,request=box;value=request('NONPIXEL','IMAGE_ONLY','EXISTING_RUN',2)
     images=value['source']['images']
     if change=='zero':images.clear()
     elif change=='four':images.extend(deepcopy(images))
     elif change=='missing_role':images[0].pop('role')
     elif change=='duplicate_role':images[1]['role']=images[0]['role']
     elif change=='style_only':value['source']['images']=[{**images[0],'role':'STYLE_REFERENCE'}]
-    elif change=='missing_license':images[0].pop('license')
     elif change=='duplicate_path':images[1].update(path=images[0]['path'],sha256=images[0]['sha256'])
     elif change=='hash_drift':images[0]['sha256']='0'*64
     with pytest.raises(ValueError):plan(value,root)
 
-@pytest.mark.parametrize('change',['version','unknown_field','motion_on_still','missing_motion','32px','brief_project','brief_class','brief_asset','audio_duration'])
+@pytest.mark.parametrize('change',['version','unknown_field','motion_on_still','32px','brief_project','brief_class','brief_asset','audio_duration'])
 def test_fail_closed_contract_and_legacy_mapping(box,change):
     root,request=box
     value=request('SFX','AUDIO_ONLY') if change=='audio_duration' else request('PIXEL64' if change=='32px' else 'NONPIXEL')
     if change=='version':value['factory_contract_version']=2
     elif change=='unknown_field':value['auto_fallback']=True
     elif change=='motion_on_still':value['motion']={'action':'walk'}
-    elif change=='missing_motion':value['output_mode']='IMAGE_TO_SPRITE'
     else:
         b=json.loads((root/'brief.json').read_text())
         if change=='32px':b['constraints']['resolution']=[32,32]
@@ -158,7 +134,7 @@ def test_fail_closed_contract_and_legacy_mapping(box,change):
 def test_outside_roots_rejected_before_read(box,tmp_path_factory,location,monkeypatch):
     root,request=box;outside=tmp_path_factory.mktemp('outside')
     external=outside/'secret.png';Image.new('RGB',(64,64)).save(external)
-    value=request('REFERENCE_MOTION','IMAGE_TO_SPRITE','EXTERNAL_IMAGES') if location=='image' else request()
+    value=request('NONPIXEL','IMAGE_ONLY','EXISTING_RUN') if location=='image' else request()
     if location=='image':value['source']['images'][0].update(path=str(external),sha256=sha(external))
     elif location=='brief_ref':value['source']['brief_ref']=str(save(outside/'brief.json',json.loads((root/'brief.json').read_text())))
     else:
@@ -180,7 +156,7 @@ def test_outside_roots_rejected_before_read(box,tmp_path_factory,location,monkey
 @pytest.mark.parametrize('kind',['symlink','junction'])
 def test_reparse_escape_and_alias_duplicate(box,tmp_path_factory,kind):
     if kind=='junction' and os.name!='nt':pytest.skip('Windows junction test')
-    root,request=box;value=request('REFERENCE_MOTION','IMAGE_TO_SPRITE','EXTERNAL_IMAGES',2)
+    root,request=box;value=request('NONPIXEL','IMAGE_ONLY','EXISTING_RUN')
     outside=tmp_path_factory.mktemp('escape');Image.new('RGB',(64,64)).save(outside/'escape.png')
     alias=root/'alias'
     if kind=='junction':
@@ -192,13 +168,13 @@ def test_reparse_escape_and_alias_duplicate(box,tmp_path_factory,kind):
 
 @pytest.mark.parametrize('change',['manifest_hash','output','project','output_class','missing_brief','brief_project'])
 def test_parent_binding_and_hash_drift(box,change):
-    root,request=box;value=request('NONPIXEL','IMAGE_TO_SPRITE','EXISTING_RUN')
+    root,request=box;value=request('NONPIXEL','IMAGE_ONLY','EXISTING_RUN')
     if change=='manifest_hash':value['source']['manifest_sha256']='0'*64
     else:
         p=root/'parent.json';m=json.loads(p.read_text())
         if change=='output':m['outputs']=[]
         elif change=='project':m['project_id']='foreign'
-        elif change=='output_class':m['output_class']='NONPIXEL_ANIMATION'
+        elif change=='output_class':m['output_class']='PIXEL_STATIC'
         elif change=='missing_brief':m.pop('asset_brief')
         else:m['asset_brief']['project_id']='foreign'
         save(p,m);value['source']['manifest_sha256']=sha(p)
@@ -229,7 +205,7 @@ def test_explicit_extra_root_is_required(box,tmp_path_factory):
     assert plan_file(p,root,allowed_roots=[root,external])['status']=='OFFLINE_CONTRACT_PASS'
 
 def test_pixel64_parent_cannot_silently_promote_32px_contract(box):
-    root,request=box;value=request('PIXEL64','IMAGE_TO_SPRITE','EXISTING_RUN')
+    root,request=box;value=request('PIXEL64','IMAGE_ONLY','EXISTING_RUN')
     p=root/'parent.json';m=json.loads(p.read_text());m['asset_brief']['constraints']['resolution']=[32,32]
     save(p,m);value['source']['manifest_sha256']=sha(p)
     with pytest.raises(ValueError,match='parent logical output must be 64x64'):plan(value,root)

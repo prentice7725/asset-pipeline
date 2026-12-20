@@ -178,14 +178,6 @@ def test_research_candidates_never_enter_production_defaults():
     assert all(r['offline_only'] and not r['approved_for'] for r in library(ROOT).values())
 
 
-def test_unsupported_animation_stays_unsupported():
-    value = brief()
-    value['output_class']='NONPIXEL_ANIMATION'
-    value['animation']['action']='walk'
-    with pytest.raises(ValueError, match='NOT_SUPPORTED'):
-        compile_candidate(ROOT,'mined_clean_anime_cel',value,'anima_base')
-
-
 def test_source_provenance_cannot_be_fabricated(tmp_path):
     row = load_candidates(ROOT)[0]
     row['source']['author'] = 'invented publisher'

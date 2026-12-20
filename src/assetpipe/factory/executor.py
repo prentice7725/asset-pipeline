@@ -1,4 +1,4 @@
-"""Explicit, one-attempt adapter to existing still/audio pipelines. No motion."""
+"""Explicit, one-attempt adapter to existing still/audio pipelines."""
 import json
 import re
 from pathlib import Path
@@ -24,8 +24,6 @@ def execute_file(request_path, root, *, authorize_generation=False, seed=None,
     planned = plan_file(request_path, root, allowed_roots=resolver.roots)
     source = Sources(resolver)
     request_file, request_hash, request = source.document(planned['request']['path'])
-    if request['output_mode'] == 'IMAGE_TO_SPRITE':
-        raise ValueError('BLOCKED_BACKEND_NOT_VERIFIED: factory motion dispatch unavailable')
     if request['source']['kind'] != 'GENERATE':
         raise ValueError('FACTORY_SOURCE_READ_ONLY: existing sources cannot be regenerated')
     reference = request.get('authorization', {}).get('generation_budget')

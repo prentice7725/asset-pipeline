@@ -1,5 +1,3 @@
-from ..._ported.motion_extractor.extract import extract_motion
-
 def decode_direct_reference(video, output, last_index):
     """Preserve the legacy direct path's FFmpeg RGB decode, not OpenCV conversion."""
     from pathlib import Path

@@ -208,21 +208,6 @@
       }
     },
     {
-      "id": "motion_candidate",
-      "owner": "E5",
-      "raw_status": "CANDIDATE_REVIEW_REQUIRED",
-      "evidence": {
-        "engine_import": "NOT_RUN",
-        "bundle_valid": true
-      },
-      "expect": {
-        "execution": "COMPLETED",
-        "review": "HUMAN_REQUIRED",
-        "action": "REQUEST_HUMAN_REVIEW",
-        "game_ready": false
-      }
-    },
-    {
       "id": "wav_review",
       "owner": "E6",
       "raw_status": "AUDIO_CANDIDATE_READY_REVIEW_REQUIRED",

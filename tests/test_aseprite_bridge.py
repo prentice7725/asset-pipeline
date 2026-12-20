@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from PIL import Image, ImageDraw
 
-from assetpipe._ported.aseprite_bridge.runner import build_animation_master, build_game_master_revision, build_master, export_static_png, find_aseprite, save_animation_revision
+from assetpipe._ported.aseprite_bridge.runner import build_game_master_revision, build_master, export_static_png, find_aseprite
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "tests" / "assets"
@@ -105,7 +105,7 @@ def test_real_aseprite_supports_phase6_pixel_master_layer_name(tmp_path):
     assert report["pixel_integrity"]["exact_rgba_match"] is True
 
 
-def test_real_aseprite_builds_transparent_master_and_walk_scaffold_with_export_exclusion(tmp_path):
+def test_real_aseprite_builds_transparent_game_master_with_reference_layer(tmp_path):
     executable = find_aseprite()
     if executable is None:
         pytest.skip("Aseprite is not installed; real integration is unavailable.")
@@ -129,86 +129,6 @@ def test_real_aseprite_builds_transparent_master_and_walk_scaffold_with_export_e
     assert game_master["default_visible_layers"] == ["PIXEL_MASTER"]
     assert {"PIXEL_MASTER", "BACKGROUND_REFERENCE"}.issubset(set(game_master["layer_names"]))
     assert game_master["pixel_integrity"]["exact_rgba_match"] is True
-
-    references = []
-    for index in range(8):
-        image = Image.new("RGBA", (160, 160), (0, 0, 0, 0))
-        ImageDraw.Draw(image).rectangle((50 + index, 30, 104, 140), fill=(60, 130, 210, 220))
-        path = tmp_path / f"reference_{index + 1}.png"
-        image.save(path)
-        references.append(path)
-    report = build_animation_master(
-        executable,
-        pixel_png=game_master["export"],
-        reference_pngs=references,
-        output_dir=tmp_path / "animation",
-        project_root=ROOT,
-        character_id="test_character",
-        frame_duration_ms=90,
-        pivot=(80, 139),
-        reference_opacity=128,
-    )
-    assert report["status"] == "ANIMATION_SCAFFOLD_READY"
-    assert report["frame_count"] == 8
-    assert report["tag"] == {"name": "walk", "from": 1, "to": 8, "direction": "forward"}
-    assert report["verified_layers"] == ["PIXEL_ANIMATION", "REFERENCE_WALK"]
-    assert report["frame_durations_ms"] == [90] * 8
-    assert report["pixel_integrity"]["exact_match"] is True
-    assert report["reference_integrity"]["exact_match"] is True
-    assert report["game_export"]["reference_layer_excluded"] is True
-
-
-def test_real_aseprite_saves_new_revision_and_preserves_reference_layer(tmp_path):
-    executable = find_aseprite()
-    if executable is None:
-        pytest.skip("Aseprite is not installed; real integration is unavailable.")
-    pixel = Image.new("RGBA", (160, 160), (255, 253, 240, 0))
-    ImageDraw.Draw(pixel).rectangle((58, 20, 101, 139), fill=(185, 60, 35, 255))
-    pixel_path = tmp_path / "pixel.png"
-    pixel.save(pixel_path)
-    references = []
-    for index in range(8):
-        reference = Image.new("RGBA", (160, 160), (255, 253, 240, 0))
-        ImageDraw.Draw(reference).rectangle((48 + index, 24, 108, 140), fill=(60, 130, 210, 180))
-        path = tmp_path / f"reference_{index}.png"
-        reference.save(path)
-        references.append(path)
-    scaffold = build_animation_master(
-        executable,
-        pixel_png=pixel_path,
-        reference_pngs=references,
-        output_dir=tmp_path / "scaffold",
-        project_root=ROOT,
-        character_id="test_character",
-        frame_duration_ms=90,
-        pivot=(80, 139),
-        reference_opacity=128,
-    )
-    frames = []
-    for index in range(8):
-        image = pixel.copy()
-        ImageDraw.Draw(image).rectangle((58 + (index % 2), 130, 74 + (index % 2), 139), fill=(185, 60, 35, 255))
-        path = tmp_path / f"edited_{index}.png"
-        image.save(path)
-        frames.append(path)
-    output_master = tmp_path / "revision" / "test_character_animation_codex_r01.aseprite"
-    report = save_animation_revision(
-        executable,
-        base_master=scaffold["master"],
-        frame_pngs=frames,
-        output_master=output_master,
-        project_root=ROOT,
-        frame_duration_ms=90,
-        expected_references=references,
-    )
-    assert report["status"] == "ASEPRITE_REVISION_PASS"
-    assert report["frame_count"] == 8
-    assert report["frame_durations_ms"] == [90] * 8
-    assert report["pixel_roundtrip_exact"] is True
-    assert report["reference_roundtrip_exact"] is True
-    assert {"PIXEL_ANIMATION", "REFERENCE_WALK"}.issubset(set(report["layers"]))
-    assert "walk" in report["tags"]
-    assert "character_pivot" in report["slices"]
 
 
 @pytest.mark.skipif(__import__("os").name == "nt", reason="POSIX shell launcher fixture")

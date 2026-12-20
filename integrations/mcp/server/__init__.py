@@ -35,9 +35,9 @@ def create_server(config):
         return await asyncio.to_thread(adapter.capabilities)
 
     @server.tool(annotations=read)
-    def asset_build_brief(request_text: str, requested_output_type: str | None = None, asset_id: str = 'asset', source_document_paths: list[str] | None = None, reference_image: str | None = None, action: str | None = None, prepared_brief: dict | None = None, workflow_id: str | None = None, project_id: str | None = None, duration_seconds: float | None = None) -> dict:
+    def asset_build_brief(request_text: str, requested_output_type: str | None = None, asset_id: str = 'asset', source_document_paths: list[str] | None = None, reference_image: str | None = None, prepared_brief: dict | None = None, workflow_id: str | None = None, project_id: str | None = None, duration_seconds: float | None = None) -> dict:
         """Validate a brief; project canon must come from explicit source extraction, never inference."""
-        return adapter.build_brief(request_text=request_text, output_class=requested_output_type, asset_id=asset_id, source_documents=source_document_paths or [], reference_image=reference_image, action=action, prepared_brief=prepared_brief, workflow_id=workflow_id, project_id=project_id, duration_seconds=duration_seconds)
+        return adapter.build_brief(request_text=request_text, output_class=requested_output_type, asset_id=asset_id, source_documents=source_document_paths or [], reference_image=reference_image, prepared_brief=prepared_brief, workflow_id=workflow_id, project_id=project_id, duration_seconds=duration_seconds)
 
     @server.tool(annotations=read)
     def asset_route(brief: dict) -> dict:
@@ -48,11 +48,6 @@ def create_server(config):
     def asset_generate(brief: dict | None = None, brief_file: str | None = None, seed: int | None = None) -> dict:
         """Launch the existing assetpipe CLI; return run ID immediately and inspect its manifest later."""
         return adapter.generate(brief=brief, brief_file=brief_file, seed=seed)
-
-    @server.tool(annotations=write)
-    def asset_continue_animation(asset_reference: str, action: str, output_class: str = 'PIXEL_ANIMATION', animation_constraints: dict | None = None) -> dict:
-        """Continue an approved master using the existing primary path; unsupported/missing inputs block."""
-        return adapter.continue_animation(asset_reference, action, output_class, animation_constraints or {})
 
     @server.tool(annotations=read)
     async def asset_inspect_run(run_id: str, wait_seconds: Annotated[float, Field(ge=0, le=45)] = 0) -> dict:

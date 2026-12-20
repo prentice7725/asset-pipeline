@@ -1,6 +1,6 @@
 # Local host setup
 
-The plugin carries instructions and six MCP tools. The separately installed
+The plugin carries instructions and five MCP tools. The separately installed
 engine owns generation, QA, manifests and review; this package grants no generation
 budget and never changes Golden, Visual SOT or provider ACTIVE state.
 

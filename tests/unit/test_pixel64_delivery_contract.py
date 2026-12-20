@@ -7,15 +7,12 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from assetpipe.factory.motion import reuse_stage, stage_key
-from assetpipe.factory.provenance import fingerprint
 from assetpipe.manifests import write
 from assetpipe.motion.exports import read_engine_resources, write_engine_resources
 from assetpipe.paths import RootResolver
 from assetpipe.pixel import motion64
 from assetpipe.results import classify, load_cases, validate_result
-from assetpipe.results.motion import read_motion64, read_motion_job
-from tests.unit.test_motion_package import case, factory_job  # noqa: F401  (pytest fixture)
+from assetpipe.results.motion import read_motion64
 from tests.unit.test_pixel64_motion import _master, _video_frame
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -41,10 +38,9 @@ def expect(case_id, result):
 
 
 def test_cases_are_classified_as_documented():
-    assert sorted(CASES) == ['attack_loops', 'motion_candidate']
-    for case_id, output_class in (('attack_loops', 'PIXEL_ANIMATION'), ('motion_candidate', 'NONPIXEL_ANIMATION')):
-        row = CASES[case_id]
-        expect(case_id, classify(row['raw_status'], output_class, row['evidence']))
+    assert sorted(CASES) == ['attack_loops']
+    row = CASES['attack_loops']
+    expect('attack_loops', classify(row['raw_status'], 'PIXEL_ANIMATION', row['evidence']))
 
 
 @pytest.fixture
@@ -252,122 +248,3 @@ def test_engine_files_round_trip_and_reject_disagreement(tmp_path):
     (tmp_path / 'attack.tres').write_text(godot.replace('Rect2(64, 0, 64, 64)', 'Rect2(160, 0, 64, 64)'), encoding='utf-8')
     with pytest.raises(ValueError, match='MOTION_EXPORT_MISMATCH'):
         read_engine_resources(tmp_path, action='attack', asset_id='knight')
-
-
-def job_run(case):
-    from assetpipe.factory.motion import plan_job, run_job
-    root, _, _, output, _ = case
-    job, _ = factory_job(case)
-    plan = plan_job(job, root)
-    return root, output, run_job(job, plan['plan_sha256'], output, root), plan
-
-
-def job_summary(root, receipt, **kwargs):
-    return read_motion_job(receipt, resolver=RootResolver([root], base=root), **kwargs)
-
-
-def test_factory_motion_job_is_a_candidate_with_import_not_run(case, monkeypatch):
-    def forbidden(*args, **kwargs):
-        raise AssertionError('Reading a result must never call a provider')
-    monkeypatch.setattr('assetpipe.providers.video.executor.execute_prepared', forbidden)
-    root, output, receipt, plan = job_run(case)
-    before = snapshot(root)
-    result = job_summary(root, receipt, plan_sha256=plan['plan_sha256'])
-    expect('motion_candidate', result)
-    assert result['dispatch'] == 'NOT_SENT' and result['technical_qa'] in ('NOT_RUN', 'UNKNOWN')
-    assert [row['role'] for row in result['artifacts']] == ['SHEET', 'GODOT', 'PHASER', 'TIMING', 'REPORT']
-    assert {row['usage'] for row in result['artifacts']} == {'CANDIDATE'}
-    assert all(Path(row['path']).parent == output / 'exports' for row in result['artifacts'])
-    assert job_summary(root, receipt, role='GODOT')['artifacts'][0]['path'].endswith('test.tres')
-    assert snapshot(root) == before
-    # The plan hash the caller expects is a different value from the receipt hash.
-    other = job_summary(root, receipt, plan_sha256=fingerprint(receipt))
-    assert (other['execution'], other['blocked_reason']) == (
-        'BLOCKED', {**other['blocked_reason'], 'code': 'HASH_MISMATCH', 'stage': 'PLAN'})
-    assert other['artifacts'] == []
-
-
-@pytest.mark.parametrize('damage,code', [('export', 'OUTPUT_DAMAGED'), ('extra', 'OUTPUT_DAMAGED'),
-                                         ('source', 'SOURCE_TAMPERED')])
-def test_a_job_the_existing_inspection_rejects_stays_blocked(case, damage, code):
-    root, output, receipt, _ = job_run(case)
-    if damage == 'export':
-        (output / 'exports/test.tres').write_text('changed', encoding='utf-8')
-    elif damage == 'extra':
-        (output / 'exports/extra.png').write_bytes(b'x')
-    else:
-        Image.new('RGB', (64, 64), 'red').save(root / 'input/00.png')
-    result = job_summary(root, receipt)
-    validate_result(result)
-    assert (result['execution'], result['blocked_reason']['code'], result['artifacts']) == ('BLOCKED', code, [])
-
-
-def test_failed_and_started_receipts_are_not_candidates(case):
-    root, output, receipt, _ = job_run(case)
-    data = read(receipt)
-    write(receipt, {**data, 'status': 'FAILED', 'error': 'DECODE_FAILED C:/private'})
-    result = job_summary(root, receipt)
-    assert (result['execution'], result['review'], result['artifacts']) == ('FAILED', 'NOT_ELIGIBLE', [])
-    assert 'private' not in json.dumps(result)
-    write(receipt, {**data, 'status': 'STARTED'})
-    result = job_summary(root, receipt)
-    assert (result['execution'], result['next_actions']) == ('UNKNOWN', ['RECONCILE_ONLY'])
-
-
-A, B, C = 'a' * 64, 'b' * 64, 'c' * 64
-
-
-def key(stage='FRAMES', **changes):
-    options = {'inputs': [{'role': 'VIDEO', 'sha256': A}, {'role': 'RECIPE', 'sha256': B}],
-               'settings': {'fps': 8, 'alpha': 'EDGE'}, 'implementation': C, 'tools': {'ffmpeg': '7.1'}, **changes}
-    return stage_key(stage, **options)
-
-
-def test_stage_key_is_a_sorted_json_sha256_and_depends_on_every_part():
-    expected = hashlib.sha256(json.dumps(
-        {'stage': 'FRAMES', 'inputs': [{'role': 'VIDEO', 'sha256': A}, {'role': 'RECIPE', 'sha256': B}],
-         'settings': {'fps': 8, 'alpha': 'EDGE'}, 'implementation': C, 'tools': {'ffmpeg': '7.1'}, 'target': None},
-        sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()
-    assert key() == expected == key(settings={'alpha': 'EDGE', 'fps': 8})
-    different = [key(inputs=[{'role': 'RECIPE', 'sha256': B}, {'role': 'VIDEO', 'sha256': A}]),
-                 key(inputs=[{'role': 'VIDEO', 'sha256': B}, {'role': 'RECIPE', 'sha256': A}]),
-                 key(settings={'fps': 12, 'alpha': 'EDGE'}), key(implementation=A), key(tools={'ffmpeg': '7.0'}),
-                 key('CONVERT'), key('ENGINE', target='GODOT'), key('ENGINE', target='PHASER')]
-    assert len({key(), *different}) == len(different) + 1
-
-
-@pytest.mark.parametrize('changes', [
-    {'tools': {'ffmpeg': 'UNKNOWN'}}, {'tools': {'ffmpeg': ''}}, {'tools': {}}, {'tools': {'ffmpeg': None}},
-    {'inputs': []}, {'inputs': [{'role': 'VIDEO', 'sha256': 'short'}]}, {'implementation': 'unknown'},
-    {'target': 'GODOT'}, {'settings': None}])
-def test_stage_key_refuses_unknown_versions_and_malformed_parts(changes):
-    with pytest.raises(ValueError, match='FACTORY_MOTION_REUSE'):
-        key(**changes)
-    with pytest.raises(ValueError, match='FACTORY_MOTION_REUSE_TARGET'):
-        key('ENGINE')
-    with pytest.raises(ValueError, match='FACTORY_MOTION_REUSE_STAGE'):
-        key('VIDEO')
-
-
-def test_stage_reuse_copies_verified_outputs_into_a_new_folder_only(tmp_path):
-    source = tmp_path / 'workspace/old/frames'
-    source.mkdir(parents=True)
-    for name in ('frame_0000.png', 'frame_0001.png'):
-        Image.new('RGBA', (8, 8), (1, 2, 3, 255)).save(source / name)
-    (source / 'frame_0001.png').write_bytes(b'second')
-    record = {'key': key(), 'outputs': [{'path': str(p), 'sha256': fingerprint(p)} for p in sorted(source.iterdir())]}
-    before = snapshot(source)
-    rows = reuse_stage(record, key(), tmp_path / 'workspace/new/frames', tmp_path)
-    assert [Path(r['path']).name for r in rows] == ['frame_0000.png', 'frame_0001.png']
-    assert [r['sha256'] for r in rows] == [r['sha256'] for r in record['outputs']] and snapshot(source) == before
-    # A target-only change keeps the common key; another setting or an unknown stage record does not.
-    assert reuse_stage(record, key(settings={'fps': 12, 'alpha': 'EDGE'}), tmp_path / 'workspace/n2', tmp_path) is None
-    assert not (tmp_path / 'workspace/n2').exists()
-    with pytest.raises(FileExistsError):
-        reuse_stage(record, key(), tmp_path / 'workspace/new/frames', tmp_path)
-    (source / 'frame_0000.png').write_bytes(b'tampered')
-    assert reuse_stage(record, key(), tmp_path / 'workspace/n3', tmp_path) is None
-    assert not (tmp_path / 'workspace/n3').exists()
-    with pytest.raises(ValueError):
-        reuse_stage({**record, 'outputs': [{'path': str(tmp_path.parent / 'x.png'), 'sha256': A}]}, key(),
-                    tmp_path.parent / 'outside', tmp_path)

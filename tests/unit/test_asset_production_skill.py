@@ -188,8 +188,7 @@ def test_asset_production_skill_links_shared_contract_and_preserves_existing_too
     for phrase in ('ArtDirectorPlan', 'PromptReview', 'Anima', 'Krea2', 'at most **two**',
                    'Do not call `asset_generate` during review or revision',
                    'If a blocking finding remains after attempt two, return `BLOCKED`',
-                   'Golden Assets', 'POSTGEN_IMAGE_REVIEW', 'six MCP tools'):
+                   'Golden Assets', 'POSTGEN_IMAGE_REVIEW', 'MCP tools and their schemas'):
         assert phrase in contract
     schemas = sorted(p.stem for p in (ROOT / 'integrations/mcp/schemas').glob('*.json'))
-    assert schemas == ['asset_build_brief', 'asset_capabilities', 'asset_continue_animation',
-                       'asset_generate', 'asset_inspect_run', 'asset_route']
+    assert schemas == ['asset_build_brief', 'asset_capabilities', 'asset_generate', 'asset_inspect_run', 'asset_route']

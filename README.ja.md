@@ -2,15 +2,14 @@
 
 [한국어](README.md) | 日本語
 
-プロンプト、参照画像、プロジェクトの企画書をもとに、ゲーム用の画像・アニメーション・効果音の**候補**を作成するPython CLIツールです。ComfyUIなどの生成provider、後処理・検証、Aseprite・Godot・Phaserへの書き出しを連携します。
+プロンプト、参照画像、プロジェクトの企画書をもとに、ゲーム用の画像・効果音・BGMの**候補**を作成するPython CLIツールです。ComfyUIなどの生成provider、後処理・検証、Aseprite・Godot・Phaserへの書き出しを連携します。
 
 **生成結果は自動承認しません。** ピクセルキャラクターは検証を通過した候補のみをレビューしたうえでStatic Masterとして承認し、SFXも基本検証の後に人が実際に聴いて確認する必要があります。失敗した段階では処理を中断し、記録を保存します。
 
 ## 現在の開発の重点
 
-**ノンピクセルの静止画 → アニメーション生産経路**を一つにまとめて完成させることが現在の目標です
-（[実装順序と受け入れ基準](docs/factory/NONPIXEL_PRODUCTION_PLAN_20261027.md)）。
-ピクセル経路とKrea2/Pixel64の研究は保存していますが、凍結中です。貢献範囲は[AGENTS.md](AGENTS.md)に従います。
+静止画・64pxピクセルアニメーション・効果音・BGMの候補を、制作を止めずに作れることが目標です。ノンピクセルのモーションと旧blue-tunic歩行の経路は2026-12-20に削除し、ノンピクセルのモーションスプライトは後で新しく作ります。
+貢献範囲は[AGENTS.md](AGENTS.md)に従います。
 日付ごとの検証・実験記録は[Factoryドキュメント索引](docs/factory/README.md)にまとめています。
 
 ## 特徴
@@ -26,12 +25,10 @@
 | 出力種別 | 動作 | 状態 |
 |---|---|---|
 | `NONPIXEL_IMAGE` | provider生成（ComfyUI、実験的：Codex CLI・Grok CLI）→ 基本QA → レビュー | 利用可能。目視レビューが必要 |
-| `NONPIXEL_ANIMATION` | 既存の静止画 + 明示的なモーションジョブ → 動画 → フレーム・アルファ・ループ → アトラス・Godot/Phaser書き出し | 実験的。明示的なジョブファイルでのみ実行し、プロンプトからの自動モーションは未対応 |
 | `SFX` | Stable Audio 3 Mediumによる生成、FLAC・WAVの保存、オーディオQA | 利用可能。試聴レビューが必要 |
 | `SFX`（合成） | 人が作成したrfxgen `.rfx`のレンダリング（[rfxgen案内](docs/SFX_RFXGEN.md)、韓国語） | オフライン契約のみ。実行は未検証 |
 | `BGM` | ACE Music V1 Flash・YuE2による生成、ループ継ぎ目・ラウドネスQA（[BGM案内](docs/BGM.md)、韓国語） | EXPERIMENTAL。実生成を確認済み、ループQAと試聴レビューが必要 |
 | `PIXEL_STATIC` | ピクセル候補 → 分析 → アルファ処理 → Pixel Gate → 解像度レビュー → Aseprite → 明示的な承認 | 保存（研究凍結） |
-| `PIXEL_ANIMATION` | 承認済みのStatic Master + レビュー済みのモーションによる8フレーム歩行 | 保存（研究凍結）。検証済みの単一プロファイルのみ対応 |
 
 テスト件数は環境によって異なるため、READMEには固定しません。インストール後に`python -m pytest`で確認してください。
 
@@ -46,7 +43,7 @@
 - 設定したアドレスで起動しているComfyUI（デフォルトは`http://127.0.0.1:8188`）
 - 選択したワークフローに必要なモデルとノード
 - ピクセルマスターの制作・書き出し用のAseprite
-- アニメーションのデコードとSFXのWAV変換用のFFmpeg（`PATH`から実行可能であること）
+- SFXのWAV変換用のFFmpeg（`PATH`から実行可能であること）
 
 Windows PowerShellでのインストール：
 
@@ -55,7 +52,7 @@ git clone https://github.com/prentice7725/asset-pipeline.git
 cd asset-pipeline
 py -3.11 -m venv .venv
 .venv\Scripts\Activate.ps1
-python -m pip install -e ".[dev,motion,mcp]"
+python -m pip install -e ".[dev,mcp]"
 assetpipe --help
 ```
 
@@ -89,7 +86,7 @@ output_root: ../workspace/plugin_runs
 >
 > game-aプロジェクトに、剣がぶつかる効果音を3秒で作って。音楽と声はなしで。
 
-MCPは既存のコアを呼び出す6つのツールを提供します：`asset_capabilities`、`asset_build_brief`、`asset_route`、`asset_generate`、`asset_continue_animation`、`asset_inspect_run`
+MCPは既存のコアを呼び出す5つのツールを提供します：`asset_capabilities`、`asset_build_brief`、`asset_route`、`asset_generate`、`asset_inspect_run`
 サーバーはCodexが起動し、画像・オーディオの生成時にはComfyUIが起動している必要があります。
 
 [ローカルインストール案内](docs/plugin/LOCAL_SETUP.md)と[ツール契約](docs/plugin/MCP_TOOL_CONTRACT.md)を参照してください。プラグインパッケージは作成済みですが、公式Plugin Creatorでの検証と、実際のプラグインホストへのインストールはまだ完了していません。ローカルMCP SDKでの検証とは区別しており、公開プラグインの配布やリモートサービスは含みません。
@@ -103,7 +100,7 @@ MCP: output_root/プロジェクトID/runs/アセットID/実行ID/
 CLI: workspace/プロジェクトID/runs/アセットID/実行ID/
 ```
 
-MCPのリクエスト記録は`output_root/プロジェクトID/requests/`に保存します。続けて作成するアニメーションも元のプロジェクトを維持します。CLIで明示的に`--output`を指定した場合は、そのパスをそのまま使用します。
+MCPのリクエスト記録は`output_root/プロジェクトID/requests/`に保存します。CLIで明示的に`--output`を指定した場合は、そのパスをそのまま使用します。
 プロジェクトIDは英数字で始まり、英数字・ハイフン・アンダースコアのみ使用でき、最大64文字です。
 
 ## 画像と効果音の生成
@@ -126,7 +123,7 @@ SFXの長さは1〜30秒で、デフォルトは5秒です。現在、`audio_sta
 
 ## Asset Briefと共通プロンプト
 
-入力は[Asset Briefスキーマ](schemas/asset_brief.schema.json)による検証を通過します。プロジェクト・アセットのID、目的、出典、キャラクターの正本となる特徴、制約、アニメーションの要件、ワークフローの希望、禁止要素、未確定事項を記録します。
+入力は[Asset Briefスキーマ](schemas/asset_brief.schema.json)による検証を通過します。プロジェクト・アセットのID、目的、出典、キャラクターの正本となる特徴、制約、ワークフローの希望、禁止要素、未確定事項を記録します。
 
 ドキュメントの根拠は、`EXPLICIT`（明示）、`DERIVED`（根拠のある解釈）、`UNSPECIFIED`（未確定）に区別します。未確定の内容を正本として自動的に確定することはなく、正本はあくまでプロジェクトのドキュメントです。
 
@@ -159,34 +156,10 @@ Kreaのスタイル指定には、選択した説明と出典URLを記録でき�
 
 対応していない参照画像・negative prompt・画像内の文字の要求は、黙って捨てずにブロックします。選択の根拠と代替候補は`route_decision.json`に記録します。
 
-## ノンピクセルアニメーション（明示的なモーションジョブ）
-
-既存のNONPIXEL_IMAGEの結果一つを親として指定したジョブファイルで実行します。ジョブファイルは、リクエスト、動画または
-生成入力、元データのハッシュ、フレーム範囲、アルファ方針を固定します。
-
-```powershell
-assetpipe factory motion-plan --job workspace/my-job.json
-assetpipe create --type nonpixel-animation --motion-job workspace/my-job.json `
-  --motion-plan-sha256 <返されたplan-sha256> --output workspace/my-new-motion-run
-```
-
-```text
-親の静止画 → （I2V生成または既存の動画）→ 元の動画を保存 → フレーム抽出
-  → アルファ・整列 → 明示的なループ選択（レシピ）→ アトラス → Godot SpriteFrames / Phaser atlas
-```
-
-- `--output`は設定ルートの`workspace`配下の新しいディレクトリである必要があります。
-- 実際の生成は、別途承認された1回分の予算がある場合にのみ行い、リトライやproviderのフォールバックはありません。
-- プロンプトやBriefだけで動画を自動生成することはありません。参照画像は現在1枚（`IDENTITY_PRIMARY`）のみ検証済みです。
-- 結果は`REVIEW_REQUIRED`、`game_ready=false`のままとなります。
-
-ジョブファイルの形式と予算・レビューの境界は[モーションジョブ契約](docs/factory/MOTION_JOB.md)、
-レシピは[モーションレビューレシピ](docs/factory/MOTION_REVIEW_RECIPE.md)を参照してください。
-
 ## 同一人物のバリエーション（表情・ポーズ）
 
 T2Iで作ったベース画像から人が1枚を選び、その画像を参照としてproviderの画像編集を1回だけ実行し、
-表情またはポーズだけを変更します。同じ人物を保った静止画を作るための経路で、結果はモーションジョブの親としても使えます。
+表情またはポーズだけを変更します。同じ人物を保った静止画を作るための経路です。
 
 ```powershell
 assetpipe factory variant-plan --job workspace/jobs/fox_surprised.json --allowed-root . --allowed-root <providerの出力フォルダ>
@@ -223,22 +196,6 @@ assetpipe approve-static --run <実行フォルダ> --aseprite-reviewed --review
 
 `approve-static`は、検証を通過した静止画の書き出しと、明示的なAsepriteでのレビューがある場合に限り`approval_record.json`を作成します。承認記録は、検証manifest、解像度レポート・レビュー記録、候補、Asepriteマスター、書き出した画像のハッシュに紐付けられます。根拠が変われば承認は無効となり、状態と画像のハッシュだけが記載された旧形式の承認記録では不十分です。
 
-## ピクセルアニメーション
-
-```text
-承認済みのStatic Master + レビュー済みの既存モーション
-  → 意味に基づくフレーム選択 → CHARACTER_LOCAL_DIRECT → マスターパレット
-  → Pixel Gate → Aseprite → スプライトシート
-```
-
-Briefの`production`に、`static_master`、`approval_record`、`motion_reference`、`selection`、`direct_profile`を指定します。開始時に承認の根拠を再検証し、新しいモーションの生成は自動では実行しません。
-
-現在検証済みの`blue_tunic_white_matte_v1`は、青いチュニックのキャラクターと白い参照背景による、レビュー済みの8フレーム歩行のみに対応しています。汎用的なキャラクター・動作の復元アルゴリズムではありません。既存のピクセル演算とFFmpegの色変換を保持しています。
-
-[移行のサンプル](examples/pixel_animation_smoke.yaml)は、隣接する既存の`pixel-pipeline`の資料を参照します。その資料は配布しておらず、強化された承認ルールを適用するには、レビュー済みの静止画の書き出しから新たに承認記録を作成する必要があります。
-
-AsepriteではRGBAの往復一致、フレーム数・時間・タグ・メタデータを検証します。アニメーションの結果も最終レビューが必要で、`game_ready: false`のままとなります。Pixel Art Fixerはオプションの復旧ポリシーとしてのみ維持しています。
-
 ## 実行記録と開発
 
 失敗を含むすべての生成試行について`run_manifest.json`を記録します。ワークフローのハッシュ・バージョン、モデル・LoRA、seed、実際のプロンプト・パラメータ、ComfyUIの実行ID、段階ごとの状態、QA、出力、時刻を保存します。中間ファイルを削除したり、既存の実行フォルダを上書きしたりすることはありません。
@@ -250,14 +207,14 @@ assetpipe --help
 ```
 
 テストは`pytest-xdist`でCPUコア数だけ並列実行します。デバッガを使う場合は`python -m pytest -n 0`で無効にします。
-Asepriteがない場合は実際のAsepriteテストをスキップし、ローカルのベンチマークがない場合は該当するアニメーションの回帰検証をスキップします。単体テストには起動中のComfyUIは不要です。
+Asepriteがない場合は実際のAsepriteテストをスキップします。単体テストには起動中のComfyUIは不要です。
 
 ```text
 src/assetpipe/
   brief/ router/ registry/     # 入力の契約とワークフローの選択
   prompts/                    # 共通プロンプトとモデル別のコンパイル
   providers/ pipelines/       # 外部ツールとの連携と生産経路
-  pixel/ motion/              # ピクセル・モーションのインターフェース
+  pixel/                      # Pixel64の編集・透過・記録
   manifests/ cli/             # 実行記録とCLI
   _ported/                    # 移植した検証の実装
 integrations/mcp/             # ローカルMCPアダプター
@@ -265,5 +222,4 @@ plugin/                      # プラグインの指針と参照資料
 config/ schemas/ examples/ tests/ docs/
 ```
 
-[移行一覧](docs/migration_inventory.json)には、元のハッシュと変更内容を記録しています。bootstrapスクリプトは既存のリポジトリとローカルのベンチマークを必要とする移行ツールであり、通常のインストール手順ではありません。
 GUI・Web UI・クラウドへのデプロイ・DBは、現在の範囲に含めていません。

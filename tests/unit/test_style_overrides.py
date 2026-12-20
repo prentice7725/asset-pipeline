@@ -364,18 +364,16 @@ def test_recipe_fingerprint_cannot_be_bypassed(root):
         route(b, load_registry(root))
 
 
-@pytest.mark.parametrize('kind', ['PIXEL_STATIC', 'PIXEL_ANIMATION', 'SFX'])
+@pytest.mark.parametrize('kind', ['PIXEL_STATIC', 'SFX'])
 def test_subject_domain_does_not_change_legacy_routes(kind):
-    b = make(asset_id='regression', output_class=kind, prompt='One asset',
-             action='walk' if kind.endswith('ANIMATION') else None,
-             reference=ROOT / 'tests/assets/downscaled_illustration.png' if kind.endswith('ANIMATION') else None)
+    b = make(asset_id='regression', output_class=kind, prompt='One asset')
     registry = load_registry(ROOT)
     before = route(b, registry)
     b['subject_domain'] = 'aircraft'
     assert route(b, registry) == before
 
 
-@pytest.mark.parametrize('kind', ['PIXEL_STATIC', 'PIXEL_ANIMATION', 'SFX'])
+@pytest.mark.parametrize('kind', ['PIXEL_STATIC', 'SFX'])
 def test_nonpixel_override_cannot_modify_other_paths(root, kind):
     b = manual(root)
     b['output_class'] = kind

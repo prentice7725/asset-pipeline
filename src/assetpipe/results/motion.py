@@ -1,6 +1,6 @@
-"""result_v1 readers for Factory motion jobs and Pixel64 animation builds.
+"""result_v1 reader for Pixel64 animation builds.
 
-Read-only. Both readers re-read the delivered files instead of trusting the manifest that
+Read-only. The reader re-reads the delivered files instead of trusting the manifest that
 wrote them: frame order and count, selected indices, pivot, tag, timing, loop, sheet bounds
 and hashes. Review exports are not a game import: no Godot load or Phaser playback evidence
 is recorded by the engine, so target import stays NOT_RUN and ``game_ready`` stays false.
@@ -103,63 +103,3 @@ def read_motion64(record, *, resolver, role=None):
                 evidence['approval'] = 'INVALID'
     result = classify(raw, 'PIXEL_ANIMATION', evidence)
     return _finish(result, plan, resolver, role, f"{manifest.get('asset_id')}:{manifest.get('action')}", [run])
-
-
-def read_motion_job(record, *, resolver, root=None, plan_sha256=None, role=None):
-    """Summarize one Factory ``factory_motion.json`` receipt.
-
-    The receipt is checked with the existing ``inspect_job`` against its own current hash; a
-    run that ``inspect_job`` rejects stays blocked. ``plan_sha256`` (optional) is the plan the
-    caller expects; it is compared with the plan stored in the receipt and is a different value
-    from the receipt hash. The engine exports are then re-read from disk.
-    """
-    from ..factory.motion import inspect_job
-    from ..factory.provenance import fingerprint
-    from ..motion.exports import read_engine_resources
-    receipt = _load(record)
-    if receipt.get('kind') != 'FACTORY_MOTION_RECEIPT':
-        raise ValueError('Not a Factory motion receipt')
-    record = resolver(record)
-    run = record.parent
-    root = Path(root) if root is not None else resolver.base
-    raw = receipt.get('status')
-    requests = receipt.get('generation_requests')
-    evidence = {'engine_import': ENGINE_IMPORT,
-                'dispatch': 'NOT_SENT' if requests == 0 else 'CONFIRMED' if isinstance(requests, int) and requests > 0
-                else 'ATTEMPTED' if receipt.get('generation_receipt') else 'UNKNOWN'}
-    if raw == 'STARTED':
-        raw = 'RUNNING'  # the receipt's only in-flight state; nothing proves the process is alive
-    plan, bundle_id = [], None
-    mismatch = False
-    if raw == 'CANDIDATE_REVIEW_REQUIRED':
-        if plan_sha256 is not None and (receipt.get('plan') or {}).get('plan_sha256') != plan_sha256:
-            mismatch = True
-        try:
-            inspect_job(run, fingerprint(record), root, allowed_roots=resolver.roots)
-        except ERRORS as error:
-            code = str(error)
-            if 'SOURCE_CHANGED' in code or 'HISTORY_CHANGED' in code:
-                evidence['source_intact'] = False
-            elif 'OUTPUT_CHANGED' in code:
-                evidence['outputs_intact'] = False
-            else:
-                evidence['bundle_valid'] = False
-        else:
-            try:
-                request = _load(receipt['plan']['source_plan']['request']['path'])
-                action, asset_id = request['motion']['action'], request['asset_id']
-                engine = read_engine_resources(run / 'exports', action=action, asset_id=asset_id)
-                atlas = _load(run / 'candidate/atlas.json')
-                if (engine['rects'] != [row['rect'] for row in atlas['frames']]
-                        or engine['source_frame_indices'] != [row['original_source_frame_index'] for row in atlas['frames']]
-                        or engine['pivot'] != atlas['frames'][0]['pivot'] or engine['loop'] is not True
-                        or fingerprint(run / 'exports/sprites.png') != fingerprint(run / 'candidate/sprites.png')):
-                    raise ValueError('exports differ from the candidate atlas')
-            except ERRORS:
-                evidence['bundle_valid'] = False
-            else:
-                plan, bundle_id = _engine_plan(engine['files']), f'{asset_id}:{action}'
-    result = classify(raw, 'NONPIXEL_ANIMATION', evidence)
-    if mismatch and result['execution'] == 'COMPLETED':
-        return blocked(result, 'HASH_MISMATCH', 'PLAN')
-    return _finish(result, plan, resolver, role, bundle_id, [run])

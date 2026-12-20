@@ -88,17 +88,6 @@ models:
     author_claims:
       - "LoRA page publishes single-image edit examples; weight license is not stated."
     art_quality: UNKNOWN
-  minimax-motion:
-    family: MiniMax
-    variant: H3 Ref2VA 8-step local motion-reference graph
-    workflows: [minimax_character_motion_reference, nonpixel_motion_contract]
-    status: REGISTERED
-    local_installation: NOT_PROBED_THIS_SESSION
-    license_review: REQUIRED
-    source: https://github.com/prentice7725/asset-pipeline
-    source_kind: LOCAL_CONFIG
-    author_claims: []
-    art_quality: UNKNOWN
   stable-audio-3:
     family: Stable Audio
     variant: 3 Medium

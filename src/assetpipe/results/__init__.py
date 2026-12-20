@@ -10,7 +10,7 @@ from pathlib import Path
 from .artifacts import ArtifactError, describe, select_artifacts
 from .state import attach, blocked, classify, reason, validate_result
 
-KINDS = ('STATIC_RUN', 'FACTORY_RECEIPT', 'MOTION_JOB', 'PIXEL64_BUILD', 'VARIANT', 'AUDIO_RUN')
+KINDS = ('STATIC_RUN', 'FACTORY_RECEIPT', 'PIXEL64_BUILD', 'VARIANT', 'AUDIO_RUN')
 _READERS = {}
 
 __all__ = ['ArtifactError', 'KINDS', 'attach', 'blocked', 'classify', 'describe', 'load_cases',

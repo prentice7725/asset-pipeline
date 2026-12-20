@@ -73,7 +73,7 @@ def test_route_blocks_conflict_before_generation():
     assert 'ART_DIRECTION_CONFLICT_REVIEW_REQUIRED' in result['reason']
 
 
-@pytest.mark.parametrize('kind', ['PIXEL_STATIC', 'PIXEL_ANIMATION', 'SFX'])
+@pytest.mark.parametrize('kind', ['PIXEL_STATIC', 'SFX'])
 def test_other_output_classes_reject_intent(kind):
     value = brief()
     value['output_class'] = kind

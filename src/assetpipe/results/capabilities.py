@@ -19,7 +19,7 @@ _EVIDENCE = {'REAL_GENERATION_VERIFIED': 'REAL_VERIFIED', 'REAL_GENERATION_AND_A
              'CONFIGURED_OFFICIAL_TURBO_NOT_GENERATION_VERIFIED': 'CONTRACT_ONLY'}
 _REVIEW = {'PIXEL_STATIC': ['RESOLUTION_REVIEW', 'ASEPRITE_REVIEW', 'STATIC_APPROVAL'],
            'PIXEL_ANIMATION': ['ASEPRITE_REVIEW', 'ANIMATION_APPROVAL'], 'NONPIXEL_IMAGE': ['HUMAN_REVIEW'],
-           'NONPIXEL_ANIMATION': ['HUMAN_REVIEW'], 'SFX': ['LISTENING_REVIEW'], 'BGM': ['LISTENING_REVIEW']}
+           'SFX': ['LISTENING_REVIEW'], 'BGM': ['LISTENING_REVIEW']}
 
 
 def _ready(flag):
@@ -70,18 +70,10 @@ def matrix(registry, *, environment=None, providers=None):
             requirements.append('ALLOW_EXPERIMENTAL')
         shared = {'registry_status': status, 'selection': entry.get('selection'), 'evidence': _evidence(entry),
                   'environment': _environment(entry, tools['comfyui'], providers)}
-        if output_class == 'NONPIXEL_ANIMATION':
-            rows.append(_row(output_class, workflow_id, 'CLI_ONLY', 'MOTION_JOB', **{**shared, 'evidence': 'OFFLINE_TESTED',
-                             'environment': _ready(tools['ffmpeg'])},
-                             requirements=['PINNED_MOTION_JOB', 'PLAN_SHA256', 'ONE_EXISTING_PARENT_IMAGE', 'NEW_OUTPUT_DIRECTORY']))
-        elif output_class == 'PIXEL_ANIMATION':
-            rows.append(_row(output_class, workflow_id, 'MCP', 'CONTINUE_ANIMATION', **shared, actions=['walk'],
-                             requirements=requirements + ['APPROVED_STATIC_MASTER', 'LEGACY_BLUE_TUNIC_PROFILE', 'REVIEWED_MOTION']))
-        else:
-            if entry.get('engine') == 'rfxgen':
-                requirements.append('EXPLICIT_RFX_FILE')
-            rows.append(_row(output_class, workflow_id, 'MCP', 'GENERATE', **shared, requirements=requirements))
-    # Paths the six MCP tools do not run. Listed so that a host does not try an MCP call for them.
+        if entry.get('engine') == 'rfxgen':
+            requirements.append('EXPLICIT_RFX_FILE')
+        rows.append(_row(output_class, workflow_id, 'MCP', 'GENERATE', **shared, requirements=requirements))
+    # Paths the MCP tools do not run. Listed so that a host does not try an MCP call for them.
     rows += [
         _row('PIXEL_ANIMATION', None, 'CLI_ONLY', 'PIXEL64_ANIMATION', evidence='OFFLINE_TESTED',
              environment=_ready(None if None in (tools['aseprite'], tools['ffmpeg']) else tools['aseprite'] and tools['ffmpeg']),

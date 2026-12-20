@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — 넌픽셀 모션·레거시 walk 제거, 2026-12-20
+
+- 넌픽셀 모션 job과 레거시 blue-tunic walk 경로를 제거했다. 넌픽셀 모션 스프라이트는 나중에 새로 만든다. Pixel64 애니메이션(walk·idle·attack, `pixel64-motion-*` CLI)은 남는다. 브리프 출력 종류는 PIXEL_STATIC·NONPIXEL_IMAGE·SFX·BGM이다.
+- MCP 도구 `asset_continue_animation`과 `asset_build_brief`의 `action` 인자를 제거했다(도구 5개). 예전 브리프의 `animation` 블록은 받아서 무시한다.
+- CLI의 `motion-*`·`factory motion-*` 명령, `create --motion-job`, `motion` 추가 의존성(opencv)을 제거했다.
+
 ## Unreleased — 참조 편집 정확한 크기, 2026-12-19
 
 - 브리프만으로 불투명 참조 편집에 `resolution`을 적을 수 있다. `exact_resolution`이 없는 편집기는 같은 비율일 때만 로컬 리사이즈로 전달하고, 편집 원본 비율이 다르면 과금 전에 차단한다.
