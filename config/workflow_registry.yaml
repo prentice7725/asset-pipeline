@@ -502,8 +502,8 @@ workflows:
     # The loader rejects VALIDATED unless the evidence record matches this graph hash and node source.
     validation:
       status: REAL_GENERATION_VERIFIED
-      evidence_record: docs/research/KREA2_PIXEL64_VALIDATION_20261108.json
-      evidence_doc: docs/research/KREA2_DORA_LOADER_AB_20261107.json
+      evidence_record: docs/evidence/KREA2_PIXEL64_VALIDATION_20261108.json
+      evidence_doc: docs/evidence/KREA2_DORA_LOADER_AB_20261107.json
       lora_compatibility: AITOOLKIT_DORA_NODE_360_TENSORS_ALPHA_RANK_HYPOTHESIS
       real_generation: REGISTRY_BATCH_10_RUNS_8_ADOPTED_2_APPROVED_MASTERS
     installation_check:
@@ -560,7 +560,7 @@ workflows:
     - safe_refiner_binary_alpha_only
     validation:
       status: EXPERIMENTAL_PRIOR_SMOKE
-      evidence_doc: docs/research/KREA2_PIXEL64_SMOKE_20261003.md
+      evidence_doc: docs/evidence/KREA2_PIXEL64_SMOKE_20261003.md
       lora_compatibility: INCOMPLETE_ADAPTER_120_MAGNITUDE_KEYS_UNLOADED
       real_generation: NOT_RUN_THROUGH_REGISTRY
       note: graph identical to the 2026-11-07 krea2_pixel64 batch graph (sha256 1ea5ee22...)

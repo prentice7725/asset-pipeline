@@ -7,7 +7,7 @@
 
 1. 실제 게임 SOT를 읽고 `art_style`을 선택한다. family는 탐색용이며 recipe/model 선택 단위는 독립된 STYLE-101~124 24종이다.
 2. [config/styles/style_menu_v1.yaml](../../config/styles/style_menu_v1.yaml)에서 primary_model, binding, recipe, workflow, known_limitations를 읽는다.
-3. [실제 exemplar/failure 메뉴](../../research/style_catalog/style_menu_v1/STYLE_MENU_v1.md)의 원본 이미지를 확인한다. 대표 이미지와 SHA는 저장소 내부 경로로 연결돼 있다.
+3. [실제 exemplar/failure 메뉴](../../docs/style_menu/v1/STYLE_MENU_v1.md)의 원본 이미지를 확인한다. 대표 이미지와 SHA는 저장소 내부 경로로 연결돼 있다.
 4. 기존 Brief/PromptSpec → model-specific compiler → 등록 workflow를 사용한다. 완성 프롬프트를 사람이 따로 작성하거나 우회하지 않는다.
 5. 생성 요청과 예산이 실제 승인된 경우에만 설치 모델·hash·VAE·encoder·workflow·라이선스·queue를 점검하고 generation을 실행한다. 메뉴 선택 또는 이 가이드만으로 생성 예산이 승인되지 않는다.
 6. 원본, 생성 파라미터, compiled prompt, workflow, route decision, manifest, QA와 실패를 보존한다. known limitations를 검토한 뒤 실제 human review를 받는다.
@@ -59,12 +59,12 @@ source: game/ACTIVE_SOT.yaml
 생성 없이 실제 라우팅 확인:
 
 ```powershell
-assetpipe route --brief research/style_catalog/style_menu_v1/examples/retro_sci_fi_anime.json --output workspace/menu_route.json
+assetpipe route --brief docs/style_menu/v1/examples/retro_sci_fi_anime.json --output workspace/menu_route.json
 ```
 
 ## 증거와 제작 한계
 
-24 styles × 3 models × 3 seeds = 216장 실제 생성 증거. 화풍 우세는 Krea20 / Base3 / unresolved1 / Turbo0. [메뉴 JSON](../../research/style_catalog/style_menu_v1/style_menu_v1.json)은 style fidelity와 production reliability를 분리한다. [고정 evidence archive](../../research/style_catalog/style_menu_v1/evidence_archive.json)는 원본 216장, 원본 SHA, 역사적 run records와 이전 판정을 연결한다.
+24 styles × 3 models × 3 seeds = 216장 실제 생성 증거. 화풍 우세는 Krea20 / Base3 / unresolved1 / Turbo0. [메뉴 JSON](../../docs/style_menu/v1/style_menu_v1.json)은 style fidelity와 production reliability를 분리한다. [고정 evidence archive](../../docs/style_menu/v1/evidence_archive.json)는 원본 216장, 원본 SHA, 역사적 run records와 이전 판정을 연결한다.
 
 나침반 좌우, camera drift, crop, 추가 인물은 화풍 승자 판정을 자동 HOLD시키지 않는다. 하지만 해당 생산 결함은 경고로 남고, 기술 QA나 모델 배치만으로 실제 자산을 승인하지 않는다. 세 seed는 관찰된 변동만 보여준다. 동일 seed 재실행 repeatability는 NOT_MEASURED. 새 인물·소품·배경·게임 표시 크기에서 품질을 보장하지 않는다.
 

@@ -77,7 +77,7 @@ assetpipe factory variant-run --job workspace/jobs/fox_surprised.json --plan-sha
 | --- | --- |
 | `grok_imagine` (Grok CLI) | EXPERIMENTAL·명시 선택 전용. 이세계 초상화 계약의 실제 편집·로컬 RGBA 전달과 사용자 인물 보존 수용 근거가 있다. 일반 Provider 승격·최종 미술 승인은 별도다 |
 | `codex_imagegen` (Codex CLI) | 참조 복사본 1장을 `codex exec --image`로 첨부한다. 프로젝트 초상화의 실제 `image_gen` 참조 편집·로컬 RGBA 기술 검증 근거가 있다. EXPERIMENTAL·명시 선택 전용이며 인물 보존·최종 미술 승인은 결과별로 기록한다 |
-| AGY 나노바나나 | 미등록. [P0 조사](../m1/ANTIGRAVITY_P0_INSPECTION_20261014.md)의 재시도 상한·출력 대응 문제를 먼저 해결해야 한다 |
+| AGY 나노바나나 | 미등록. [P0 조사](https://github.com/prentice7725/asset-pipeline/blob/archive/pre-cleanup-20261220/docs/m1/ANTIGRAVITY_P0_INSPECTION_20261014.md)의 재시도 상한·출력 대응 문제를 먼저 해결해야 한다 |
 | ComfyUI 워크플로 | 현재 등록된 것은 참조 편집 기능이 없어 차단된다 |
 
 Codex는 실행 전 `exec --help`에 `--image`가 있는지 확인하며, 없으면 생성 전에
@@ -121,17 +121,17 @@ Krea2 T2I 바인딩과 STYLE-104 지문은 그대로 유지한다. 같은 스타
   예약 전에 차단되고, 실행의 컴파일 계약도 계획과 대조한다.
 
 기존 여섯 MCP 도구와 공개 작업 스키마는 바꾸지 않았다. 현재 개발 CLI의
-[실제 검증](PROJECT_REFERENCE_EDIT_VALIDATION_20261030.md)은 선택된 사람 베이스
+[실제 검증](https://github.com/prentice7725/asset-pipeline/blob/archive/pre-cleanup-20261220/docs/factory/PROJECT_REFERENCE_EDIT_VALIDATION_20261030.md)은 선택된 사람 베이스
 한 건에 대한 실험적 근거다. 해당 Grok 결과는 사용자가 인물 보존을 수용했으며,
 최종 미술·Aseprite/Golden 승인과 운영 활성화는 별도다.
 
-후속 [Codex 프로젝트 참조 편집 검증](CODEX_PROJECT_REFERENCE_EDIT_VALIDATION_20261030.md)은
+후속 [Codex 프로젝트 참조 편집 검증](https://github.com/prentice7725/asset-pipeline/blob/archive/pre-cleanup-20261220/docs/factory/CODEX_PROJECT_REFERENCE_EDIT_VALIDATION_20261030.md)은
 첨부 PNG의 실제 세션 내 해시와 도구가 소비한 복사본 경로, 실제 `image_gen` 1회,
 최종 1212×1300 RGBA를 별도로 확인한다. 사용자는 이번 Codex 결과도 별도로 동일 인물
 변형으로 수용했다. 해당 리뷰는 정확한 결과 해시에 연결되며 최종 미술 승인은 아니다.
 새 계약으로 계획/SOT 해시가 바뀌므로 이전 승인 파일은 재사용하지 않는다.
 
-[Codex 포즈 실생성 검증](CODEX_PROJECT_POSE_VALIDATION_20261030.md)도 같은 사람 베이스로
+[Codex 포즈 실생성 검증](https://github.com/prentice7725/asset-pipeline/blob/archive/pre-cleanup-20261220/docs/factory/CODEX_PROJECT_POSE_VALIDATION_20261030.md)도 같은 사람 베이스로
 진행했다. 사용자는 오른손 인사 포즈 결과를 별도로 동일 인물 변형으로 수용했다.
 초기화 실패와 별도 승인으로 실행한 성공 기록을 함께 보존하며, 최종 알파·미술 승인은 별도다.
 

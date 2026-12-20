@@ -285,7 +285,7 @@ PIXEL_STATIC 후보는 Pixel Gate 앞에서 색 수를 `pixel.max_colors`(기본
 ```
 
 기존 로더(magnitude 미적용) 그래프는 `krea2_pixel64_stock`(EXPERIMENTAL)입니다. alpha/rank=1은 소스 근거 가설입니다.
-VALIDATED는 [검증 기록](research/KREA2_PIXEL64_VALIDATION_20261108.json)의 그래프·노드 해시가 지금과 같을 때만
+VALIDATED는 [검증 기록](evidence/KREA2_PIXEL64_VALIDATION_20261108.json)의 그래프·노드 해시가 지금과 같을 때만
 유지됩니다. 그래프나 노드를 바꾸면 레지스트리가 이 항목을 EXPERIMENTAL로 내리고 `evidence_check`에 이유를 남깁니다.
 
 MCP에서는 기존 여섯 도구로 씁니다. `asset_capabilities`의 `validated_workflows`에 나오고, `asset_build_brief`에
@@ -306,7 +306,7 @@ assetpipe pixel-ledger review --ledger workspace/pixel64_ledger.json --id knight
 프로젝트 고정 팔레트는 `create --palette-file <.gpl|.hex|.txt>`로 지정합니다. 파일 색이 브리프 `palette`가 되고
 manifest에 파일 경로·해시가 남습니다. 흰 배경 근처 픽셀은 흰색 그대로 두어 투명 처리에서 지우고, 나머지는 가장 가까운
 팔레트 색(RGB 거리)으로 바꿉니다. 팔레트에 비슷한 색이 없으면 피부·옷 색이 바뀔 수 있으니 결과를 꼭 확인하세요.
-결과는 모두 사람 검토가 필요합니다. 경위와 수치는 [Pixel64 계획](factory/PIXEL64_PRODUCTION_PLAN_20261107.md)에 있습니다.
+결과는 모두 사람 검토가 필요합니다. 경위와 수치는 [Pixel64 계획](factory/PIXEL64_PRODUCTION.md)에 있습니다.
 
 채택한 스프라이트를 Static Master로 승인하는 순서입니다. 마지막 단계는 사람이 Aseprite에서 확인한 뒤에만 실행합니다.
 
@@ -357,11 +357,11 @@ assetpipe pixel64-motion-approve --run workspace/m/build --reviewed-by me --reas
 - `--action`은 `walk`·`idle`·`attack`입니다. attack은 반복하지 않고 한 번만 재생됩니다(Godot `loop: false`, Phaser `repeat: 0`).
 - `--motion-note`로 캐릭터별 지시(예: 이미 칼을 뽑아 든 상태)를 덧붙일 수 있습니다.
 - selection JSON에는 `frames`, `fps`, 선택적 `durations_ms`(프레임별 40–1000ms)와 `master_lock`을 적습니다. `master_lock`은 머리처럼 거의 움직이지 않는 영역을 승인 마스터에서 그대로 붙여 프레임마다 선이 떨리는 것을 막습니다.
-- 결과는 `REVIEW_REQUIRED`이며 Aseprite에서 사람이 확인한 뒤에만 승인합니다. 형식과 실행 기록은 [Pixel64 애니메이션 계획](factory/PIXEL64_ANIMATION_PLAN_20261108.md)에 있습니다.
+- 결과는 `REVIEW_REQUIRED`이며 Aseprite에서 사람이 확인한 뒤에만 승인합니다. 형식과 실행 기록은 [Pixel64 애니메이션 계획](factory/PIXEL64_ANIMATION.md)에 있습니다.
 
 ## STYLE MENU v1 — 운영용 비픽셀 화풍 선택
 
-[24종 운영 메뉴와 실제 이미지](../research/style_catalog/style_menu_v1/STYLE_MENU_v1.md) · [Agent Recipe Selection Guide v1](style_menu/AGENT_RECIPE_SELECTION_GUIDE_v1.md) · [모델/recipe/workflow 설정](../config/styles/style_menu_v1.yaml)
+[24종 운영 메뉴와 실제 이미지](../docs/style_menu/v1/STYLE_MENU_v1.md) · [Agent Recipe Selection Guide v1](style_menu/AGENT_RECIPE_SELECTION_GUIDE_v1.md) · [모델/recipe/workflow 설정](../config/styles/style_menu_v1.yaml)
 
 게임 SOT의 `art_style` → STYLE-101~124 → 모델별 recipe/compiler/workflow로 연결합니다. family는 탐색용이고 24종은 독립 선택 단위입니다. 216장 실증 기준 Krea2 Turbo20 / Anima Base rebuilt3 / unresolved1이며, STYLE-117은 용도별 정책이 필요합니다. 생산 결함은 별도 경고이고 생성 자산은 human review 전 REVIEW_REQUIRED입니다. 메뉴 조회는 새 generation 승인이 아닙니다.
 
@@ -374,7 +374,7 @@ Manual / Rescue Override: 승인된 실행 범위 안에서만 NONPIXEL_IMAGE �
 
 ## 프로젝트별 애셋 레퍼런스를 설계할 때
 
-게임마다 레퍼런스 문서 양식을 통일할 필요는 없습니다. [모델·스타일 취급 설명서](ASSET_PIPELINE_MODEL_STYLE_HANDBOOK_v0.1.md)는 현재 **조사 미완성 목록**입니다. 등록된 모델/워크플로/스타일과 일부 실패·기술 QA 결과만 확인되었고, 특정 표현의 우월성이나 최적 레시피는 입증되지 않았습니다. [근거 감사](research/MODEL_STYLE_EVIDENCE_AUDIT_20261004.md) 및 [재설계 실험 계획](research/MODEL_STYLE_BENCHMARK_PROTOCOL_v0.1.md)을 먼저 확인하세요. 각 게임은 자체 ACTIVE/SOT에 적합한 미술 레퍼런스를 자유롭게 작성하고, 제작 스킬은 이를 **기존 Asset Brief/PromptSpec**로 변환해 실행합니다. 설명서는 프로젝트 캐논이나 모델 품질 승인이 아닙니다.
+게임마다 레퍼런스 문서 양식을 통일할 필요는 없습니다. [모델·스타일 취급 설명서](ASSET_PIPELINE_MODEL_STYLE_HANDBOOK_v0.1.md)는 현재 **조사 미완성 목록**입니다. 등록된 모델/워크플로/스타일과 일부 실패·기술 QA 결과만 확인되었고, 특정 표현의 우월성이나 최적 레시피는 입증되지 않았습니다. [근거 감사](https://github.com/prentice7725/asset-pipeline/blob/archive/pre-cleanup-20261220/docs/research/MODEL_STYLE_EVIDENCE_AUDIT_20261004.md) 및 [재설계 실험 계획](research/MODEL_STYLE_BENCHMARK_PROTOCOL_v0.1.md)을 먼저 확인하세요. 각 게임은 자체 ACTIVE/SOT에 적합한 미술 레퍼런스를 자유롭게 작성하고, 제작 스킬은 이를 **기존 Asset Brief/PromptSpec**로 변환해 실행합니다. 설명서는 프로젝트 캐논이나 모델 품질 승인이 아닙니다.
 
 ## 검증 근거 기반 모델 지식 조회 (읽기 전용)
 

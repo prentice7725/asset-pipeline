@@ -1,6 +1,6 @@
 # 1단계 · 에셋 생산 엔진 구현 명세
 
-[작업 배정표](README.md) · [비교 조사](../../research/ASSET_ENGINE_PRECEDENTS_20261212.md) · [계약 사례](cases.json) · [2단계](hosts.md)
+[작업 배정표](README.md) · [비교 조사](https://github.com/prentice7725/asset-pipeline/blob/archive/pre-cleanup-20261220/docs/research/ASSET_ENGINE_PRECEDENTS_20261212.md) · [계약 사례](cases.json) · [2단계](hosts.md)
 
 설계 제안, 2026-12-12. 기준은 Asset Pipeline `b16a2fa`. 아래 E 번호는 미구현 작업이다. 새 엔진을 따로 만들지 않는다. 기존 Python 제작 경로에서 **실패한 파일이 채택되지 않고, 결과를 잃어도 중복 생성하지 않으며, 원본에서 필요한 변환만 다시 수행**할 수 있도록 한다.
 
@@ -11,10 +11,10 @@
 | [기본 실행](../../../src/assetpipe/pipelines/__init__.py) create | 팔레트 불일치 검사가 폴더 생성 뒤에 있다. finally에서 generation.json을 읽다 실패하면 첫 예외와 최종 상태 쓰기를 놓칠 수 있다. | E2에서 사전 검사 위치와 실패 기록 순서 교정 |
 | [Pixel Gate](../../../src/assetpipe/pipelines/pixel_static/__init__.py) process_candidate | FAIL 분기 전에 outputs에 PNG를 넣는다. [일반 이미지](../../../src/assetpipe/pipelines/nonpixel_image/__init__.py)는 rejected_outputs로 격리한다. | E1/E3에서 파일 존재와 사용 허가를 분리 |
 | [Factory](../../../src/assetpipe/factory/executor.py) execute_file | 한 번의 예약과 해시 검사가 이미 있다. REVIEW_REQUIRED 접미사만으로는 해상도 검토와 최종 후보를 구분할 수 없다. | 기존 예산 보존, E1에서 정확한 상태표 적용 |
-| [영상 실행기](../../../src/assetpipe/providers/video/executor.py) | QUEUE_STARTED와 QUEUED를 구분하고 prompt_id로 이력을 검사한다. 일반 ComfyUI 호출은 [기존 실행기](../../../src/assetpipe/_ported/comfy_bridge/runner.py)에서 접수 후에 generation.json이 생긴다. | E2에서 기존 기록을 우선 읽고 접수 증거가 없는 구간을 보수적으로 처리 |
+| [영상 실행기](https://github.com/prentice7725/asset-pipeline/blob/archive/pre-cleanup-20261220/src/assetpipe/providers/video/executor.py) | QUEUE_STARTED와 QUEUED를 구분하고 prompt_id로 이력을 검사한다. 일반 ComfyUI 호출은 [기존 실행기](../../../src/assetpipe/_ported/comfy_bridge/runner.py)에서 접수 후에 generation.json이 생긴다. | E2에서 기존 기록을 우선 읽고 접수 증거가 없는 구간을 보수적으로 처리 |
 | [Pixel64 승인](../../../src/assetpipe/pipelines/pixel_static/approval.py) | 수정본은 write_new, 기존 일반 승인 경로는 write로 덮어쓴다. 기존 애니메이션이 기억한 승인 해시가 달라질 수 있다. | E4에서 첫 승인 보호. 다른 사용처의 기존 validate_approval 동작은 유지 |
 | [편집 세션](../../../src/assetpipe/pixel/agent_edit.py) | result 생성 뒤 종료 기록 저장 사이에 프로세스가 사라지면 OPEN인데 재종료는 불가능할 수 있다. | E4에서 불완전 세션을 표시하고 원본을 보존 |
-| [모션 계약](../MOTION_JOB.md) · [실제 임포트 기록](../MOTION_ENGINE_IMPORT_20261027.md) | 명시적 job과 엔진 출력은 있다. 일반 Factory의 IMAGE_TO_SPRITE는 차단된다. 기존 샘플 임포트가 새 조합의 품질을 입증하지 않는다. | E5에서 기존 영상 재처리와 엔진별 검사를 구분 |
+| [모션 계약](https://github.com/prentice7725/asset-pipeline/blob/archive/pre-cleanup-20261220/docs/factory/MOTION_JOB.md) · [실제 임포트 기록](https://github.com/prentice7725/asset-pipeline/blob/archive/pre-cleanup-20261220/docs/factory/MOTION_ENGINE_IMPORT_20261027.md) | 명시적 job과 엔진 출력은 있다. 일반 Factory의 IMAGE_TO_SPRITE는 차단된다. 기존 샘플 임포트가 새 조합의 품질을 입증하지 않는다. | E5에서 기존 영상 재처리와 엔진별 검사를 구분 |
 | [오디오](../../../src/assetpipe/audio/) | SFX·BGM은 개별 검증기와 사람 청취 절차가 있다. BGM·rfxgen은 계약과 실생성 근거를 구분해야 한다. | E6에서 형식·청취·실행 증거를 각각 반영 |
 
 상기 항목은 코드 판독이다. 실제로 재현한 범위는 [호스트 명세](hosts.md)의 관찰 기록을 본다. 새로 생성한 이미지나 음원, 실제 게임 검수 근거는 없다.
@@ -84,7 +84,7 @@
 
 ### E3 · 일반 이미지·참조 편집
 
-**소유** — results/images.py, pipelines/nonpixel_image/__init__.py, portrait_delivery.py, factory/variant.py, tests/unit/test_image_delivery_contract.py. 기존 [참조 편집 계약](../IDENTITY_VARIANT.md)과 [넌픽셀 계획](../NONPIXEL_PRODUCTION_PLAN_20261027.md)을 먼저 확인한다.
+**소유** — results/images.py, pipelines/nonpixel_image/__init__.py, portrait_delivery.py, factory/variant.py, tests/unit/test_image_delivery_contract.py. 기존 [참조 편집 계약](../IDENTITY_VARIANT.md)과 [넌픽셀 계획](https://github.com/prentice7725/asset-pipeline/blob/archive/pre-cleanup-20261220/docs/factory/NONPIXEL_PRODUCTION_PLAN_20261027.md)을 먼저 확인한다.
 
 - 일반 이미지, 투명 초상화, 명시적 참조 편집 각각에서 원본·규격 변환본·미리보기·거절본을 구분한다. 크기·알파·용량은 요청된 조건만 검사한다. 프로젝트 Visual SOT 우선순위, 원본 RGB 보존 규칙, 외부 CLI의 seed 미지원 표기를 유지한다.
 - 변형은 부모 해시, 실제 전달한 참조, 편집 종류와 보존 목록을 검증한다. 편집 후 부모의 내용과 상태는 그대로여야 한다. 동일 인물 수용과 최종 미술 승인을 구분한다.
@@ -92,7 +92,7 @@
 
 ### E4 · Pixel64 마스터·편집·승인
 
-**소유** — results/pixel.py, pipelines/pixel_static/{__init__,approval}.py, pixel/agent_edit.py, tests/unit/test_pixel_delivery_contract.py. [D0–D3 지시서](../PIXEL64_AGENT_EDIT_DIRECTIVE_20261212.md)와 기준 커밋 포함 여부를 먼저 확인한다.
+**소유** — results/pixel.py, pipelines/pixel_static/{__init__,approval}.py, pixel/agent_edit.py, tests/unit/test_pixel_delivery_contract.py. [D0–D3 지시서](../PIXEL64_AGENT_EDIT.md)와 기준 커밋 포함 여부를 먼저 확인한다.
 
 - FAIL 이미지를 진단용으로 분류하고 신규 실패 run의 후보 outputs는 비운다. 구형 실패 run은 읽을 때 격리한다. 최종 게이트, 해상도 선택, Aseprite 내보내기, 정지 승인, 납품 승인 순서를 강제한다. 기술 리뷰가 필요한 후보에 승인 버튼을 안내하지 않는다.
 - 일반 승인도 기존 경로에 write_new로 한 번만 쓴다. 동일 대상 재요청에 기존 파일을 반환하거나 명시적 ALREADY_APPROVED로 거부하되 바이트를 바꾸지 않는다. 변경된 요청은 충돌로 차단한다. 기존 승인 갱신에 의존하는 사용처를 조사해 별도 호환성 테스트를 먼저 제출한다. 승인 버전 교체는 후속 결정이다.

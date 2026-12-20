@@ -31,9 +31,9 @@ menu binds explicit model/recipe/workflow choices; it does not approve generatio
 
 ## Reviewed menu evidence
 
-Read `research/style_catalog/style_menu_v1/STYLE_MENU_v1.md`,
-`research/style_catalog/style_menu_v1/style_menu_v1.json` and
-`research/style_catalog/style_menu_v1/evidence_archive.json`. Verify original
+Read `docs/style_menu/v1/STYLE_MENU_v1.md`,
+`docs/style_menu/v1/style_menu_v1.json` and
+`docs/style_menu/v1/evidence_archive.json`. Verify original
 images and hashes through the configured source roots; technical evidence alone
 is not human art approval.
 

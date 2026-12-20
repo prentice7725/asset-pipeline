@@ -21,6 +21,23 @@ def compile_cell(style_id, workflow_id):
     return brief, compile_prompt(brief, load_registry(ROOT)[workflow_id], ROOT)
 
 
+ARCHIVE_TAG = 'archive/pre-cleanup-20261220'
+
+
+def assert_archived_or_present(path):
+    """Style evidence paths are part of the style hash, so archived files keep their old path."""
+    if (ROOT / path).is_file():
+        return
+    import shutil
+    import subprocess
+    git = shutil.which('git')
+    if git is None or subprocess.run([git, 'rev-parse', '-q', '--verify', f'refs/tags/{ARCHIVE_TAG}'],
+                                     cwd=ROOT, capture_output=True).returncode:
+        pytest.skip('archive tag not fetched')
+    found = subprocess.run([git, 'cat-file', '-e', f'{ARCHIVE_TAG}:{path}'], cwd=ROOT, capture_output=True)
+    assert found.returncode == 0, path
+
+
 def test_style_contract_migration_keeps_krea_explorer_and_r2_evidence_links():
     research = yaml.safe_load((ROOT / 'config/style_menu/nonpixel_prompt_research_v0.yaml').read_text(encoding='utf-8'))
     candidates = yaml.safe_load((ROOT / 'config/style_menu/candidates_v0.yaml').read_text(encoding='utf-8'))
@@ -36,7 +53,7 @@ def test_style_contract_migration_keeps_krea_explorer_and_r2_evidence_links():
         assert source['entry_id'] == cards[style_id]['source_id']
         assert source['preview_url'] == cards[style_id]['preview']
         assert source['revision'] == candidates['source']['revision']
-        assert Path(ROOT / contract['evidence'][0]['path']).is_file()
+        assert_archived_or_present(contract['evidence'][0]['path'])
 
 
 @pytest.mark.parametrize('workflow_id,profile', [

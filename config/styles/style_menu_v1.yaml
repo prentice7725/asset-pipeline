@@ -1,3 +1,6 @@
+# Evidence paths under research/ and workspace/ are provenance strings recorded in each style's hash.
+# They are kept as written. The files are in the git tag archive/pre-cleanup-20261220; current copies of
+# research/style_catalog/krea1596_* and research/style_catalog/style_menu_v1/* are in docs/style_menu/.
 version: 1
 status: USER_AUTHORIZED_ROUTING_REVIEW_REQUIRED
 styles:

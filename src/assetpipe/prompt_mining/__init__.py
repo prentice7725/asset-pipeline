@@ -26,8 +26,8 @@ def load_candidates(root, path=None):
     root = Path(root).resolve()
     schema = json.loads((root / 'schemas/prompt-mining-candidate.schema.json').read_text(encoding='utf-8'))
     validator = Draft202012Validator(schema)
-    sources = yaml.safe_load((root / 'research/prompt_mining/source_registry.yaml').read_text(encoding='utf-8'))['sources']
-    path = Path(path) if path else root / 'research/prompt_mining/candidates.jsonl'
+    sources = yaml.safe_load((root / 'config/prompt_mining/source_registry.yaml').read_text(encoding='utf-8'))['sources']
+    path = Path(path) if path else root / 'config/prompt_mining/candidates.jsonl'
     rows, ids = [], set()
     for line in path.read_text(encoding='utf-8').splitlines():
         if not line.strip():

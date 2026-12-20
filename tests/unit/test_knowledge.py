@@ -34,8 +34,8 @@ REQUIRED_FILES = (
     "config/knowledge/experiment_evidence.yaml",
     "docs/m2/STATUS.json",
     "docs/style/M25_BLOCKER.md",
-    "docs/style/PIXEL_ROOT_CAUSE_AUDIT_20261001.md",
-    "docs/research/KREA2_PIXEL64_SMOKE_20261003.md",
+    "docs/evidence/PIXEL_ROOT_CAUSE_AUDIT_20261001.md",
+    "docs/evidence/KREA2_PIXEL64_SMOKE_20261003.md",
     "docs/style/VISUAL_HIERARCHY.md",
 )
 

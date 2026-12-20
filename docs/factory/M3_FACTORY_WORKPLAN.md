@@ -2,7 +2,7 @@
 
 > 2026-10-27 사용자 우선순위 변경: **넌픽셀 정지 이미지·애니메이션 우선,
 > 픽셀 경로는 연구과제**. 현재 개발 순서와 검증 경계는
-> [넌픽셀 생산 계획](NONPIXEL_PRODUCTION_PLAN_20261027.md)을 따른다.
+> [넌픽셀 생산 계획](https://github.com/prentice7725/asset-pipeline/blob/archive/pre-cleanup-20261220/docs/factory/NONPIXEL_PRODUCTION_PLAN_20261027.md)을 따른다.
 > 아래 날짜·baseline·미구현 표는 2026-10-11의 역사적 계획이며 현재 상태 판정이 아니다.
 
 **Plan state:** READY_FOR_REVIEW / NOT_EXECUTED
@@ -18,7 +18,7 @@
 | SOT-derived Brief + model routing | src/assetpipe/brief, router, PromptSpec, STYLE-101..124 | explicit factory line/output mode; project-scoped terminal criteria |
 | NONPIXEL still image | pipelines/nonpixel_image, ComfyUI real QA; Codex/Grok provider proof at historical M2 | independent terminal IMAGE_ONLY contract / later continuation in unified factory |
 | Static pixel pipeline | pixel_static + Pixel Gate + resolution review + Aseprite | 64px registered research candidate promotion gate, not an automatic 32px/legacy replacement |
-| Pixel64 experiment | docs/research/KREA2_PIXEL64_SMOKE_20261003.md: two native 64px Pixel Gate PASS, Aseprite roundtrip PASS, human approval absent | integrate proven recipe/refiner with explicit EXPERIMENTAL gate; generalize only after evidence |
+| Pixel64 experiment | docs/evidence/KREA2_PIXEL64_SMOKE_20261003.md: two native 64px Pixel Gate PASS, Aseprite roundtrip PASS, human approval absent | integrate proven recipe/refiner with explicit EXPERIMENTAL gate; generalize only after evidence |
 | Existing animation | pixel_animation supports one reviewed blue-tunic walk path; _ported motion extraction present | generalized I2V, frame sequencing, character tracking, spritesheet export E2E |
 | NONPIXEL_ANIMATION | pipelines/nonpixel_animation.run raises experimental-unavailable | implement behind controlled capability gates |
 | Multi-reference B | Source refs exist in Brief; no counted/role-based 1..3 I2V contract | new role-aware import and provider-specific input conditioning |
