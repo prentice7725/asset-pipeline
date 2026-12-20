@@ -9,7 +9,7 @@ from pathlib import Path
 
 from ..manifests import execution
 from . import artifacts as selection
-from .state import USAGE_REVIEWS, attach, blocked, classify
+from .state import attach, blocked, classify
 
 ROLES = {'ORIGINAL_FLAC': 'AUDIO_ORIGINAL', 'PCM_WAV': 'AUDIO_WAV', 'SYNTH_PARAMS_RFX': 'SOURCE'}
 RECEIPTS = {'SFX': ('clip_receipt.json', 'AUDIO_LISTENING_REVIEW'), 'BGM': ('bgm_receipt.json', 'BGM_LISTENING_REVIEW')}
@@ -93,9 +93,8 @@ def read_audio_run(record, *, resolver, role=None):
         return blocked(result, 'UNVERIFIED_RECORD', 'EVIDENCE', execution='UNKNOWN')
     if result['execution'] not in ('COMPLETED', 'FAILED') or not receipt:
         return result
-    main = ('CANDIDATE' if result['review'] in USAGE_REVIEWS['CANDIDATE'] else
-            'REVIEW_ONLY' if result['execution'] == 'COMPLETED' else 'DIAGNOSTIC')
-    side = 'REVIEW_ONLY' if result['execution'] == 'COMPLETED' else 'DIAGNOSTIC'
+    main = 'CANDIDATE' if result['execution'] == 'COMPLETED' else 'DIAGNOSTIC'
+    side = 'DIAGNOSTIC'
     for index, row in enumerate(receipt.get('artifacts') or []):
         audio_role = ROLES.get(row.get('role'))
         if audio_role is None:
@@ -112,5 +111,5 @@ def read_audio_run(record, *, resolver, role=None):
         return attach(result, {'artifacts': items, 'blocked_reason': None})
     chosen = selection.select_artifacts(items, role or 'AUDIO_WAV', resolver=resolver, within=[run])
     if chosen['blocked_reason'] is None:
-        chosen['artifacts'] += [row for row in items if row['usage'] == 'REVIEW_ONLY']
+        chosen['artifacts'] += [row for row in items if row['usage'] == 'DIAGNOSTIC']
     return attach(result, chosen)

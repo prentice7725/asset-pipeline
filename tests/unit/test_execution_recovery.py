@@ -90,7 +90,7 @@ def test_success_records_ordered_events_and_no_fabricated_acceptance(root, monke
     assert read(path)['status'] == 'CANDIDATE_READY_REVIEW_REQUIRED'
     state, result = judged(output)
     assert state['evidence']['dispatch'] == 'ATTEMPTED' and state['evidence']['prompt_id'] is None
-    assert (result['execution'], result['review']) == ('COMPLETED', 'HUMAN_REQUIRED')
+    assert (result['execution'], result['review']) == ('COMPLETED', 'CANDIDATE')
 
 
 def test_route_failure_is_recorded_as_not_sent(root, monkeypatch):
@@ -359,7 +359,7 @@ def test_complete_final_manifest_outranks_a_missing_finish_event(tmp_path):
     interrupted(tmp_path, 'DISPATCH_IMMINENT', 'OUTPUTS_SECURED', 'FINAL_QA', manifest=final)
     state, result = judged(tmp_path, identity=dead)
     assert state['raw_status'] == 'CANDIDATE_READY_REVIEW_REQUIRED'
-    assert (result['execution'], result['review']) == ('COMPLETED', 'HUMAN_REQUIRED')
+    assert (result['execution'], result['review']) == ('COMPLETED', 'CANDIDATE')
     # A status that looks final without the finish timestamp is not a final record.
     other = tmp_path / 'other'
     other.mkdir()

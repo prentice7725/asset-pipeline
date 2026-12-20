@@ -67,7 +67,7 @@ def test_synth_wav_awaits_listening_and_never_requires_flac(lab):
     before = snapshot(run)
     result = summary(run)
     expect('wav_review', result)
-    assert roles(result) == [('AUDIO_WAV', 'CANDIDATE'), ('SOURCE', 'REVIEW_ONLY')]
+    assert roles(result) == [('AUDIO_WAV', 'CANDIDATE'), ('SOURCE', 'DIAGNOSTIC')]
     assert result['artifacts'][1]['sha256'] == digest(rfx)  # the explicit human-made parameters
     assert (result['technical_qa'], result['dispatch']) == ('PASS', 'CONFIRMED')
     assert snapshot(run) == before and len(lab.calls()) == 1
@@ -77,21 +77,19 @@ def test_synth_wav_awaits_listening_and_never_requires_flac(lab):
     assert len(lab.calls()) == 1
 
 
-def test_listening_hold_and_pass_never_become_approval(lab):
+def test_listening_notes_never_become_adoption(lab):
     _, run, _ = lab.create(make_rfx(lab.tmp / 'a.rfx'))
     listen(run, sfx_audio, 'HOLD', no_unwanted_noise=False)
     held = summary(run)
     expect('listening_hold', held)
-    assert roles(held) == [('SOURCE', 'REVIEW_ONLY'), ('AUDIO_WAV', 'REVIEW_ONLY')] or set(roles(held)) == {
-        ('SOURCE', 'REVIEW_ONLY'), ('AUDIO_WAV', 'REVIEW_ONLY')}
+    assert roles(held) == [('AUDIO_WAV', 'CANDIDATE'), ('SOURCE', 'DIAGNOSTIC')]
     assert held['blocked_reason'] is None
 
     _, other, _ = lab.create(make_rfx(lab.tmp / 'b.rfx'), 'ui_ok')
     listen(other, sfx_audio, 'PASS')
     listened = summary(other)
     validate_result(listened)
-    assert (listened['review'], listened['next_actions'], listened['game_ready']) == (
-        'LISTENED', ['REQUEST_HUMAN_REVIEW'], False)
+    assert (listened['review'], listened['next_actions'], listened['game_ready']) == ('CANDIDATE', ['DECIDE'], False)
     assert roles(listened)[0] == ('AUDIO_WAV', 'CANDIDATE')
     # A contract test that passes does not turn the provider into a verified, active one.
     workflow = load_registry(lab.root)['sfx_rfxgen']
@@ -99,7 +97,7 @@ def test_listening_hold_and_pass_never_become_approval(lab):
 
     _, third, _ = lab.create(make_rfx(lab.tmp / 'c.rfx'), 'ui_no')
     listen(third, sfx_audio, 'REJECT', intent_matches=False)
-    assert (summary(third)['review'], summary(third)['next_actions']) == ('HOLD', ['INSPECT_FAILURE'])
+    assert (summary(third)['review'], summary(third)['next_actions']) == ('CANDIDATE', ['DECIDE'])
 
 
 @pytest.mark.parametrize('change', [{'listened': False}, {'receipt_sha256': '0' * 64}, {'reviewed_by': ' '},
@@ -173,8 +171,8 @@ def test_generated_sfx_distinguishes_flac_and_wav(sfx_box):
     run, _, manifest = execute()
     (run / 'run_manifest.json').write_text(json.dumps(manifest), encoding='utf-8')
     result = summary(run)
-    assert (result['review'], result['next_actions']) == ('LISTENING_REQUIRED', ['REQUEST_LISTENING'])
-    assert roles(result) == [('AUDIO_WAV', 'CANDIDATE'), ('AUDIO_ORIGINAL', 'REVIEW_ONLY')]
+    assert (result['review'], result['next_actions']) == ('CANDIDATE', ['DECIDE'])
+    assert roles(result) == [('AUDIO_WAV', 'CANDIDATE'), ('AUDIO_ORIGINAL', 'DIAGNOSTIC')]
     assert result['artifacts'][0]['path'].endswith('.wav') and result['artifacts'][1]['path'].endswith('.flac')
     assert result['dispatch'] == 'UNKNOWN'  # this fixture has no execution record; nothing is claimed
     # The original is review material: it cannot be selected as the delivery candidate.
@@ -192,16 +190,15 @@ def test_bgm_candidate_hold_and_tamper(bgm_box):
     run, _, manifest = execute()
     (run / 'run_manifest.json').write_text(json.dumps(manifest), encoding='utf-8')
     result = summary(run)
-    assert (result['execution'], result['review'], result['next_actions']) == (
-        'COMPLETED', 'LISTENING_REQUIRED', ['REQUEST_LISTENING'])
-    assert roles(result) == [('AUDIO_WAV', 'CANDIDATE'), ('AUDIO_ORIGINAL', 'REVIEW_ONLY')]
+    assert (result['execution'], result['review'], result['next_actions']) == ('COMPLETED', 'CANDIDATE', ['DECIDE'])
+    assert roles(result) == [('AUDIO_WAV', 'CANDIDATE'), ('AUDIO_ORIGINAL', 'DIAGNOSTIC')]
     qa = read(run / '020_audio/audio_qa.json')
     assert qa['sample_rate'] and qa['duration_seconds'] == 10 and qa['loop']['status'] == 'PASS'
     assert isinstance(qa['loudness']['integrated_lufs'], float)
     listen(run, bgm_audio, 'HOLD', loop_seam_inaudible=False)
     held = summary(run)
-    assert (held['review'], held['next_actions'], held['game_ready']) == ('HOLD', ['INSPECT_FAILURE'], False)
-    assert set(roles(held)) == {('AUDIO_WAV', 'REVIEW_ONLY'), ('AUDIO_ORIGINAL', 'REVIEW_ONLY')}
+    assert (held['review'], held['next_actions'], held['game_ready']) == ('CANDIDATE', ['DECIDE'], False)
+    assert roles(held) == [('AUDIO_WAV', 'CANDIDATE'), ('AUDIO_ORIGINAL', 'DIAGNOSTIC')]
     workflow = load_registry(ROOT)['audio_yue2_bgm']
     assert workflow['status'] == 'EXPERIMENTAL'  # a synthetic tone is not real-generation evidence
     wav = run / '020_audio/forest.wav'

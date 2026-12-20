@@ -75,13 +75,15 @@ registered.
 
 - `asset_capabilities` carries `capabilities_v1`: one row per output class, workflow,
   interface and operation. `CLI_ONLY` rows are not MCP calls. `environment: UNKNOWN` and
-  `evidence` other than `REAL_VERIFIED` mean exactly that. A server that returns no
+  `evidence` other than `REAL_VERIFIED` mean exactly that; `REAL_RUNS` means finished runs are on
+  record without a validation record. A server that returns no
   `capabilities_v1` leaves the feature unconfirmed.
 - `asset_route` returning `ROUTED` is not permission to generate; `BLOCKED` means zero
   generation calls.
 - `asset_inspect_run` carries `result_v1`. Use `result_v1.artifacts` by role; `outputs` is
-  kept for older consumers and is empty for failed, unconfirmed, technical-review and
-  resolution-review runs (their files are under `review_files`, for viewing only).
+  kept for older consumers and is empty for failed and unconfirmed runs (their files are under
+  `review_files`, for viewing only). `result_v1.review` is CANDIDATE until the person records
+  ADOPTED or REJECTED with `assetpipe adopt|reject`; `game_ready` is true only for ADOPTED.
   Pass `wait_seconds` (up to 45) to wait for a RUNNING run instead of calling it in a loop;
   a result still RUNNING at the deadline is not a failure. Waiting never submits or retries.
 - `status: FAILED` with `error_code: RUN_STATE_UNKNOWN` (`result_v1.execution: UNKNOWN`,

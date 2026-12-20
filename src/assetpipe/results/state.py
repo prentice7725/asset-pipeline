@@ -2,23 +2,26 @@
 
 ``classify`` never reads files and never grants permission. Rows are tried in the order of
 docs/factory/asset-engine/engine.md section 2: integrity, unconfirmed execution, running,
-blocked, failed, review states, listening, approval, unknown. Statuses are matched exactly;
-an unlisted status is UNKNOWN even when its suffix looks like a review state.
+blocked, failed, candidates, unknown. Statuses are matched exactly; an unlisted status is
+UNKNOWN even when its suffix looks like a review state.
+
+A person's decision has three values: CANDIDATE, ADOPTED, REJECTED. Check results (Pixel Gate,
+final gates, listening notes) are shown in ``technical_qa`` and never hide a candidate; only
+integrity failures (hashes, containment, damaged outputs) stop a result. ``apply_decisions``
+reads the adoption ledger's verdicts by SHA-256.
 """
 import re
 
 VERSION = 1
 EXECUTIONS = ('COMPLETED', 'RUNNING', 'BLOCKED', 'FAILED', 'UNKNOWN')
-REVIEWS = ('NOT_ELIGIBLE', 'TECHNICAL_REQUIRED', 'RESOLUTION_REQUIRED', 'HUMAN_REQUIRED',
-           'LISTENING_REQUIRED', 'LISTENED', 'HOLD', 'APPROVED_FOR_SCOPE')
+REVIEWS = ('NOT_ELIGIBLE', 'CANDIDATE', 'ADOPTED', 'REJECTED')
 TECHNICAL_QA = ('PASS', 'FAIL', 'NEEDS_REVIEW', 'NOT_RUN', 'UNKNOWN')
 DISPATCH = ('NOT_SENT', 'ATTEMPTED', 'CONFIRMED', 'UNKNOWN', 'NOT_APPLICABLE')
 NEXT_ACTIONS = ('INSPECT_EVIDENCE', 'RECONCILE_ONLY', 'POLL', 'FIX_INPUT', 'CHECK_ENVIRONMENT',
-                'INSPECT_FAILURE', 'REQUEST_TECHNICAL_REVIEW', 'REQUEST_RESOLUTION_REVIEW',
-                'REQUEST_HUMAN_REVIEW', 'REQUEST_LISTENING', 'CHECK_TARGET_IMPORT')
+                'INSPECT_FAILURE', 'DECIDE', 'USE')
 OUTPUT_CLASSES = ('PIXEL_STATIC', 'PIXEL_ANIMATION', 'NONPIXEL_IMAGE', 'SFX', 'BGM')  # PIXEL_ANIMATION: Pixel64 builds
 AUDIO_CLASSES = ('SFX', 'BGM')
-USAGES = ('DIAGNOSTIC', 'REVIEW_ONLY', 'CANDIDATE', 'APPROVED_FOR_SCOPE')
+USAGES = ('DIAGNOSTIC', 'CANDIDATE', 'ADOPTED')
 ROLES = ('SOURCE', 'PREVIEW', 'OPAQUE_MASTER', 'TRANSPARENT_DELIVERY', 'IMAGE', 'AUDIO_ORIGINAL',
          'AUDIO_WAV', 'FRAME', 'SHEET', 'TIMING', 'GODOT', 'PHASER', 'REPORT')
 RESULT_KEYS = ('version', 'execution', 'engine_status', 'technical_qa', 'review', 'dispatch',
@@ -27,24 +30,16 @@ ARTIFACT_KEYS = ('id', 'role', 'path', 'sha256', 'bytes', 'usage', 'bundle_id')
 
 # Receipt states RESERVED and DISPATCH_STARTED are in flight too: a later state replaces them.
 IN_FLIGHT = ('STARTING', 'RUNNING', 'QUEUE_STARTED', 'QUEUED', 'RESERVED', 'DISPATCH_STARTED')
-VISUAL_REVIEW = {
-    'PIXEL_GATE_REVIEW_REQUIRED': ('TECHNICAL_REQUIRED', 'REQUEST_TECHNICAL_REVIEW'),
-    'RESOLUTION_REVIEW_REQUIRED': ('RESOLUTION_REQUIRED', 'REQUEST_RESOLUTION_REVIEW'),
-    'EXPORT_READY_REVIEW_REQUIRED': ('HUMAN_REQUIRED', 'REQUEST_HUMAN_REVIEW'),
-    'CANDIDATE_READY_REVIEW_REQUIRED': ('HUMAN_REQUIRED', 'REQUEST_HUMAN_REVIEW'),
-    'CANDIDATE_REVIEW_REQUIRED': ('HUMAN_REQUIRED', 'REQUEST_HUMAN_REVIEW'),
-}
+# Engine statuses of a finished visual run. All of them are candidates for a person to decide.
+VISUAL_REVIEW = ('PIXEL_GATE_REVIEW_REQUIRED', 'RESOLUTION_REVIEW_REQUIRED', 'EXPORT_READY_REVIEW_REQUIRED',
+                 'CANDIDATE_READY_REVIEW_REQUIRED', 'CANDIDATE_REVIEW_REQUIRED')
 AUDIO_REVIEW = ('AUDIO_CANDIDATE_READY_REVIEW_REQUIRED',)
 # Evidence that defaults to "verified" when a reader omits it and blocks when it is false.
 INTEGRITY = (('contained', 'OUTSIDE_ROOT'), ('source_intact', 'SOURCE_TAMPERED'),
              ('outputs_intact', 'OUTPUT_DAMAGED'), ('parent_hash_matches', 'PARENT_HASH_MISMATCH'),
              ('delivery_source_matches', 'DELIVERY_SOURCE_MISMATCH'), ('bundle_valid', 'BUNDLE_INVALID'))
 # Which artifact usage a result may carry. Diagnostics may accompany any result.
-USAGE_REVIEWS = {
-    'REVIEW_ONLY': REVIEWS[1:],
-    'CANDIDATE': ('HUMAN_REQUIRED', 'LISTENING_REQUIRED', 'LISTENED', 'APPROVED_FOR_SCOPE'),
-    'APPROVED_FOR_SCOPE': ('APPROVED_FOR_SCOPE',),
-}
+USAGE_REVIEWS = {'CANDIDATE': REVIEWS[1:], 'ADOPTED': ('ADOPTED',)}
 # Fixed, path-free explanations. Text from evidence or exceptions is never copied into a result.
 DETAILS = {
     'OUTSIDE_ROOT': 'A referenced path is outside the configured roots.',
@@ -104,7 +99,7 @@ def _result(raw, execution, review, action, evidence, blocked=None, technical_qa
         'artifacts': [],
         'blocked_reason': blocked,
         'next_actions': [action],
-        'game_ready': False,
+        'game_ready': review == 'ADOPTED',
     }
 
 
@@ -151,41 +146,52 @@ def classify(raw_status, output_class, evidence):
         return stop('BLOCKED', 'CHECK_ENVIRONMENT' if environment else 'FIX_INPUT',
                     _code(evidence.get('original_error'), 'PRECONDITION'), 'PRECONDITION')
 
-    # 5. A recorded failure, or a failed required final gate on any later state.
+    # 5. A recorded failure. A failed check on a finished run does not hide the candidate: it is
+    # reported in technical_qa and the person decides.
     gate = evidence.get('final_gate')
     if raw_status == 'FAILED':
         return stop('FAILED', 'INSPECT_FAILURE', _code(evidence.get('original_error'), 'FAILED'),
                     _code(evidence.get('stage'), 'EXECUTION'))
     known = raw_status in VISUAL_REVIEW or raw_status in AUDIO_REVIEW
-    if known and gate == 'FAIL':
-        return stop('FAILED', 'INSPECT_FAILURE', 'FINAL_GATE_FAILED', 'FINAL_GATE')
     if known and gate is not None and gate not in TECHNICAL_QA:
         return stop('UNKNOWN', 'INSPECT_EVIDENCE', 'INVALID_EVIDENCE', 'EVIDENCE', technical_qa='UNKNOWN')
 
     audio = output_class in AUDIO_CLASSES
-    # 6-8. Visual review states. A gate that still needs review is a technical review.
-    if raw_status in VISUAL_REVIEW and not audio:
-        review, action = VISUAL_REVIEW[raw_status]
-        if gate == 'NEEDS_REVIEW' and review == 'HUMAN_REQUIRED':
-            review, action = VISUAL_REVIEW['PIXEL_GATE_REVIEW_REQUIRED']
-        # 11. Only a normally completed human-review candidate is replaced by a valid approval.
-        if review == 'HUMAN_REQUIRED' and approval == 'VALID_FOR_ROLE' and gate in (None, 'PASS'):
-            review, action = 'APPROVED_FOR_SCOPE', 'CHECK_TARGET_IMPORT'
-        return _result(raw_status, 'COMPLETED', review, action, evidence)
-
-    # 9-10. Audio candidates: listening is recorded by a person; approval is not invented here.
-    if raw_status in AUDIO_REVIEW and audio:
+    # 6. Finished runs are candidates. An older approval record that still validates counts as adopted.
+    if (raw_status in VISUAL_REVIEW and not audio) or (raw_status in AUDIO_REVIEW and audio):
         listening = evidence.get('listening')
-        if listening is None:
-            return _result(raw_status, 'COMPLETED', 'LISTENING_REQUIRED', 'REQUEST_LISTENING', evidence)
-        if listening == 'LISTENED':
-            return _result(raw_status, 'COMPLETED', 'LISTENED', 'REQUEST_HUMAN_REVIEW', evidence)
-        if listening == 'HOLD':
-            return _result(raw_status, 'COMPLETED', 'HOLD', 'INSPECT_FAILURE', evidence)
-        return stop('UNKNOWN', 'INSPECT_EVIDENCE', 'INVALID_EVIDENCE', 'EVIDENCE')
+        if audio and listening not in (None, 'LISTENED', 'HOLD'):
+            return stop('UNKNOWN', 'INSPECT_EVIDENCE', 'INVALID_EVIDENCE', 'EVIDENCE')
+        if approval == 'VALID_FOR_ROLE':
+            return _result(raw_status, 'COMPLETED', 'ADOPTED', 'USE', evidence)
+        return _result(raw_status, 'COMPLETED', 'CANDIDATE', 'DECIDE', evidence)
 
-    # 12. Unlisted status, or a status that does not belong to this output class.
+    # 7. Unlisted status, or a status that does not belong to this output class.
     return stop('UNKNOWN', 'INSPECT_EVIDENCE', 'UNKNOWN_STATUS', 'EVIDENCE')
+
+
+def apply_decisions(result, decisions):
+    """Apply the adoption ledger to a finished result.
+
+    ``decisions`` maps SHA-256 to ADOPTED or REJECTED. A decision counts only for the exact bytes
+    it was made on: a changed file has another hash and is a candidate again. One adopted
+    candidate adopts the result; otherwise one rejected candidate rejects it.
+    """
+    validate_result(result)
+    if result['execution'] != 'COMPLETED' or not decisions:
+        return result
+    rows = [row for row in result['artifacts'] if row['usage'] != 'DIAGNOSTIC']
+    verdicts = {decisions.get(row['sha256']) for row in rows}
+    if 'ADOPTED' in verdicts:
+        review, action = 'ADOPTED', 'USE'
+    elif 'REJECTED' in verdicts and result['review'] != 'ADOPTED':
+        review, action = 'REJECTED', 'FIX_INPUT'
+    else:
+        return result
+    artifacts = [{**row, 'usage': 'ADOPTED'} if review == 'ADOPTED' and decisions.get(row['sha256']) == 'ADOPTED'
+                 else dict(row) for row in result['artifacts']]
+    return validate_result({**result, 'review': review, 'next_actions': [action], 'artifacts': artifacts,
+                            'game_ready': review == 'ADOPTED'})
 
 
 def blocked(result, code, stage, *, execution='BLOCKED', action='INSPECT_EVIDENCE'):
@@ -237,7 +243,7 @@ def validate_result(result):
     """Raise ValueError unless ``result`` is a well-formed result_v1."""
     if not isinstance(result, dict) or set(result) != set(RESULT_KEYS):
         raise ValueError('result_v1 keys')
-    if result['version'] != VERSION or result['game_ready'] is not False:
+    if result['version'] != VERSION or result['game_ready'] is not (result['review'] == 'ADOPTED'):
         raise ValueError('result_v1 version or game_ready')
     for key, allowed in (('execution', EXECUTIONS), ('review', REVIEWS),
                          ('technical_qa', TECHNICAL_QA), ('dispatch', DISPATCH)):

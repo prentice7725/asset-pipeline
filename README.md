@@ -5,8 +5,8 @@
 게임에 쓸 이미지, 64px 픽셀 애니메이션, 효과음, 배경음악의 **후보**를 만드는 Python 명령줄 도구입니다.
 ComfyUI 같은 생성 도구를 부르고, 결과를 자동으로 검사한 뒤, Aseprite·Godot·Phaser에서 쓸 수 있는 파일로 내보냅니다.
 
-> **자동 승인은 없습니다.** 모든 결과는 사람이 확인하기 전까지 `REVIEW_REQUIRED`(검토 필요) 상태입니다.
-> 중간에 검사에 실패하면 그 자리에서 멈추고, 실패한 기록도 지우지 않고 남깁니다.
+> **채택은 사람이 합니다.** 끝난 결과는 모두 후보이고, 자동 검사 결과는 함께 보여 줄 뿐 후보를 숨기지 않습니다.
+> 쓸 파일은 `assetpipe adopt <파일> --reason …`으로 채택합니다. 실행 기록은 입력과 출력의 SHA-256과 함께 남습니다.
 
 ## 무엇을 만들 수 있나
 
@@ -118,7 +118,7 @@ assetpipe create --type sfx --project game-a --asset-id sword_hit --duration 2 -
 ## 작동 방식
 
 ```text
-요청(Brief) → 어떤 workflow로 만들지 고르기 → 생성 → 자동 검사 → 사람 검토 → 승인·내보내기
+요청(Brief) → 어떤 workflow로 만들지 고르기 → 생성 → 자동 검사(보고만) → 사람이 채택 또는 거절
 ```
 
 - **Brief**: 무엇을 만들지 적은 요청서입니다. 프로젝트 문서에 근거가 있는 내용만 정본으로 다룹니다.
@@ -198,7 +198,7 @@ main에 변경을 합친 뒤 다음 명령으로 갱신합니다. 생성 요청�
 ## 기능별 안내
 
 Pixel64 부분 수정은 [편집 절차](docs/factory/PIXEL64_AGENT_EDIT.md)에 따라 `pixel-agent-edit begin`으로 시작합니다.
-`work/edit.png`만 수정하고 `finish --aseprite`로 검증합니다. 사람이 검토한 뒤 `approve-static --edit-report`로 승인합니다.
+`work/edit.png`만 수정하고 `finish --aseprite`로 검증합니다. 사람이 보고 `assetpipe adopt <파일> --reason …`으로 채택합니다.
 수정본의 Pixel64 모션 명령에는 마지막 세션 폴더를 `--run`으로 지정합니다.
 
 자세한 명령, 옵션, 제한은 [상세 사용 안내](docs/USAGE.md)에 있습니다.
@@ -210,7 +210,8 @@ Pixel64 부분 수정은 [편집 절차](docs/factory/PIXEL64_AGENT_EDIT.md)에 
 | 256×256, 투명 배경, 용량 제한에 맞춰 받기 | [규격으로 내보내기](docs/USAGE.md#크기투명용량-규격으로-내보내기) |
 | Brief 쓰기, 프롬프트 미리 보기 | [Asset Brief와 공통 프롬프트](docs/USAGE.md#asset-brief와-공통-프롬프트), [PromptSpec 안내](docs/PROMPT_SPEC.md) |
 | 같은 인물의 표정·포즈 바꾸기 | [동일 인물 변형](docs/factory/IDENTITY_VARIANT.md) |
-| 64px 픽셀 캐릭터 만들고 승인하기 | [픽셀 검증과 Static Master 승인](docs/USAGE.md#픽셀-검증과-static-master-승인) |
+| 결과 채택·거절하기 | [채택과 거절](docs/USAGE.md#채택과-거절) |
+| 64px 픽셀 캐릭터 만들기 | [픽셀 검증과 Static Master 승인](docs/USAGE.md#픽셀-검증과-static-master-승인) |
 | 64px 픽셀 캐릭터 걷기·대기·공격 | [64px 픽셀 애니메이션](docs/USAGE.md#64px-픽셀-애니메이션-walkidleattack) |
 | 효과음 | [SFX 안내](docs/SFX.md), [rfxgen 합성](docs/SFX_RFXGEN.md) |
 | 배경음악 | [BGM 안내](docs/BGM.md) |

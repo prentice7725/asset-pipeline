@@ -80,7 +80,7 @@ def test_one_reader_per_kind_and_no_guessing_from_file_names(image_box, summariz
     assert set(results._READERS) == set(results.KINDS) == set(readers.READERS)
     value, _, _ = image_box.portrait()
     path = image_box.save(value)
-    assert state(summarize(path, 'STATIC_RUN', image_box.root))[:2] == ('COMPLETED', 'HUMAN_REQUIRED')
+    assert state(summarize(path, 'STATIC_RUN', image_box.root))[:2] == ('COMPLETED', 'CANDIDATE')
     for kind in ('AUDIO_RUN', 'PIXEL64_BUILD', 'VARIANT', 'FACTORY_RECEIPT'):
         assert state(summarize(path, kind, image_box.root)) == ('UNKNOWN', 'NOT_ELIGIBLE', 'UNVERIFIED_RECORD')
     with pytest.raises(ValueError):
@@ -94,8 +94,8 @@ def test_image_normal_tampered_failed_and_legacy(image_box, summarize):
     path = image_box.save(value)
     assert not (image_box.run / 'execution.json').exists()  # a record from before execution.json
     normal = summarize(path, 'STATIC_RUN', image_box.root)
-    assert state(normal) == ('COMPLETED', 'HUMAN_REQUIRED', None)
-    assert {row['usage'] for row in normal['artifacts']} == {'CANDIDATE', 'REVIEW_ONLY'}
+    assert state(normal) == ('COMPLETED', 'CANDIDATE', None)
+    assert {row['usage'] for row in normal['artifacts']} == {'CANDIDATE', 'DIAGNOSTIC'}
     assert state(summarize(path, 'STATIC_RUN', image_box.root, expected_sha256='0' * 64)) == (
         'BLOCKED', 'NOT_ELIGIBLE', 'HASH_MISMATCH')
     png(out, color=(1, 2, 3, 255))
@@ -110,15 +110,14 @@ def test_image_normal_tampered_failed_and_legacy(image_box, summarize):
     assert state(outside) == ('BLOCKED', 'NOT_ELIGIBLE', 'OUTSIDE_ROOT')
 
 
-def test_pixel_still_review_states_are_not_promoted(pixel_run, summarize):
+def test_pixel_still_before_export_is_already_a_candidate(pixel_run, summarize):
     root = pixel_run
     path = root / 'run_manifest.json'
-    for status, gate, review in (('PIXEL_GATE_REVIEW_REQUIRED', 'NEEDS_REVIEW', 'TECHNICAL_REQUIRED'),
-                                 ('RESOLUTION_REVIEW_REQUIRED', 'PASS', 'RESOLUTION_REQUIRED')):
+    for status, gate in (('PIXEL_GATE_REVIEW_REQUIRED', 'NEEDS_REVIEW'), ('RESOLUTION_REVIEW_REQUIRED', 'PASS')):
         set_status(root, status, gate)
         result = summarize(path, 'STATIC_RUN', root)
-        assert state(result) == ('COMPLETED', review, None)
-        assert {row['usage'] for row in result['artifacts']} == {'REVIEW_ONLY'}
+        assert state(result) == ('COMPLETED', 'CANDIDATE', None) and result['technical_qa'] == gate
+        assert 'CANDIDATE' in {row['usage'] for row in result['artifacts']}
     set_status(root, 'FAILED', 'FAIL')  # an older failed run still lists its image under outputs
     result = summarize(path, 'STATIC_RUN', root)
     assert result['execution'] == 'FAILED' and {row['usage'] for row in result['artifacts']} <= {'DIAGNOSTIC'}
@@ -131,7 +130,7 @@ def test_audio_normal_tampered_failed_and_legacy(lab, summarize):
     _, run, _ = lab.create(make_rfx(lab.tmp / 'library/ui_confirm.rfx', seed=4242))
     path = run / 'run_manifest.json'
     normal = summarize(path, 'AUDIO_RUN', lab.tmp)
-    assert state(normal) == ('COMPLETED', 'LISTENING_REQUIRED', None) and normal['next_actions'] == ['REQUEST_LISTENING']
+    assert state(normal) == ('COMPLETED', 'CANDIDATE', None) and normal['next_actions'] == ['DECIDE']
     assert state(summarize(path, 'STATIC_RUN', lab.tmp)) == ('UNKNOWN', 'NOT_ELIGIBLE', 'UNVERIFIED_RECORD')
     # The same run without its execution record reads like a run made before the record existed.
     record = run / 'execution.json'
@@ -165,13 +164,14 @@ def test_pixel64_animation_normal_tampered_failed_and_approved(build, summarize)
     path = run / 'animation_manifest.json'
     assert not (run / 'execution.json').exists()
     normal = summarize(path, 'PIXEL64_BUILD', run.parent)
-    assert state(normal) == ('COMPLETED', 'HUMAN_REQUIRED', None)
+    assert state(normal) == ('COMPLETED', 'CANDIDATE', None)
     assert [row['role'] for row in normal['artifacts']][-5:] == ['SHEET', 'GODOT', 'PHASER', 'TIMING', 'REPORT']
     assert not (run / 'animation_approval.json').exists()
     rewrite_engine(run, loop=True)
-    assert state(summarize(path, 'PIXEL64_BUILD', run.parent)) == ('FAILED', 'NOT_ELIGIBLE', 'FINAL_GATE_FAILED')
+    looped = summarize(path, 'PIXEL64_BUILD', run.parent)  # the wrong loop flag is reported, not hidden
+    assert (state(looped), looped['technical_qa']) == (('COMPLETED', 'CANDIDATE', None), 'FAIL')
     rewrite_engine(run)
-    assert summarize(path, 'PIXEL64_BUILD', run.parent)['review'] == 'HUMAN_REQUIRED'
+    assert summarize(path, 'PIXEL64_BUILD', run.parent)['technical_qa'] == 'PASS'
     (run / '050_engine/attack.tres').write_text('changed', encoding='utf-8')
     assert state(summarize(path, 'PIXEL64_BUILD', run.parent)) == ('BLOCKED', 'NOT_ELIGIBLE', 'OUTPUT_DAMAGED')
     write(path, {**read(path), 'status': 'FAILED', 'error': 'synthetic'})
@@ -207,7 +207,7 @@ def test_factory_receipt_reports_the_run_not_the_receipt_label(factory_box, monk
     root, receipt, calls = factory_run(factory_box, monkeypatch, 'CANDIDATE_READY_REVIEW_REQUIRED')
     assert read(receipt)['status'] == 'CANDIDATE_REVIEW_REQUIRED'
     result = summarize(receipt, 'FACTORY_RECEIPT', root)
-    assert state(result) == ('COMPLETED', 'HUMAN_REQUIRED', None) and result['engine_status'] == 'CANDIDATE_READY_REVIEW_REQUIRED'
+    assert state(result) == ('COMPLETED', 'CANDIDATE', None) and result['engine_status'] == 'CANDIDATE_READY_REVIEW_REQUIRED'
     assert [(row['role'], row['usage']) for row in result['artifacts']] == [('IMAGE', 'CANDIDATE')]
     image = Path(result['artifacts'][0]['path'])
     png(image, color=(1, 2, 3, 255))
@@ -217,16 +217,16 @@ def test_factory_receipt_reports_the_run_not_the_receipt_label(factory_box, monk
 
 
 @pytest.mark.parametrize('status,line,expected', [
-    ('RESOLUTION_REVIEW_REQUIRED', 'PIXEL64', ('COMPLETED', 'RESOLUTION_REQUIRED', None)),
-    ('PIXEL_GATE_REVIEW_REQUIRED', 'PIXEL64', ('COMPLETED', 'TECHNICAL_REQUIRED', None)),
+    ('RESOLUTION_REVIEW_REQUIRED', 'PIXEL64', ('COMPLETED', 'CANDIDATE', None)),
+    ('PIXEL_GATE_REVIEW_REQUIRED', 'PIXEL64', ('COMPLETED', 'CANDIDATE', None)),
     ('SYNTHETIC_REVIEW_REQUIRED', 'NONPIXEL', ('UNKNOWN', 'NOT_ELIGIBLE', 'UNKNOWN_STATUS')),
     ('AUDIO_CANDIDATE_READY_REVIEW_REQUIRED', 'NONPIXEL', ('UNKNOWN', 'NOT_ELIGIBLE', 'UNKNOWN_STATUS'))])
-def test_factory_receipt_never_promotes_a_pending_or_unlisted_state(factory_box, monkeypatch, summarize, status, line, expected):
+def test_factory_receipt_reports_pending_states_as_candidates(factory_box, monkeypatch, summarize, status, line, expected):
     root, receipt, _ = factory_run(factory_box, monkeypatch, status, line)
     assert read(receipt)['status'] == 'CANDIDATE_REVIEW_REQUIRED'  # the adapter's label is unchanged
     result = summarize(receipt, 'FACTORY_RECEIPT', root)
     assert state(result) == expected
-    assert not any(row['usage'] in ('CANDIDATE', 'APPROVED_FOR_SCOPE') for row in result['artifacts'])
+    assert not any(row['usage'] == 'ADOPTED' for row in result['artifacts'])
 
 
 def test_failed_and_unfinished_factory_receipts(factory_box, monkeypatch, summarize):

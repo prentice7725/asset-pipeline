@@ -3,7 +3,7 @@
 Read-only. The reader re-reads the delivered files instead of trusting the manifest that
 wrote them: frame order and count, selected indices, pivot, tag, timing, loop, sheet bounds
 and hashes. Review exports are not a game import: no Godot load or Phaser playback evidence
-is recorded by the engine, so target import stays NOT_RUN and ``game_ready`` stays false.
+is recorded by the engine, so target import stays NOT_RUN; ``game_ready`` follows adoption.
 """
 import json
 from pathlib import Path
@@ -28,9 +28,9 @@ def _load(path):
 
 def _finish(result, plan, resolver, role, bundle_id, within):
     """Attach the requested role or bundle. ``plan`` rows are (id, role, path, expected_sha256)."""
-    if result['execution'] != 'COMPLETED' or result['review'] not in ('HUMAN_REQUIRED', 'APPROVED_FOR_SCOPE'):
+    if result['execution'] != 'COMPLETED':
         return attach(result, {'artifacts': [], 'blocked_reason': None})
-    usage = 'APPROVED_FOR_SCOPE' if result['review'] == 'APPROVED_FOR_SCOPE' else 'CANDIDATE'
+    usage = 'ADOPTED' if result['review'] == 'ADOPTED' else 'CANDIDATE'
     try:
         rows = [selection.describe(id, name, path, usage, resolver=resolver, within=within,
                                    bundle_id=bundle_id, expected_sha256=expected)
@@ -59,7 +59,6 @@ def read_motion64(record, *, resolver, role=None):
     blocks the bundle. A valid ``animation_approval.json`` is the only source of approval.
     ``role`` is one role, a list of roles, or None for the whole bundle.
     """
-    from ..pipelines.pixel_static.approval import validate_static_master_approval
     from ..pixel import motion64
     manifest = _load(record)
     if manifest.get('kind') != 'PIXEL64_MOTION_ANIMATION':
@@ -72,11 +71,10 @@ def read_motion64(record, *, resolver, role=None):
         steps = manifest.get('steps') or []
         gate = 'PASS' if steps and all(step.get('status') == 'PASS' for step in steps) else 'FAIL'
         try:
-            master, approval = resolver(manifest['master']), resolver(manifest['approval_record'])
-            if (motion64._sha(master) != manifest['master_sha256']
-                    or motion64._sha(approval) != manifest['approval_record_sha256']):
-                raise ValueError('changed')
-            validate_static_master_approval(master, approval, resolver)
+            resolved = {**manifest, 'master': resolver(manifest['master'])}
+            if manifest.get('approval_record'):
+                resolved['approval_record'] = resolver(manifest['approval_record'])
+            motion64.recheck_master(resolved, resolver)
         except ERRORS:
             evidence['source_intact'] = False
         try:
@@ -91,7 +89,7 @@ def read_motion64(record, *, resolver, role=None):
                 evidence['bundle_valid'] = False
             if 'LOOP_RULE' in problems:
                 gate = 'FAIL'
-            if not problems:
+            if not problems - {'LOOP_RULE'}:  # a wrong loop flag is reported in technical_qa, files stay visible
                 plan = [(f'frame-{i:04d}', 'FRAME', path, None) for i, path in enumerate(seen['frames'])]
                 plan += _engine_plan(seen['engine']['files'])
         evidence['final_gate'] = gate

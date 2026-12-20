@@ -17,8 +17,10 @@ wrong types, unknown tools, and invalid briefs are rejected before execution.
 `asset_continue_animation` was removed on 2026-12-20 together with the animation paths.
 
 Responses are structuredContent objects. Details remain in manifest/file references;
-logs and raw images are not embedded. REVIEW_REQUIRED retains raw engine_status
-and game_ready=false. Launch acceptance is not PASS. Malformed requests use MCP
+logs and raw images are not embedded. REVIEW_REQUIRED retains raw engine_status.
+`result_v1.review` is CANDIDATE until a person records ADOPTED or REJECTED in the adoption ledger
+(`adoptions.jsonl` next to `output_root`, or `adoption_ledger` in the adapter config); `game_ready` is true
+only for ADOPTED. Launch acceptance is not PASS. Malformed requests use MCP
 tool errors; valid requests with missing production requirements return BLOCKED.
 
 M1 adds fields to existing results only. CLI-provider runs

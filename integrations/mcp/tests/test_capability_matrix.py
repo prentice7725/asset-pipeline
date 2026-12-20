@@ -63,14 +63,14 @@ def test_registry_status_and_real_evidence_are_reported_separately(offline):
     table = offline['capabilities_v1']
     pixel64 = one(table, workflow_id='krea2_pixel64')
     assert (pixel64['registry_status'], pixel64['evidence'], pixel64['selection']) == ('VALIDATED', 'REAL_VERIFIED', 'explicit_only')
-    assert pixel64['requirements'] == ['EXPLICIT_WORKFLOW_ID'] and 'STATIC_APPROVAL' in pixel64['review_required']
+    assert pixel64['requirements'] == ['EXPLICIT_WORKFLOW_ID'] and pixel64['review_required'] == ['ADOPTION']
     active = one(table, workflow_id='anima_base')
     assert (active['registry_status'], active['evidence']) == ('ACTIVE', 'UNKNOWN')  # ACTIVE is not proof by itself
     assert one(table, workflow_id='audio_stable_audio_3_medium')['evidence'] == 'REAL_VERIFIED'
     for workflow in ('audio_yue2_bgm', 'sfx_rfxgen'):
         row = one(table, workflow_id=workflow)
         assert (row['registry_status'], row['evidence']) == ('EXPERIMENTAL', 'CONTRACT_ONLY')
-        assert 'ALLOW_EXPERIMENTAL' in row['requirements'] and row['review_required'] == ['LISTENING_REVIEW']
+        assert 'ALLOW_EXPERIMENTAL' in row['requirements'] and row['review_required'] == ['ADOPTION']
     assert 'EXPLICIT_RFX_FILE' in one(table, workflow_id='sfx_rfxgen')['requirements']
 
 
@@ -84,7 +84,8 @@ def test_environment_is_unknown_unless_it_was_actually_checked(offline, monkeypa
     reachable = matrix(registry, environment={'comfyui': {'ready': True}}, providers={})
     assert {row['environment'] for row in rows(reachable, interface='MCP') if registry[row['workflow_id']].get('engine', 'comfyui') == 'comfyui'} == {'UNKNOWN'}
     nothing = matrix(registry)
-    assert {row['environment'] for row in nothing['rows']} == {'UNKNOWN'}
+    assert {row['environment'] for row in nothing['rows'] if row['operation'] != 'ADOPT'} == {'UNKNOWN'}
+    assert {row['environment'] for row in rows(nothing, operation='ADOPT')} == {'READY'}  # needs no tool
     validate_matrix(nothing)
 
 
@@ -94,8 +95,29 @@ def test_cli_only_paths_are_not_offered_as_mcp_calls(offline):
     assert (pixel64['interface'], pixel64['actions'], pixel64['workflow_id']) == ('CLI_ONLY', ['walk', 'idle', 'attack'], None)
     assert not rows(table, output_class='PIXEL_ANIMATION', interface='MCP')
     assert not any(row['output_class'] == 'NONPIXEL_ANIMATION' for row in table['rows'])
-    for operation in ('STATIC_APPROVAL', 'AGENT_EDIT', 'REFERENCE_EDIT', 'LISTENING_REVIEW'):
+    for operation in ('AGENT_EDIT', 'REFERENCE_EDIT', 'ADOPT'):
         assert {row['interface'] for row in rows(table, operation=operation)} == {'CLI_ONLY'}
+    assert {row['output_class'] for row in rows(table, operation='ADOPT')} == {
+        'NONPIXEL_IMAGE', 'PIXEL_STATIC', 'PIXEL_ANIMATION', 'SFX', 'BGM'}
+    assert not rows(table, operation='STATIC_APPROVAL') and not rows(table, operation='LISTENING_REVIEW')
+
+
+def test_finished_runs_on_record_are_reported_as_real_runs(tmp_path):
+    from assetpipe.results.capabilities import completed_runs
+    for name, workflow, status in (('a', 'codex_imagegen', 'CANDIDATE_READY_REVIEW_REQUIRED'),
+                                   ('b', {'id': 'codex_imagegen'}, 'CANDIDATE_READY_REVIEW_REQUIRED'),
+                                   ('c', {'id': 'grok_imagine'}, 'FAILED'), ('d', {'id': 'sfx_rfxgen'}, 'RUNNING')):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / 'run_manifest.json').write_text(json.dumps({'workflow': workflow, 'status': status}),
+                                                           encoding='utf-8')
+    (tmp_path / 'e').mkdir()
+    (tmp_path / 'e/run_manifest.json').write_text('{broken', encoding='utf-8')
+    runs = completed_runs([tmp_path])
+    assert runs == {'codex_imagegen': 2}
+    table = validate_matrix(matrix(load_registry(ROOT), runs=runs))
+    assert one(table, workflow_id='codex_imagegen')['evidence'] == 'REAL_RUNS'
+    assert one(table, workflow_id='grok_imagine')['evidence'] == 'CONTRACT_ONLY'  # a failed run is not evidence
+    assert one(table, workflow_id='krea2_pixel64')['evidence'] == 'REAL_VERIFIED'
 
 
 def test_demoted_workflow_needs_new_consent_and_is_not_real_verified(monkeypatch):

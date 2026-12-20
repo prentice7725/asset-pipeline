@@ -134,17 +134,15 @@ def test_failed_run_files_are_for_inspection_only(host):
     assert {row['usage'] for row in v1['artifacts']} <= {'DIAGNOSTIC'} and 'private' not in json.dumps(v1)
 
 
-@pytest.mark.parametrize('status,review', [('RESOLUTION_REVIEW_REQUIRED', 'RESOLUTION_REQUIRED'),
-                                           ('PIXEL_GATE_REVIEW_REQUIRED', 'TECHNICAL_REQUIRED')])
-def test_pending_technical_and_resolution_reviews_offer_nothing_to_adopt(host, status, review):
+@pytest.mark.parametrize('status', ['RESOLUTION_REVIEW_REQUIRED', 'PIXEL_GATE_REVIEW_REQUIRED'])
+def test_pending_technical_and_resolution_reviews_are_candidates(host, status):
     run = host.plant(output_class='PIXEL_STATIC')
     out = host.image(run)
     host.plant('STARTING', host.manifest(status, [out], output_class='PIXEL_STATIC'), output_class='PIXEL_STATIC')
     result = host.inspect()
-    assert (result['status'], result['engine_status'], result['outputs']) == ('REVIEW_REQUIRED', status, [])
-    assert result['review_files'] == [str(out)] and result['review_items'] == [status]
-    assert (result['result_v1']['execution'], result['result_v1']['review']) == ('COMPLETED', review)
-    assert not any(row['usage'] in ('CANDIDATE', 'APPROVED_FOR_SCOPE') for row in result['result_v1']['artifacts'])
+    assert (result['status'], result['engine_status'], result['outputs']) == ('REVIEW_REQUIRED', status, [str(out)])
+    assert (result['result_v1']['execution'], result['result_v1']['review']) == ('COMPLETED', 'CANDIDATE')
+    assert not any(row['usage'] == 'ADOPTED' for row in result['result_v1']['artifacts'])
 
 
 def test_a_verified_candidate_keeps_the_existing_fields(host):
@@ -157,12 +155,29 @@ def test_a_verified_candidate_keeps_the_existing_fields(host):
     assert (result['status'], result['outputs'], result['run_id']) == ('REVIEW_REQUIRED', [str(out)], RUN)
     assert 'review_files' not in result and result['game_ready'] is False
     v1 = result['result_v1']
-    assert (v1['execution'], v1['review'], v1['next_actions']) == ('COMPLETED', 'HUMAN_REQUIRED', ['REQUEST_HUMAN_REVIEW'])
+    assert (v1['execution'], v1['review'], v1['next_actions']) == ('COMPLETED', 'CANDIDATE', ['DECIDE'])
     assert [(row['role'], row['usage'], row['sha256']) for row in v1['artifacts']] == [('IMAGE', 'CANDIDATE', digest(out))]
     # One changed byte: the old field is emptied too, so an older consumer cannot adopt it.
     Image.new('RGBA', (8, 8), (1, 2, 3, 255)).save(out)
     result = host.inspect()
     assert result['outputs'] == [] and result['result_v1']['execution'] == 'BLOCKED'
+
+
+def test_a_person_s_ledger_decision_is_read_back(host):
+    from assetpipe import adoption
+    run = host.plant()
+    out = host.image(run)
+    host.plant('STARTING', host.manifest('CANDIDATE_READY_REVIEW_REQUIRED', [out]))
+    adapter = Adapter(host.config)
+    assert adapter.ledger == host.output.parent / 'adoptions.jsonl'
+    adoption.decide(adapter.ledger, out, 'ADOPTED', reason='fits the scene')
+    v1 = adapter.inspect(RUN)['result_v1']
+    assert (v1['review'], v1['next_actions'], v1['game_ready']) == ('ADOPTED', ['USE'], True)
+    assert [row['usage'] for row in v1['artifacts']] == ['ADOPTED']
+    adoption.decide(adapter.ledger, out, 'REJECTED', reason='second look')
+    assert adapter.inspect(RUN)['result_v1']['review'] == 'REJECTED'
+    Image.new('RGBA', (8, 8), (1, 2, 3, 255)).save(out)  # changed bytes: the decision no longer applies
+    assert adapter.inspect(RUN)['result_v1']['execution'] == 'BLOCKED'
 
 
 def test_run_recorded_for_another_project_is_blocked(host):
@@ -184,7 +199,7 @@ def test_legacy_animation_run_is_classified_without_files(host):
                output_class='PIXEL_ANIMATION')
     result = host.inspect()
     assert (result['status'], result['outputs']) == ('REVIEW_REQUIRED', [str(out)])  # legacy path unchanged
-    assert (result['result_v1']['review'], result['result_v1']['artifacts']) == ('HUMAN_REQUIRED', [])
+    assert (result['result_v1']['review'], result['result_v1']['artifacts']) == ('CANDIDATE', [])
 
 
 def test_run_recorded_for_another_asset_is_blocked(host):
@@ -196,8 +211,8 @@ def test_run_recorded_for_another_asset_is_blocked(host):
     assert (result['result_v1']['execution'], result['result_v1']['blocked_reason']['code']) == ('BLOCKED', 'BUNDLE_INVALID')
 
 
-@pytest.mark.parametrize('listening,adoptable', [(None, True), ('LISTENED', True), ('HOLD', False)])
-def test_audio_on_listening_hold_is_not_listed_for_adoption(listening, adoptable):
+@pytest.mark.parametrize('listening,adoptable', [(None, True), ('LISTENED', True), ('HOLD', True)])
+def test_audio_listening_notes_leave_the_file_adoptable(listening, adoptable):
     from assetpipe.results import classify
     evidence = {'final_gate': 'PASS', **({'listening': listening} if listening else {})}
     summary = classify('AUDIO_CANDIDATE_READY_REVIEW_REQUIRED', 'SFX', evidence)

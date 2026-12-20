@@ -28,7 +28,7 @@ stdio MCP 명령은 호스트 `PATH`에 `assetpipe-mcp`가 있고 `ASSETPIPE_MCP
 
 도구 6개와 입력 스키마는 그대로입니다. 응답에 두 객체가 추가됩니다.
 
-- `asset_inspect_run` → `result_v1`: 실행·검수 상태와 역할별 파일. 실패·미확정·기술 검토·해상도 검토 상태에서는 기존 `outputs`가 비고, 파일은 열람용 `review_files`에만 실립니다. 끝났는지 알 수 없는 실행은 `status: FAILED`, `error_code: RUN_STATE_UNKNOWN`이며 같은 `run_id`만 다시 조회합니다(재제출 금지).
+- `asset_inspect_run` → `result_v1`: 실행·검수 상태와 역할별 파일. 끝난 run의 파일은 검사 결과와 상관없이 후보로 `outputs`에 실리고, 실패·미확정 상태에서는 `outputs`가 비고 열람용 `review_files`에만 실립니다. `result_v1.review`는 사람이 채택 장부에 기록한 결정(ADOPTED·REJECTED)을 보여 줍니다. 끝났는지 알 수 없는 실행은 `status: FAILED`, `error_code: RUN_STATE_UNKNOWN`이며 같은 `run_id`만 다시 조회합니다(재제출 금지).
 - `asset_capabilities` → `capabilities_v1`: 출력 종류·workflow·인터페이스별 지원 범위. `CLI_ONLY` 행은 MCP로 호출하지 않으며, 이 표는 실행 권한을 주지 않습니다.
 
 호스트별 설정 예시와 읽는 법은 엔진 저장소의 `plugin/references/HOST_CONNECTIONS.md`에 있습니다(로컬 설치 준비 스크립트의 복사 목록에는 아직 없습니다).

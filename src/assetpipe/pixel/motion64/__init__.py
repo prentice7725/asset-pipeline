@@ -427,24 +427,51 @@ def pack_sheet(frame_paths, output, source_indices):
             for i, source in enumerate(source_indices)]
 
 
-def build_animation(*, master, approval_record, video, selection_path, output, config, asset_id):
-    """Approved master + one motion video + reviewed selection -> 64px animation candidate (REVIEW_REQUIRED)."""
+def check_master(master, approval_record=None, adoption=None, resolver=None):
+    """The master must be adopted: by an older static approval record, or by an adoption-ledger entry
+    (``adoption``) on exactly these bytes. Returns the basis to record in the manifest."""
+    from ...pipelines.pixel_static.approval import validate_static_master_approval
+    master = Path(master)
+    if approval_record is not None:
+        validate_static_master_approval(master, approval_record, resolver)
+        return {'approval_record': str(Path(approval_record).resolve()), 'approval_record_sha256': _sha(approval_record),
+                'adoption': None}
+    if (not isinstance(adoption, dict) or adoption.get('decision') != 'ADOPTED'
+            or adoption.get('sha256') != _sha(master)):
+        raise ValueError('PIXEL64_MOTION_MASTER_NOT_ADOPTED: adopt the 64px master first (assetpipe adopt FILE)')
+    return {'approval_record': None, 'approval_record_sha256': None,
+            'adoption': {key: adoption[key] for key in ('sha256', 'by', 'reason', 'at')}}
+
+
+def recheck_master(manifest, resolver=None):
+    """The master and its basis still match what the build recorded."""
+    if _sha(manifest['master']) != manifest['master_sha256']:
+        raise ValueError('PIXEL64_MOTION_APPROVAL_MASTER_CHANGED')
+    if manifest.get('approval_record'):
+        from ...pipelines.pixel_static.approval import validate_static_master_approval
+        if _sha(manifest['approval_record']) != manifest['approval_record_sha256']:
+            raise ValueError('PIXEL64_MOTION_APPROVAL_MASTER_CHANGED')
+        validate_static_master_approval(manifest['master'], manifest['approval_record'], resolver)
+    elif (manifest.get('adoption') or {}).get('sha256') != manifest['master_sha256']:
+        raise ValueError('PIXEL64_MOTION_MASTER_NOT_ADOPTED')
+
+
+def build_animation(*, master, approval_record=None, video, selection_path, output, config, asset_id, adoption=None):
+    """Adopted master + one motion video + reviewed selection -> 64px animation candidate."""
     from ..._ported.pixel_gate.analyzer import analyze_image
     from ..._ported.pixel_gate.report import write_report
     from ...motion.exports import write_engine_resources
     from ...motion.extractor import decode_direct_reference
-    from ...pipelines.pixel_static.approval import validate_static_master_approval
     from ...providers.aseprite import AsepriteProvider
     master, video, output = Path(master).resolve(), Path(video).resolve(), Path(output).resolve()
-    validate_static_master_approval(master, approval_record)
+    basis = check_master(master, approval_record, adoption)
     video_sha = _sha(video)
     selection = validate_selection(selection_path, video_sha)
     output.mkdir(parents=True, exist_ok=False)
     action = selection['action']
     manifest = {'kind': 'PIXEL64_MOTION_ANIMATION', 'asset_id': asset_id, 'action': action, 'loop': ACTIONS[action]['loop'],
                 'durations_ms': selection['durations_ms'], 'status': 'RUNNING',
-                'master': str(master), 'master_sha256': _sha(master), 'approval_record': str(Path(approval_record).resolve()),
-                'approval_record_sha256': _sha(approval_record), 'video': str(video), 'video_sha256': video_sha,
+                'master': str(master), 'master_sha256': _sha(master), **basis, 'video': str(video), 'video_sha256': video_sha,
                 'selection': str(Path(selection_path).resolve()), 'selection_sha256': selection['sha256'],
                 'frames_selected': selection['frames'], 'fps': selection['fps'], 'steps': [], 'created_at': now()}
     write(output / 'animation_manifest.json', manifest)
@@ -562,7 +589,6 @@ def approve_animation(run, *, reviewed_by, reason, aseprite_reviewed):
     """Human approval of a 64px walk candidate. Re-checks the static approval, the frame hashes in the
     pixelize report and that every gate passed, then pins every delivered file by hash."""
     from ...manifests import write_new
-    from ...pipelines.pixel_static.approval import validate_static_master_approval
     if not aseprite_reviewed or not str(reviewed_by).strip() or not str(reason).strip():
         raise ValueError('PIXEL64_MOTION_APPROVAL_INCOMPLETE: Aseprite review, reviewer and reason are required')
     run = Path(run).resolve()
@@ -571,9 +597,7 @@ def approve_animation(run, *, reviewed_by, reason, aseprite_reviewed):
         raise ValueError('PIXEL64_MOTION_APPROVAL_STATUS: only an export-ready animation candidate can be approved')
     if any(step.get('status') != 'PASS' for step in manifest['steps']):
         raise ValueError('PIXEL64_MOTION_APPROVAL_GATE: a recorded step did not pass')
-    validate_static_master_approval(manifest['master'], manifest['approval_record'])
-    if _sha(manifest['master']) != manifest['master_sha256'] or _sha(manifest['approval_record']) != manifest['approval_record_sha256']:
-        raise ValueError('PIXEL64_MOTION_APPROVAL_MASTER_CHANGED')
+    recheck_master(manifest)
     report = json.loads((run / '020_pixel64/pixelize_report.json').read_text(encoding='utf-8'))
     if any(_sha(frame['path']) != frame['sha256'] for frame in report['frames']):
         raise ValueError('PIXEL64_MOTION_APPROVAL_FRAMES_CHANGED')
@@ -590,8 +614,7 @@ def approve_animation(run, *, reviewed_by, reason, aseprite_reviewed):
 
 
 def validate_animation_approval(run):
-    """Every pinned file must still match; the static approval underneath must still validate."""
-    from ...pipelines.pixel_static.approval import validate_static_master_approval
+    """Every pinned file must still match; the master's adoption underneath must still hold."""
     run = Path(run).resolve()
     record = json.loads((run / 'animation_approval.json').read_text(encoding='utf-8'))
     if record.get('status') != 'APPROVED_PIXEL64_ANIMATION' or not record.get('aseprite_reviewed'):
@@ -600,9 +623,10 @@ def validate_animation_approval(run):
         if not Path(item['path']).is_file() or _sha(item['path']) != item['sha256']:
             raise ValueError(f"PIXEL64_MOTION_APPROVAL_FILE_CHANGED: {item['path']}")
     manifest = json.loads((run / 'animation_manifest.json').read_text(encoding='utf-8'))
-    validate_static_master_approval(manifest['master'], record['static_approval_record'])
-    if _sha(record['static_approval_record']) != record['static_approval_record_sha256']:
+    if (record['static_approval_record'] != manifest.get('approval_record')
+            or record['static_approval_record_sha256'] != manifest.get('approval_record_sha256')):
         raise ValueError('PIXEL64_MOTION_APPROVAL_MASTER_CHANGED')
+    recheck_master(manifest)
     return record
 
 

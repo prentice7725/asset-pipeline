@@ -114,8 +114,8 @@
       },
       "expect": {
         "execution": "COMPLETED",
-        "review": "HUMAN_REQUIRED",
-        "action": "REQUEST_HUMAN_REVIEW",
+        "review": "CANDIDATE",
+        "action": "DECIDE",
         "game_ready": false
       }
     },
@@ -142,8 +142,8 @@
       },
       "expect": {
         "execution": "COMPLETED",
-        "review": "TECHNICAL_REQUIRED",
-        "action": "REQUEST_TECHNICAL_REVIEW",
+        "review": "CANDIDATE",
+        "action": "DECIDE",
         "game_ready": false
       }
     },
@@ -156,8 +156,8 @@
       },
       "expect": {
         "execution": "COMPLETED",
-        "review": "RESOLUTION_REQUIRED",
-        "action": "REQUEST_RESOLUTION_REVIEW",
+        "review": "CANDIDATE",
+        "action": "DECIDE",
         "game_ready": false
       }
     },
@@ -171,9 +171,9 @@
       },
       "expect": {
         "execution": "COMPLETED",
-        "review": "APPROVED_FOR_SCOPE",
-        "action": "CHECK_TARGET_IMPORT",
-        "game_ready": false
+        "review": "ADOPTED",
+        "action": "USE",
+        "game_ready": true
       }
     },
     {
@@ -201,9 +201,9 @@
         "final_gate": "FAIL"
       },
       "expect": {
-        "execution": "FAILED",
-        "review": "NOT_ELIGIBLE",
-        "action": "INSPECT_FAILURE",
+        "execution": "COMPLETED",
+        "review": "CANDIDATE",
+        "action": "DECIDE",
         "game_ready": false
       }
     },
@@ -217,8 +217,8 @@
       },
       "expect": {
         "execution": "COMPLETED",
-        "review": "LISTENING_REQUIRED",
-        "action": "REQUEST_LISTENING",
+        "review": "CANDIDATE",
+        "action": "DECIDE",
         "game_ready": false
       }
     },
@@ -231,8 +231,8 @@
       },
       "expect": {
         "execution": "COMPLETED",
-        "review": "HOLD",
-        "action": "INSPECT_FAILURE",
+        "review": "CANDIDATE",
+        "action": "DECIDE",
         "game_ready": false
       }
     },

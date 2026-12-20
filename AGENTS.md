@@ -13,7 +13,8 @@ propose removing it instead of working around it.
 3. **Hashes in and out.** Every run records its inputs (sources, references, workflow, parameters) and
    outputs with SHA-256.
 
-Results are candidates until the user adopts or rejects them. Adoption is the user's: never write an
+Results are candidates until the user adopts or rejects them (`assetpipe adopt|reject FILE`, one ledger for
+every output). Checks are reported, not used to hide candidates. Adoption is the user's: never write an
 approval or adoption record for them, and never report a failed check as passed.
 
 ## What exists

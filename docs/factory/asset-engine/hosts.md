@@ -68,9 +68,9 @@ ROUTED만으로 설치·모델 가용성이나 생성 성공을 주장하지 않
 
 **소유** — src/assetpipe/api.py, 신규 src/assetpipe/results/capabilities.py, integrations/mcp/tests/test_capability_matrix.py. H1은 result_v1을 조립하고 H2는 기능표만 조립한다.
 
-- 기존 응답에 capabilities_v1을 더한다. 행 키는 (output_class, workflow_id, interface, operation). registry_status, selection, environment, evidence, requirements, actions, review_required를 구분한다. environment는 READY/BLOCKED/UNKNOWN, evidence는 CONTRACT_ONLY/OFFLINE_TESTED/REAL_VERIFIED/UNKNOWN. 현재 요청의 실행 권한은 capabilities에서 부여하지 않는다.
+- 기존 응답에 capabilities_v1을 더한다. 행 키는 (output_class, workflow_id, interface, operation). registry_status, selection, environment, evidence, requirements, actions, review_required를 구분한다. environment는 READY/BLOCKED/UNKNOWN, evidence는 CONTRACT_ONLY/OFFLINE_TESTED/REAL_RUNS/REAL_VERIFIED/UNKNOWN. REAL_RUNS는 검증 기록은 없지만 output_root 아래에 끝난 run 기록이 있다는 뜻이다. review_required는 생성 행 모두 ADOPTION이다. 현재 요청의 실행 권한은 capabilities에서 부여하지 않는다.
 - registry.load_registry의 유효 상태와 기존 diagnose 결과를 읽는다. 모델·노드·도구를 확인하지 못하면 UNKNOWN이다. ComfyUI 접속만으로 특정 그래프를 READY로 만들지 않는다. ACTIVE와 REAL_VERIFIED를 독립 표시한다. 설치된 서버가 새 기능표를 제공하지 않으면 해당 기능은 미확인으로 남긴다.
-- [기존 API](../../../src/assetpipe/api.py)의 레거시 walk 제한을 명시하고 Pixel64 walk/idle/attack은 CLI_ONLY로 표시한다. NONPIXEL_ANIMATION은 CLI의 고정 motion-job만, 승인·편집·청취는 기존 CLI 또는 사용자 단계로 표시한다. BGM/rfxgen의 실증 근거가 없으면 CONTRACT_ONLY로 남긴다.
+- [기존 API](../../../src/assetpipe/api.py)의 레거시 walk 제한을 명시하고 Pixel64 walk/idle/attack은 CLI_ONLY로 표시한다. 편집은 CLI_ONLY, 채택(ADOPT)은 출력 종류마다 사람이 하는 CLI 단계로 표시한다. BGM/rfxgen의 실증 근거가 없으면 CONTRACT_ONLY로 남긴다.
 - 응답에 전체 로그·프롬프트·Base64·비밀값을 추가하지 않는다. 호스트는 요약만 모델에 전달하고 상세 자료는 명시된 허용 경로로 필요할 때만 읽는다. 테스트는 고정 fixture의 직렬화 크기 전후와 누락 필드를 기록한다. 기존 상세 필드 삭제는 별도 호환성 변경이다.
 
 ## 4. H3 · Codex, Claude Code, Gemini CLI 연결

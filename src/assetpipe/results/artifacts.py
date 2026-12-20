@@ -7,7 +7,7 @@ import hashlib
 
 from .state import ROLES, USAGES, reason, validate_artifact
 
-SELECTABLE = ('CANDIDATE', 'APPROVED_FOR_SCOPE')
+SELECTABLE = ('CANDIDATE', 'ADOPTED')
 MULTIPLE = ('FRAME',)  # roles that may repeat inside one bundle
 STAGE = 'ARTIFACT_SELECTION'
 

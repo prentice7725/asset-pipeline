@@ -12,35 +12,35 @@
 - 새 레지스트리 항목은 EXPERIMENTAL, explicit_only다. 이 경로는 CLI 전용이고 MCP 도구가 아니다.
 - 생성은 예약한 run마다 한 번이다. 재시도·대체 경로는 없다. 검증 생성은 기록만 하면 횟수 제한이 없다
   (2026-10-29 결정). 실패한 게이트는 원인을 고친 뒤 별도 run으로만 다시 한다.
-- 결과는 후보다. 사람이 Aseprite에서 검토하기 전에는 승인되지 않는다(HUMAN_REQUIRED).
+- 결과는 후보다. 채택은 사람이 한다(`assetpipe adopt` 또는 `pixel64-motion-approve`).
 
 ## 흐름
 
 ```text
-승인된 64px Static Master (approval_record.json)
-→ A1 레퍼런스: 승인된 불투명 마스터를 정수 배율 nearest로 768×768로 키운다(여백 0, 마스터 배경색 그대로 기록)
+채택한 64px 마스터 (채택 장부의 ADOPTED, 또는 예전 approval_record.json)
+→ A1 레퍼런스: 채택한 불투명 마스터를 정수 배율 nearest로 768×768로 키운다(여백 0, 마스터 배경색 그대로 기록)
 → A2 영상: MiniMax H3 R2V 한 번 (walk 프롬프트, 고정 seed)
 → A3 프레임 선택: 접촉 시트를 보고 사람이 위상별 프레임 번호를 고른다(selection.json, reviewed_by)
 → A4 픽셀화: 프레임마다 피사체 상자 → 마스터와 같은 높이로 축소 → 발 기준선 정렬 → 64×64
           → 마스터 팔레트로 고정 → 이진 알파
 → A5 검사: 프레임별 Pixel Gate(마스터 팔레트), 정체성·흔들림 보고서
 → A6 납품: Aseprite 태그 `walk` 왕복, Godot/Phaser 내보내기, 리뷰 아틀라스
-→ 사람 검토 (Aseprite) → 승인 기록
+→ 사람이 채택 또는 거절
 ```
 
 ## 단계
 
-### A0. 캐릭터 마스터 승인 (사람)
+### A0. 캐릭터 마스터 채택 (사람)
 
-지금 승인된 마스터는 동전·열쇠 같은 소품뿐이다. 채택한 캐릭터 하나를 `review-resolution` →
-`export-static` → Aseprite 확인 → `approve-static --transparent`로 승인한다. 걷기를 보려면 측면이나 3/4 측면
-캐릭터가 낫다. 정면 캐릭터는 다리 교차가 잘 안 보인다.
+마음에 드는 64px 마스터 PNG를 `assetpipe adopt FILE --reason "..."`로 채택한다. 이후 명령에는 `--run` 대신
+`--master FILE`을 준다. 예전 `approve-static` 승인이 있는 run은 `--run`으로 그대로 쓸 수 있다. 걷기를 보려면 측면이나
+3/4 측면 캐릭터가 낫다. 정면 캐릭터는 다리 교차가 잘 안 보인다.
 
 ### A1·A2. 레퍼런스와 모션 영상
 
-- 레퍼런스는 승인된 마스터의 해시를 기록하고, 배율·여백·배경색을 manifest에 남긴다.
+- 레퍼런스는 채택한 마스터의 해시를 기록하고, 배율·여백·배경색을 manifest에 남긴다.
 - 영상 run은 그래프 해시, 모델 이름, 프롬프트, seed, 레퍼런스 해시를 기록한다. 영상 파일은 workspace에만 둔다.
-- 생성 전에 승인 기록을 `validate_approval`로 다시 확인한다. 승인이 없거나 바뀌었으면 제출하지 않는다.
+- 생성 전에 채택을 다시 확인한다. 채택이 없거나 마스터 바이트가 바뀌었으면 제출하지 않는다.
 
 ### A3. 프레임 선택
 
@@ -67,12 +67,12 @@
 
 - 기존 `AsepriteProvider.export`로 `walk` 태그 마스터와 시트를 만들고 RGBA 일치를 확인한다.
 - Godot/Phaser 내보내기는 기존 `assetpipe.motion.exports`를 쓴다(새 엔진 형식을 만들지 않는다).
-- 상태는 `EXPORT_READY_REVIEW_REQUIRED`에서 멈춘다. 애니메이션 승인 기록은 사람이 Aseprite에서 확인한 뒤에만 쓴다.
+- 상태는 `EXPORT_READY_REVIEW_REQUIRED`(후보)에서 멈춘다. 루프 규칙 위반 같은 검사 결과는 technical_qa에 보이고, 채택은 사람이 한다.
 
 ## 구현 순서
 
 1. A4·A5 오프라인 먼저: 합성 프레임으로 픽셀화·검사·내보내기를 테스트한다. 생성 0회.
-2. A0: 사용자가 캐릭터 마스터 하나를 승인한다.
+2. A0: 사용자가 캐릭터 마스터 하나를 채택한다.
 3. A1·A2: 레지스트리 항목과 레퍼런스·영상 제출. 실제 영상 한 번.
 4. A3 → A6: 그 영상으로 끝까지 실행하고 수치를 기록한다. 사용자가 Aseprite에서 판정한다.
 5. 결과에 따라 기준값을 정하거나, 다른 캐릭터나 seed로 별도 검증 run을 계획한다.

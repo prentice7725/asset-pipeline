@@ -21,7 +21,7 @@ def factory_execute(request_path, root, *, authorize_generation=False, seed=None
     return execute_file(request_path, root, authorize_generation=authorize_generation,
                         seed=seed, allowed_roots=allowed_roots)
 
-def capabilities(root):
+def capabilities(root, run_roots=()):
     registry = load_registry(root)
     config = load_config(Path(root) / 'config/pipeline.yaml')
     comfy_url = config.section('comfyui').get('base_url', 'http://127.0.0.1:8188')
@@ -48,10 +48,11 @@ def capabilities(root):
                  **diagnose_providers(config, CLI_ENGINES)}
     external = {k: {'engine': v['engine'], 'status': v['status'], 'selection': v.get('selection'), 'capabilities': v['capabilities'], 'validation': v.get('validation', {}).get('status')}
         for k, v in registry.items() if v.get('engine', 'comfyui') != 'comfyui'}
-    from .results.capabilities import matrix
+    from .results.capabilities import completed_runs, matrix
     environment = {'comfyui': comfy, 'aseprite': aseprite, 'ffmpeg': {'ready': bool(shutil.which('ffmpeg'))}}
     # capabilities_v1: 인터페이스별 실제 지원 범위. 실행 권한을 주지 않으며 기존 필드는 그대로 둔다.
-    return {'capabilities_v1': matrix(registry, environment=environment, providers=readiness),
+    runs = completed_runs(run_roots) if run_roots else None
+    return {'capabilities_v1': matrix(registry, environment=environment, providers=readiness, runs=runs),
         'supported_output_classes': OUTPUT_CLASSES, 'input_types': ['DIRECT_PROMPT', 'REFERENCE_IMAGE', 'PROJECT_SOURCES'],
         'active_workflows': {k: {'output_class': v['output_class'], 'capabilities': v['capabilities'], 'tags': v['tags']} for k, v in registry.items() if v['status'] == 'ACTIVE'},
         # VALIDATED: 실제 생성 증거가 지금 그래프와 맞는 워크플로. workflow id로 지정하면 allow_experimental 없이 쓴다.
@@ -61,7 +62,7 @@ def capabilities(root):
         'providers': ['comfyui', 'aseprite', 'codex_cli', 'grok_cli'], 'provider_readiness': readiness, 'external_cli_workflows': external,
         'optional_recovery': {'pixel_art_fixer': 'OPTIONAL_RECOVERY_NOT_AUTO_DISPATCHED'},
         'environment_readiness': environment,
-        'limitations': ['codex_cli/grok_cli are EXPERIMENTAL, NONPIXEL_IMAGE only; request them by workflow id with allow_experimental. Seed and native negative prompts are unsupported; exact size and transparency come from local delivery after generation; no automatic fallback between providers', 'krea2_pixel64 (VALIDATED, PIXEL_STATIC 64x64) needs the repository DoRA node installed in ComfyUI and is requested by workflow id; runs stop at RESOLUTION_REVIEW_REQUIRED, the transparent copy is a review candidate, and resolution review, Aseprite review and static approval are human CLI steps (review-resolution, export-static, approve-static)', 'BGM (audio_yue2_bgm) is EXPERIMENTAL with no real-generation evidence; request it by workflow id with allow_experimental. Instrumental by default; vocals, mood and loop seams require listening review', 'SFX synth (sfx_rfxgen) is EXPERIMENTAL with no real-execution evidence; it renders an explicit hash-pinned rfxgen .rfx (brief synth object, workflow id, allow_experimental), never interprets prompts, and still requires listening review']}
+        'limitations': ['codex_cli/grok_cli are EXPERIMENTAL, NONPIXEL_IMAGE only; request them by workflow id with allow_experimental. Seed and native negative prompts are unsupported; exact size and transparency come from local delivery after generation; no automatic fallback between providers', 'krea2_pixel64 (VALIDATED, PIXEL_STATIC 64x64) needs the repository DoRA node installed in ComfyUI and is requested by workflow id; the opaque master and its transparent copy are candidates', 'Every finished output is a candidate whatever its checks say (they are reported in technical_qa); a person adopts or rejects files with `assetpipe adopt|reject FILE --reason ...`, and result_v1.review shows the decision', 'BGM (audio_yue2_bgm) is EXPERIMENTAL; request it by workflow id with allow_experimental. Instrumental by default', 'SFX synth (sfx_rfxgen) is EXPERIMENTAL; it renders an explicit hash-pinned rfxgen .rfx (brief synth object, workflow id, allow_experimental) and never interprets prompts']}
 
 def build_brief(*, request_text, output_class, asset_id='asset', source_documents=(), reference_image=None, prepared_brief=None, workflow_id=None):
     if prepared_brief is not None:

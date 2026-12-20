@@ -29,6 +29,16 @@ def main(argv=None):
                 '  factory           plans, still/audio execution and reference edits (variant-plan, variant-run)'))
     parser.add_argument('--root', type=Path, default=Path.cwd(), help='Repository/config root')
     commands = parser.add_subparsers(dest='command', required=True)
+    for name, text in (('adopt', 'Record that a person adopted this file (any output class)'),
+                       ('reject', 'Record that a person rejected this file (any output class)')):
+        decide = commands.add_parser(name, help=text)
+        decide.add_argument('file', type=Path)
+        decide.add_argument('--reason', required=True)
+        decide.add_argument('--by', default='user', help='Who decided (default: user)')
+        decide.add_argument('--run', type=Path, help='Run folder the file came from (default: nearest folder with a run record)')
+        decide.add_argument('--ledger', type=Path, help='Adoption ledger (default: workspace/adoptions.jsonl)')
+    adoptions = commands.add_parser('adoptions', help='List adoption decisions')
+    adoptions.add_argument('--ledger', type=Path, help='Adoption ledger (default: workspace/adoptions.jsonl)')
     audio_review = commands.add_parser('sfx-review',help='Record explicit listening observations; no generation or game approval')
     audio_review.add_argument('--run',required=True,type=Path)
     audio_review.add_argument('--review',required=True,type=Path)
@@ -89,7 +99,9 @@ def main(argv=None):
     pixel_transparent.add_argument('--tolerance', type=float, default=10.0)
     pixel_transparent.add_argument('--aseprite', action='store_true', help='Also build an Aseprite master and require an exact RGBA round trip')
     motion_reference = commands.add_parser('pixel64-motion-reference', help='Pixel64 animation: nearest 12x reference image of an approved static master')
-    motion_reference.add_argument('--run', required=True, type=Path, help='approval_record.json이 있는 run 또는 수정 세션 폴더')
+    motion_reference_master = motion_reference.add_mutually_exclusive_group(required=True)
+    motion_reference_master.add_argument('--run', type=Path, help='approval_record.json이 있는 run 또는 수정 세션 폴더')
+    motion_reference_master.add_argument('--master', type=Path, help='채택 장부에서 ADOPTED인 64px PNG')
     motion_reference.add_argument('--output', required=True, type=Path, help='New directory; must not exist')
     motion_video = commands.add_parser('pixel64-motion-video', help='Pixel64 animation: one local MiniMax H3 R2V video from a recorded reference (no retry)')
     motion_video.add_argument('--reference', required=True, type=Path, help='Folder written by pixel64-motion-reference')
@@ -107,7 +119,11 @@ def main(argv=None):
     motion_frames.add_argument('--output', required=True, type=Path, help='New directory; must not exist')
     motion_frames.add_argument('--frames', type=int, default=56, help='Number of frames to decode')
     motion_build = commands.add_parser('pixel64-motion-build', help='Pixel64 animation: reviewed selection -> 64px frames, Pixel Gate, Aseprite and engine files (REVIEW_REQUIRED)')
-    motion_build.add_argument('--run', required=True, type=Path, help='approval_record.json이 있는 run 또는 수정 세션 폴더')
+    motion_build_master = motion_build.add_mutually_exclusive_group(required=True)
+    motion_build_master.add_argument('--run', type=Path, help='approval_record.json이 있는 run 또는 수정 세션 폴더')
+    motion_build_master.add_argument('--master', type=Path, help='채택 장부에서 ADOPTED인 64px PNG')
+    motion_build.add_argument('--asset-id', help='--master일 때 에셋 ID (기본: 파일 이름)')
+    motion_build.add_argument('--ledger', type=Path, help='Adoption ledger (default: workspace/adoptions.jsonl)')
     motion_build.add_argument('--video', required=True, type=Path)
     motion_build.add_argument('--selection', required=True, type=Path, help='Reviewed selection JSON (action walk, 4/6/8 frames, reviewed_by, source_video_sha256)')
     motion_build.add_argument('--output', required=True, type=Path, help='New directory; must not exist')
@@ -232,6 +248,15 @@ def main(argv=None):
     ingest.add_argument('--output', type=Path, required=True)
     args = parser.parse_args(argv)
     try:
+        if args.command in ('adopt', 'reject', 'adoptions'):
+            from .. import adoption
+            book = args.ledger or args.root / adoption.DEFAULT
+            if args.command == 'adoptions':
+                print(json.dumps(adoption.entries(book), ensure_ascii=False, indent=2))
+            else:
+                print(json.dumps(adoption.decide(book, args.file, 'ADOPTED' if args.command == 'adopt' else 'REJECTED',
+                                                 reason=args.reason, by=args.by, run=args.run), ensure_ascii=False, indent=2))
+            return 0
         if args.command == 'sfx-library':
             from ..audio import rfx_library
             if args.library_command == 'list':
@@ -263,18 +288,27 @@ def main(argv=None):
                 result = ledger.summarize(book)
             print(json.dumps(result, ensure_ascii=False, indent=2))
         elif args.command in ('pixel64-motion-reference', 'pixel64-motion-build'):
+            from .. import adoption as ledger_module
             from ..pixel import motion64
-            from ..pipelines.pixel_static.approval import validate_static_master_approval
-            run = args.run.resolve()
-            record = json.loads((run / 'approval_record.json').read_text(encoding='utf-8'))
-            validate_static_master_approval(record['approved_export'], run / 'approval_record.json')
+            if args.run is not None:
+                run = args.run.resolve()
+                record = json.loads((run / 'approval_record.json').read_text(encoding='utf-8'))
+                master, approval, adopted = Path(record['approved_export']), run / 'approval_record.json', None
+                asset_id = record['asset_id']
+            else:
+                master, approval = args.master.resolve(), None
+                book = getattr(args, 'ledger', None) or args.root / ledger_module.DEFAULT
+                sha = motion64._sha(master)
+                adopted = next((row for row in reversed(ledger_module.entries(book)) if row['sha256'] == sha), None)
+                asset_id = getattr(args, 'asset_id', None) or master.stem
+            motion64.check_master(master, approval, adopted)
             if args.command == 'pixel64-motion-reference':
-                result = motion64.build_reference(record['approved_export'], args.output)
+                result = motion64.build_reference(master, args.output)
             else:
                 from .._ported.config import load_config
-                result = motion64.build_animation(master=record['approved_export'], approval_record=run / 'approval_record.json',
+                result = motion64.build_animation(master=master, approval_record=approval, adoption=adopted,
                                                   video=args.video, selection_path=args.selection, output=args.output,
-                                                  config=load_config(args.root / 'config/pipeline.yaml'), asset_id=record['asset_id'])
+                                                  config=load_config(args.root / 'config/pipeline.yaml'), asset_id=asset_id)
             print(json.dumps(result, ensure_ascii=False, indent=2))
         elif args.command == 'pixel64-motion-video':
             from .._ported.config import load_config
