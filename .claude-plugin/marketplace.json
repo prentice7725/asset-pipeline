@@ -4,7 +4,7 @@
     "name": "prentice7725"
   },
   "metadata": {
-    "description": "Local Asset Pipeline plugin for Claude Code: production skill and six MCP tools."
+    "description": "Local Asset Pipeline plugin for Claude Code: production skill and MCP tools."
   },
   "plugins": [
     {

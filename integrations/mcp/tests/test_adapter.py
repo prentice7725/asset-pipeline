@@ -31,7 +31,7 @@ def test_path_rejection_includes_traversal_and_file_references(adapter, tmp_path
     with pytest.raises(ValueError, match='outside'):
         adapter.source(str(outside))
     value = brief()
-    value['production'] = {'static_master': str(outside)}
+    value['source']['references'] = [str(outside)]
     with pytest.raises(ValueError, match='outside'):
         adapter.route(value)
     with pytest.raises(ValueError):
@@ -63,14 +63,6 @@ def test_experimental_never_auto_selected(adapter):
     assert adapter.route(value)['selected_workflow'] != 'tomohi_character'
     value['workflow_preferences']['id'] = 'tomohi_character'
     assert adapter.route(value)['status'] == 'BLOCKED'
-
-def test_missing_approved_master_blocks_launch(adapter, monkeypatch):
-    value = make(asset_id='walk', output_class='PIXEL_ANIMATION', prompt='walk', action='walk')
-    value['workflow_preferences']['id'] = 'minimax_character_motion_reference'
-    monkeypatch.setattr(subprocess, 'Popen', lambda *a, **k: pytest.fail('must not launch'))
-    result = adapter.generate(brief=value)
-    assert result['status'] == 'BLOCKED'
-    assert result['run_id'] is None
 
 def test_document_builder_does_not_invent_canon(adapter):
     result = adapter.build_brief(request_text='Create the protagonist', output_class='NONPIXEL_IMAGE', source_documents=['tests/fixtures/character_test.md'])
@@ -175,35 +167,16 @@ def test_read_only_inspection_preserves_review_state_and_blocks_output_escape(ad
     with pytest.raises(ValueError, match='outside'):
         adapter.inspect(run_id)
 
-def test_six_tools_and_strict_arguments(adapter):
+def test_tool_set_and_strict_arguments(adapter):
     config = adapter.output.parent / 'adapter.yaml'
     server = create_server(config)
     tools = asyncio.run(server.list_tools())
-    assert {tool.name for tool in tools} == {'asset_capabilities', 'asset_build_brief', 'asset_route', 'asset_generate', 'asset_continue_animation', 'asset_inspect_run'}
+    assert {tool.name for tool in tools} == {'asset_capabilities', 'asset_build_brief', 'asset_route', 'asset_generate', 'asset_inspect_run'}
     assert all(tool.inputSchema['additionalProperties'] is False for tool in tools)
     with pytest.raises(Exception):
         asyncio.run(server.call_tool('asset_generate', {'command': 'arbitrary shell'}))
     with pytest.raises(Exception):
         asyncio.run(server.call_tool('asset_inspect_run', {'run_id': 3}))
-
-def test_continue_animation_reselects_workflow_after_output_class_change(adapter, monkeypatch):
-    value = brief()
-    value['workflow_preferences'] = {'id': 'krea2_base', 'preset': 'smoke', 'tags': ['general']}
-    source = adapter.output / 'image_brief.json'
-    source.write_text(json.dumps(value), encoding='utf-8')
-    monkeypatch.setattr(adapter, 'generate', lambda *, brief=None, **kwargs: brief)
-    result = adapter.continue_animation(str(source), 'walk', 'PIXEL_ANIMATION', {})
-    assert result['output_class'] == 'PIXEL_ANIMATION'
-    assert result['animation']['action'] == 'walk'
-    assert 'id' not in result['workflow_preferences']
-    assert 'preset' not in result['workflow_preferences']
-    assert result['workflow_preferences']['tags'] == ['general']
-
-
-def test_unsupported_animation_constraints_are_rejected(adapter):
-    with pytest.raises(ValueError):
-        adapter.continue_animation('examples/character_test_brief.yaml', 'walk', 'PIXEL_ANIMATION', {'executable': 'cmd.exe'})
-
 
 def test_synth_params_must_stay_inside_source_roots(adapter, tmp_path):
     # rfxgen .rfx도 다른 입력 파일처럼 허용 루트 밖이면 거부한다.

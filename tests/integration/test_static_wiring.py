@@ -59,17 +59,3 @@ def test_pixel_failure_prevents_aseprite(monkeypatch, tmp_path):
     with pytest.raises(ValueError, match='passing'):
         approve_static(run, reviewed_by='reviewer', reason='cannot approve failure', aseprite_reviewed=True)
     assert not (run / 'approval_record.json').exists()
-
-
-def test_hash_only_approval_cannot_enter_animation(tmp_path):
-    import hashlib
-    from assetpipe.brief import load
-    from assetpipe.pipelines.pixel_animation import preflight
-    source = ROOT / 'tests/assets/true_pixel_art.png'
-    approval = tmp_path / 'approval.json'
-    approval.write_text(json.dumps({'status': 'APPROVED_STATIC_MASTER', 'approved_export_sha256': hashlib.sha256(source.read_bytes()).hexdigest()}))
-    brief = load(ROOT / 'examples/pixel_animation_smoke.yaml')
-    brief['production']['static_master'] = str(source)
-    brief['production']['approval_record'] = str(approval)
-    with pytest.raises(ValueError, match='provenance'):
-        preflight(brief)

@@ -62,9 +62,6 @@ def box(tmp_path, monkeypatch):
             if line == 'PIXEL64':
                 brief['constraints']['resolution'] = [64,64]
                 request['image']['logical_size'] = [64,64]
-        if mode == 'IMAGE_TO_SPRITE':
-            request['motion'] = {'action': 'walk', 'fps': 12, 'duration_seconds': 1,
-                'target_frames': 12, 'background_policy': 'PRESERVE_OR_REVIEW'}
         save(tmp_path/'brief.json', brief)
         path = save(tmp_path/'request.json', request)
         authorization = {'schema_version': 1, 'type': 'FACTORY_GENERATION_AUTHORIZATION',
@@ -112,14 +109,6 @@ def test_consent_and_seed_are_required(box, kwargs):
     root, prepare, calls, *_ = box
     path, *_ = prepare()
     with pytest.raises(ValueError): execute_file(path, root, **kwargs)
-    assert calls == [] and not (root/'workspace').exists()
-
-
-def test_motion_blocks_before_still_generation(box):
-    root, prepare, calls, *_ = box
-    path, *_ = prepare('NONPIXEL', 'IMAGE_TO_SPRITE')
-    with pytest.raises(ValueError, match='BLOCKED_BACKEND_NOT_VERIFIED'):
-        execute_file(path, root, authorize_generation=True, seed=7)
     assert calls == [] and not (root/'workspace').exists()
 
 

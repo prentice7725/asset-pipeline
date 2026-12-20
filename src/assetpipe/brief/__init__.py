@@ -6,7 +6,7 @@ from ..prompts import SCHEMA as PROMPT_SPEC_SCHEMA
 from ..art_direction import SCHEMA as ART_DIRECTION_SCHEMA
 from ..styles.overrides import DOMAINS, OVERRIDE_FIELDS
 
-OUTPUT_CLASSES = ['PIXEL_STATIC', 'PIXEL_ANIMATION', 'NONPIXEL_IMAGE', 'NONPIXEL_ANIMATION', 'SFX', 'BGM']
+OUTPUT_CLASSES = ['PIXEL_STATIC', 'NONPIXEL_IMAGE', 'SFX', 'BGM']
 STRINGS = {'type': 'array', 'items': {'type': 'string'}}
 def obj(properties, required=()):
     return {'type': 'object', 'properties': properties, 'required': list(required), 'additionalProperties': False}
@@ -35,6 +35,7 @@ SCHEMA = obj({
     'source': obj({'type': {'enum': ['PROMPT', 'REFERENCE_IMAGE', 'DOCUMENTS']}, 'paths': STRINGS, 'references': STRINGS}, ['type', 'paths', 'references']),
     'identity': obj({'canonical_traits': STRINGS, 'visual_traits': STRINGS}, ['canonical_traits', 'visual_traits']),
     'constraints': obj({'resolution': {'oneOf': [{'type': 'null'}, {'type': 'array', 'items': {'type': 'integer', 'minimum': 1}, 'minItems': 2, 'maxItems': 2}]}, 'transparency': {'type': ['boolean', 'null']}, 'max_file_kb': {'type': ['integer', 'null'], 'minimum': 1}, 'palette': STRINGS, 'silhouette': {'type': ['string', 'null']}, 'style': {'type': ['string', 'null']}}, ['resolution', 'transparency', 'palette', 'silhouette', 'style']),
+    # Accepted and ignored: briefs saved before the animation paths were removed still carry it.
     'animation': obj({'action': {'type': ['string', 'null']}, 'frame_target': {'type': ['integer', 'null'], 'minimum': 1}, 'motion_constraints': STRINGS}, ['action', 'frame_target', 'motion_constraints']),
     'workflow_preferences': obj({'id': {'type': ['string', 'null']}, 'model_profile': {'type': 'string', 'minLength': 1}, 'tags': STRINGS, 'preset': {'type': 'string'}, 'allow_experimental': {'type': 'boolean'}}),
     'forbidden_elements': STRINGS, 'unspecified_elements': STRINGS,
@@ -48,8 +49,7 @@ SCHEMA = obj({
     'bgm': obj({'duration_seconds': {'type': 'number', 'minimum': 10, 'maximum': 300}, 'instrumental': {'type': 'boolean'},
                 'lyrics': {'type': 'string'}, 'tempo_bpm': {'type': 'integer', 'minimum': 40, 'maximum': 240},
                 'mood': {'type': 'string', 'minLength': 1}, 'loop': {'type': 'boolean'}}, ['duration_seconds']),
-    'production': obj({'static_master': {'type': 'string'}, 'approval_record': {'type': 'string'}, 'motion_reference': {'type': 'string'}, 'source_frames': {'type': 'string'}, 'selection': {'type': 'string'}, 'direct_profile': {'type': 'string'}}),
-}, ['asset_id', 'asset_type', 'output_class', 'purpose', 'source', 'identity', 'constraints', 'animation', 'workflow_preferences', 'forbidden_elements', 'unspecified_elements', 'source_notes'])
+}, ['asset_id', 'asset_type', 'output_class', 'purpose', 'source', 'identity', 'constraints', 'workflow_preferences', 'forbidden_elements', 'unspecified_elements', 'source_notes'])
 SCHEMA['$schema'] = 'https://json-schema.org/draft/2020-12/schema'
 
 def validate(brief):
@@ -86,8 +86,6 @@ def validate(brief):
     project = brief.get('project_id', 'default')
     if project.upper() in {'CON', 'PRN', 'AUX', 'NUL', *[f'COM{i}' for i in range(10)], *[f'LPT{i}' for i in range(10)]}:
         raise ValueError('project_id cannot be a reserved Windows directory name')
-    if brief['output_class'].endswith('ANIMATION') and not brief['animation']['action']:
-        raise ValueError('Animation requires an explicit action')
     if brief['source']['type'] != 'PROMPT' and not brief['source']['paths']:
         raise ValueError('Reference/document sources require paths')
     if brief['source']['type'] == 'PROMPT' and not brief.get('prompt', '').strip() and not brief.get('prompt_spec', {}).get('subject', '').strip():
@@ -102,16 +100,12 @@ def load(path):
     if brief['source']['type'] == 'DOCUMENTS':
         for note in brief['source_notes']:
             note['source'] = str((path.parent / note['source']).resolve())
-    for key in ['static_master', 'approval_record', 'motion_reference', 'source_frames', 'selection']:
-        if key in brief.get('production', {}):
-            brief['production'][key] = str((path.parent / brief['production'][key]).resolve())
     return brief
 
-def make(*, asset_id, output_class, prompt='', reference=None, action=None):
+def make(*, asset_id, output_class, prompt='', reference=None):
     return validate({'asset_id': asset_id, 'asset_type': 'character', 'output_class': output_class,
         'purpose': 'game asset candidate', 'source': {'type': 'REFERENCE_IMAGE' if reference else 'PROMPT', 'paths': [str(Path(reference).resolve())] if reference else [], 'references': []},
         'identity': {'canonical_traits': [], 'visual_traits': []},
         'constraints': {'resolution': None, 'transparency': None, 'palette': [], 'silhouette': None, 'style': None},
-        'animation': {'action': action, 'frame_target': None, 'motion_constraints': []},
         'workflow_preferences': {}, 'forbidden_elements': [], 'unspecified_elements': ['identity', 'resolution', 'palette', 'silhouette', 'style'],
         'source_notes': [{'classification': 'EXPLICIT', 'text': prompt or 'Provided reference image', 'source': 'user input'}], 'prompt': prompt})

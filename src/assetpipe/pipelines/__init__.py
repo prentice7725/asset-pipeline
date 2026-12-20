@@ -10,7 +10,7 @@ from ..manifests.execution import ExecutionRecord
 from .._ported.config import load_config
 from ..providers.base import ProviderError
 from ..providers.cli_runner import assert_not_nested
-from . import pixel_animation, pixel_static, nonpixel_image, nonpixel_animation
+from . import pixel_static, nonpixel_image
 
 
 def revalidate_static_candidate(brief, candidate, root, output):
@@ -61,19 +61,9 @@ def revalidate_static_candidate(brief, candidate, root, output):
         write(path, manifest)
     return path
 
-def create(brief, root, output=None, seed=None, *, resolver=None, clip=None, expected_workflow=None,
-           motion_job=None, motion_plan_sha256=None, authorization=None, authorize_generation=False, palette_source=None):
+def create(brief, root, output=None, seed=None, *, resolver=None, clip=None, expected_workflow=None, palette_source=None):
     # 생성 CLI 안에서 다시 시작된 assetpipe 실행(재귀·무한 호출)은 어떤 작업도 하기 전에 거부한다.
     assert_not_nested()
-    if motion_job is not None:
-        if brief is not None or seed is not None or clip is not None or expected_workflow is not None:
-            raise ValueError('Explicit motion job cannot be combined with brief, seed, clip or workflow overrides')
-        return nonpixel_animation.run(job=motion_job, plan_sha256=motion_plan_sha256,
-            output=output, root=root, authorization=authorization,
-            authorize_generation=authorize_generation,
-            allowed_roots=resolver.roots if resolver is not None else None)
-    if motion_plan_sha256 is not None or authorization is not None or authorize_generation:
-        raise ValueError('Motion authorization and plan require an explicit motion job')
     validate(brief)
     if resolver is not None:
         from ..paths import validate_references
@@ -101,8 +91,7 @@ def create(brief, root, output=None, seed=None, *, resolver=None, clip=None, exp
     try:
         write(path, manifest)
         registry = load_registry(root)
-        # Keep CLI/direct execution on the same blocking preflight used by MCP.
-        # The import is local to avoid an import cycle while api.py imports pixel animation preflight.
+        # Keep CLI/direct execution on the same blocking preflight used by MCP (local import: api imports pipelines).
         from ..api import route_brief
         decision = route_brief(brief, root, resolver)
         write(directory / 'route_decision.json', decision)
@@ -139,11 +128,9 @@ def create(brief, root, output=None, seed=None, *, resolver=None, clip=None, exp
         elif kind == 'BGM':
             from .bgm import run
             run(brief, workflow, config, directory, manifest, chosen_seed)
-        elif kind == 'PIXEL_ANIMATION':
-            pixel_animation.run(brief, config, directory, manifest)
         elif kind == 'PIXEL_STATIC':
             pixel_static.run(brief, workflow, config, directory, manifest, chosen_seed)
-        elif kind == 'NONPIXEL_IMAGE':
+        else:
             if decision.get('override'):
                 # Validate the existing model-specific compiler before reserving
                 # a single dispatch. No recipe/capability bypass on this path.
@@ -158,8 +145,6 @@ def create(brief, root, output=None, seed=None, *, resolver=None, clip=None, exp
             nonpixel_image.run(brief, workflow, config, directory, manifest, chosen_seed if engine == 'comfyui' else seed)
             if decision.get('override'):
                 manifest['override']['generation_state'] = 'GENERATED_REVIEW_REQUIRED'
-        else:
-            nonpixel_animation.run()
         record.mark('OUTPUTS_SECURED', outputs=len(manifest['outputs']),
                     rejected=len(manifest['generation'].get('rejected_outputs', [])))
         record.mark('FINAL_QA', status=manifest['status'])

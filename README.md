@@ -2,7 +2,7 @@
 
 한국어 | [日本語](README.ja.md)
 
-게임에 쓸 이미지, 애니메이션, 효과음, 배경음악의 **후보**를 만드는 Python 명령줄 도구입니다.
+게임에 쓸 이미지, 효과음, 배경음악의 **후보**를 만드는 Python 명령줄 도구입니다.
 ComfyUI 같은 생성 도구를 부르고, 결과를 자동으로 검사한 뒤, Aseprite·Godot·Phaser에서 쓸 수 있는 파일로 내보냅니다.
 
 > **자동 승인은 없습니다.** 모든 결과는 사람이 확인하기 전까지 `REVIEW_REQUIRED`(검토 필요) 상태입니다.
@@ -13,13 +13,14 @@ ComfyUI 같은 생성 도구를 부르고, 결과를 자동으로 검사한 뒤,
 | 만드는 것 | 이름 | 상태 |
 | --- | --- | --- |
 | 일반 그림(캐릭터, 소품 등) | `NONPIXEL_IMAGE` | 사용 가능 |
-| 일반 그림을 움직이는 애니메이션 | `NONPIXEL_ANIMATION` | 실험적, 작업 파일로만 실행 |
 | 같은 인물의 표정·포즈 바꾸기 | 동일 인물 변형 | 실험적 |
 | 64px 픽셀 캐릭터 | Krea2 Pixel64 | 사용 가능(`VALIDATED`) |
-| 64px 픽셀 걷기·대기·공격 | Pixel64 애니메이션 | 실험적 |
 | 효과음 | `SFX` | 사용 가능 |
 | 효과음(rfxgen 합성) | `SFX` | 계약만 있음, 실제 실행 전 |
 | 배경음악 | `BGM` | EXPERIMENTAL (ACE Music V1 Flash·YuE2), 실제 생성 확인, 루프 QA·청취 검토 필요 |
+
+애니메이션 생성 경로(64px 걷기·대기·공격, 일반 그림 모션, 예전 blue-tunic 걷기)는 2026-12-20에 뺐습니다.
+정지 이미지를 만든 뒤 Aseprite에서 직접 움직이게 합니다.
 
 ## 샘플
 
@@ -41,10 +42,6 @@ ComfyUI 같은 생성 도구를 부르고, 결과를 자동으로 검사한 뒤,
 
 전체 24종은 [STYLE MENU v1](research/style_catalog/style_menu_v1/STYLE_MENU_v1.md)에 있습니다.
 
-**일반 그림 애니메이션** (흰 배경 전신 1장 → 걷기 영상 1회 → 배경 제거 프레임. 사용자가 샘플로 수용함, 루프 구간 미선택·미술 승인 아님)
-
-<img src="docs/samples/nonpixel_walk.gif" width="200" alt="모험가 걷기">
-
 **64px 픽셀 캐릭터·소품** (Krea2 Pixel64, Aseprite 확인 후 승인, 4배 확대)
 
 <p>
@@ -56,14 +53,6 @@ ComfyUI 같은 생성 도구를 부르고, 결과를 자동으로 검사한 뒤,
 <img src="docs/samples/pixel64_coin.png" width="96" alt="동전">
 <img src="docs/samples/pixel64_key.png" width="96" alt="열쇠">
 </p>
-
-**64px 픽셀 애니메이션** (승인된 캐릭터 1장 → 동작 영상 → 프레임 선택 → 64px 변환, Aseprite 확인 후 승인)
-
-| 기사 걷기 | 성직자 걷기 | SD 성직자 걷기 | 기사 공격 |
-| :---: | :---: | :---: | :---: |
-| <img src="docs/samples/pixel64_knight_walk.gif" width="160" alt="기사 걷기"> | <img src="docs/samples/pixel64_cleric_walk.gif" width="160" alt="성직자 걷기"> | <img src="docs/samples/pixel64_sd_cleric_walk.gif" width="160" alt="SD 성직자 걷기"> | <img src="docs/samples/pixel64_sword_knight_attack.gif" width="160" alt="기사 공격"> |
-
-공격은 게임에서는 한 번만 재생됩니다. GIF에서는 잠깐 멈췄다가 다시 반복됩니다.
 
 **동일 인물 변형** (사람이 고른 베이스 1장 → 참조 편집 1회. 사용자가 같은 인물로 수용함, 최종 미술 승인은 아님)
 
@@ -84,7 +73,7 @@ ComfyUI 같은 생성 도구를 부르고, 결과를 자동으로 검사한 뒤,
 - Python 3.13 권장(3.11 이상이면 설치 가능)
 - ComfyUI: 그림·소리를 실제로 생성할 때 필요합니다. 기본 주소는 `http://127.0.0.1:8188`입니다.
 - Aseprite: 픽셀 그림을 확인하고 내보낼 때 필요합니다.
-- FFmpeg: 영상과 소리를 다룰 때 필요합니다. `PATH`에서 실행되어야 합니다.
+- FFmpeg: 소리를 다룰 때 필요합니다. `PATH`에서 실행되어야 합니다.
 
 PowerShell에서:
 
@@ -93,7 +82,7 @@ git clone https://github.com/prentice7725/asset-pipeline.git
 cd asset-pipeline
 py -3.13 -m venv .venv
 .venv\Scripts\Activate.ps1
-python -m pip install -e ".[dev,motion,mcp]"
+python -m pip install -e ".[dev,mcp]"
 assetpipe --help
 ```
 
@@ -135,7 +124,7 @@ assetpipe create --type sfx --project game-a --asset-id sword_hit --duration 2 -
 | `REJECTED` | 쓸 수 없음 |
 
 - 실패해도 **자동으로 다시 시도하거나 다른 도구로 바꾸지 않습니다.** 다시 할지는 사람이 정합니다.
-- 생성 결과, 영상, 이미지는 git에 올리지 않습니다(`workspace/` 폴더는 무시됨).
+- 생성 결과와 이미지는 git에 올리지 않습니다(`workspace/` 폴더는 무시됨).
 
 ## Codex·Claude Code에서 쓰기
 
@@ -172,7 +161,7 @@ assetpipe create --type sfx --project game-a --asset-id sword_hit --duration 2 -
    >
    > game-a 프로젝트에 칼 충돌 효과음을 3초로 만들어줘. 음악과 목소리는 없이.
 
-MCP 도구는 6개입니다.
+MCP 도구는 5개입니다.
 
 | 도구 | 하는 일 |
 | --- | --- |
@@ -180,7 +169,6 @@ MCP 도구는 6개입니다.
 | `asset_build_brief` | 요청을 Brief로 정리 |
 | `asset_route` | Brief에 맞는 workflow 고르기(생성 안 함) |
 | `asset_generate` | 후보 생성 |
-| `asset_continue_animation` | 만든 그림을 이어서 애니메이션으로 |
 | `asset_inspect_run` | 실행 결과와 남은 검토 단계 확인 |
 
 스킬까지 함께 쓰는 Claude Code 플러그인 설치, 상세 설정은 [로컬 설치 안내](docs/plugin/LOCAL_SETUP.md)와
@@ -203,7 +191,6 @@ main에 변경을 합친 뒤 다음 명령으로 갱신합니다. 생성 요청�
 
 Pixel64 부분 수정은 [편집 절차](docs/factory/PIXEL64_AGENT_EDIT_DIRECTIVE_20261212.md)에 따라 `pixel-agent-edit begin`으로 시작합니다.
 `work/edit.png`만 수정하고 `finish --aseprite`로 검증합니다. 사람이 검토한 뒤 `approve-static --edit-report`로 승인합니다.
-수정본의 Pixel64 모션 명령에는 마지막 세션 폴더를 `--run`으로 지정합니다.
 
 자세한 명령, 옵션, 제한은 [상세 사용 안내](docs/USAGE.md)에 있습니다.
 
@@ -213,10 +200,8 @@ Pixel64 부분 수정은 [편집 절차](docs/factory/PIXEL64_AGENT_EDIT_DIRECTI
 | Codex CLI·Grok CLI로 그림 만들기 | [이미지 provider](docs/USAGE.md#nonpixel-이미지-provider-comfyui--codex-cli--grok-cli) |
 | 256×256, 투명 배경, 용량 제한에 맞춰 받기 | [규격으로 내보내기](docs/USAGE.md#크기투명용량-규격으로-내보내기) |
 | Brief 쓰기, 프롬프트 미리 보기 | [Asset Brief와 공통 프롬프트](docs/USAGE.md#asset-brief와-공통-프롬프트), [PromptSpec 안내](docs/PROMPT_SPEC.md) |
-| 일반 그림을 움직이게 하기 | [넌픽셀 애니메이션](docs/USAGE.md#넌픽셀-애니메이션-명시적-모션-작업), [모션 작업 계약](docs/factory/MOTION_JOB.md) |
 | 같은 인물의 표정·포즈 바꾸기 | [동일 인물 변형](docs/factory/IDENTITY_VARIANT.md) |
 | 64px 픽셀 캐릭터 만들고 승인하기 | [픽셀 검증과 Static Master 승인](docs/USAGE.md#픽셀-검증과-static-master-승인) |
-| 64px 픽셀 캐릭터 걷기·대기·공격 | [64px 픽셀 애니메이션](docs/USAGE.md#64px-픽셀-애니메이션-walkidleattack) |
 | 효과음 | [SFX 안내](docs/SFX.md), [rfxgen 합성](docs/SFX_RFXGEN.md) |
 | 배경음악 | [BGM 안내](docs/BGM.md) |
 | 화풍 고르기 | [STYLE MENU v1](research/style_catalog/style_menu_v1/STYLE_MENU_v1.md) |

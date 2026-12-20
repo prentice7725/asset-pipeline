@@ -121,9 +121,7 @@
     "output_class": {
       "enum": [
         "PIXEL_STATIC",
-        "PIXEL_ANIMATION",
         "NONPIXEL_IMAGE",
-        "NONPIXEL_ANIMATION",
         "SFX",
         "BGM"
       ]
@@ -659,31 +657,6 @@
         "duration_seconds"
       ],
       "additionalProperties": false
-    },
-    "production": {
-      "type": "object",
-      "properties": {
-        "static_master": {
-          "type": "string"
-        },
-        "approval_record": {
-          "type": "string"
-        },
-        "motion_reference": {
-          "type": "string"
-        },
-        "source_frames": {
-          "type": "string"
-        },
-        "selection": {
-          "type": "string"
-        },
-        "direct_profile": {
-          "type": "string"
-        }
-      },
-      "required": [],
-      "additionalProperties": false
     }
   },
   "required": [
@@ -694,7 +667,6 @@
     "source",
     "identity",
     "constraints",
-    "animation",
     "workflow_preferences",
     "forbidden_elements",
     "unspecified_elements",

@@ -25,10 +25,6 @@ def test_validation_rejects_missing_contract_and_unsafe_id():
     with pytest.raises(ValueError):
         validate(value)
 
-def test_animation_requires_action():
-    with pytest.raises(ValueError, match='action'):
-        make(asset_id='test', output_class='PIXEL_ANIMATION', reference='test.png')
-
 def test_document_notes_preserve_unspecified_traits():
     value = load(ROOT / 'examples/character_test_brief.yaml')
     assert 'face details' in value['unspecified_elements']
@@ -102,29 +98,6 @@ def test_static_review_cannot_be_bypassed(tmp_path):
     with pytest.raises(ValueError, match='review'):
         export_reviewed(load_config(ROOT / 'config/pipeline.yaml'), tmp_path, review, {'status': 'RESOLUTION_REVIEW_REQUIRED'})
 
-def test_bad_master_approval_stops_before_motion_decode(tmp_path):
-    value = load(ROOT / 'examples/pixel_animation_smoke.yaml')
-    master = tmp_path / 'master.png'
-    Image.new('RGBA', (8, 8), (0, 0, 255, 255)).save(master)
-    value['production']['static_master'] = str(master)
-    record = tmp_path / 'approval.json'
-    record.write_text(json.dumps({'status': 'APPROVED_STATIC_MASTER', 'approved_export_sha256': 'wrong'}))
-    value['production']['approval_record'] = str(record)
-    with pytest.raises(ValueError, match='approval/hash'):
-        create(value, ROOT, tmp_path / 'run')
-    assert not (tmp_path / 'run/010_source_frames').exists()
-
 def test_ported_modules_have_no_runtime_dependency_on_legacy():
     for path in (ROOT / 'src/assetpipe/_ported').rglob('*.py'):
         assert 'from pixel_pipeline' not in path.read_text(encoding='utf-8')
-
-def test_direct_frames_are_identical_to_verified_legacy():
-    new = ROOT / 'workspace/smokes/pixel_attempt_04/020_direct/040_direct_pixel_frames'
-    old = ROOT.parent / 'pixel-pipeline/workspace/runs/sword_warrior_001/phase13_step3_direct_walk/attempt_05/040_direct_pixel_frames'
-    if not new.exists() or not old.exists():
-        pytest.skip('Local migration benchmark data unavailable')
-    paths = list(new.glob('*.png'))
-    assert len(paths) == 8
-    for path in paths:
-        with Image.open(path) as a, Image.open(old / path.name) as b:
-            assert a.convert('RGBA').tobytes() == b.convert('RGBA').tobytes()

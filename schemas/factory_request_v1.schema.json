@@ -8,7 +8,6 @@
     "factory_line": {
       "enum": [
         "NONPIXEL",
-        "REFERENCE_MOTION",
         "SFX",
         "PIXEL64"
       ]
@@ -16,7 +15,6 @@
     "output_mode": {
       "enum": [
         "IMAGE_ONLY",
-        "IMAGE_TO_SPRITE",
         "AUDIO_ONLY"
       ]
     },
@@ -34,8 +32,7 @@
         "kind": {
           "enum": [
             "GENERATE",
-            "EXISTING_RUN",
-            "EXTERNAL_IMAGES"
+            "EXISTING_RUN"
           ]
         },
         "brief_ref": {
@@ -117,50 +114,7 @@
       "additionalProperties": false
     },
     "motion": {
-      "oneOf": [
-        {
-          "type": "null"
-        },
-        {
-          "type": "object",
-          "properties": {
-            "action": {
-              "type": "string",
-              "minLength": 1
-            },
-            "fps": {
-              "type": "number",
-              "exclusiveMinimum": 0
-            },
-            "duration_seconds": {
-              "type": "number",
-              "exclusiveMinimum": 0
-            },
-            "target_frames": {
-              "type": "integer",
-              "minimum": 1
-            },
-            "background_policy": {
-              "enum": [
-                "PRESERVE_OR_REVIEW",
-                "EXPLICIT_ALPHA_REVIEW"
-              ]
-            },
-            "workflow_id": {
-              "type": "string",
-              "minLength": 1
-            }
-          },
-          "required": [
-            "action",
-            "fps",
-            "duration_seconds",
-            "target_frames",
-            "background_policy"
-          ],
-          "additionalProperties": false
-        }
-      ]
+      "type": "null"
     },
     "audio": {
       "oneOf": [
@@ -248,10 +202,7 @@
       "then": {
         "properties": {
           "output_mode": {
-            "enum": [
-              "IMAGE_ONLY",
-              "IMAGE_TO_SPRITE"
-            ]
+            "const": "IMAGE_ONLY"
           },
           "source": {
             "properties": {
@@ -267,41 +218,6 @@
         "required": [
           "image"
         ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "factory_line": {
-            "const": "REFERENCE_MOTION"
-          }
-        },
-        "required": [
-          "factory_line"
-        ]
-      },
-      "then": {
-        "properties": {
-          "output_mode": {
-            "const": "IMAGE_TO_SPRITE"
-          },
-          "source": {
-            "properties": {
-              "kind": {
-                "enum": [
-                  "EXISTING_RUN",
-                  "EXTERNAL_IMAGES"
-                ]
-              },
-              "images": {
-                "minItems": 1
-              }
-            },
-            "required": [
-              "images"
-            ]
-          }
-        }
       }
     },
     {
@@ -392,117 +308,11 @@
     {
       "if": {
         "properties": {
-          "output_mode": {
-            "enum": [
-              "IMAGE_ONLY",
-              "AUDIO_ONLY"
-            ]
-          }
-        },
-        "required": [
-          "output_mode"
-        ]
-      },
-      "then": {
-        "properties": {
-          "motion": {
-            "type": "null"
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "output_mode": {
-            "const": "IMAGE_TO_SPRITE"
-          }
-        },
-        "required": [
-          "output_mode"
-        ]
-      },
-      "then": {
-        "properties": {
-          "motion": {
-            "type": "object",
-            "properties": {
-              "action": {
-                "type": "string",
-                "minLength": 1
-              },
-              "fps": {
-                "type": "number",
-                "exclusiveMinimum": 0
-              },
-              "duration_seconds": {
-                "type": "number",
-                "exclusiveMinimum": 0
-              },
-              "target_frames": {
-                "type": "integer",
-                "minimum": 1
-              },
-              "background_policy": {
-                "enum": [
-                  "PRESERVE_OR_REVIEW",
-                  "EXPLICIT_ALPHA_REVIEW"
-                ]
-              },
-              "workflow_id": {
-                "type": "string",
-                "minLength": 1
-              }
-            },
-            "required": [
-              "action",
-              "fps",
-              "duration_seconds",
-              "target_frames",
-              "background_policy"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "required": [
-          "motion"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
           "factory_line": {
             "enum": [
               "NONPIXEL",
               "PIXEL64"
             ]
-          },
-          "output_mode": {
-            "enum": [
-              "IMAGE_ONLY",
-              "IMAGE_TO_SPRITE"
-            ]
-          }
-        },
-        "required": [
-          "factory_line",
-          "output_mode"
-        ]
-      },
-      "then": {
-        "properties": {
-          "audio": {
-            "type": "null"
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "factory_line": {
-            "const": "REFERENCE_MOTION"
           }
         },
         "required": [
@@ -513,8 +323,7 @@
         "properties": {
           "audio": {
             "type": "null"
-          },
-          "image": false
+          }
         }
       }
     },
@@ -579,74 +388,6 @@
             ],
             "properties": {
               "brief_ref": false
-            }
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "source": {
-            "properties": {
-              "kind": {
-                "const": "EXTERNAL_IMAGES"
-              }
-            },
-            "required": [
-              "kind"
-            ]
-          }
-        },
-        "required": [
-          "source"
-        ]
-      },
-      "then": {
-        "properties": {
-          "source": {
-            "required": [
-              "images"
-            ],
-            "properties": {
-              "brief_ref": false,
-              "manifest_ref": false,
-              "manifest_sha256": false
-            }
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "source": {
-            "properties": {
-              "kind": {
-                "const": "EXTERNAL_IMAGES"
-              }
-            },
-            "required": [
-              "kind"
-            ]
-          }
-        },
-        "required": [
-          "source"
-        ]
-      },
-      "then": {
-        "properties": {
-          "source": {
-            "properties": {
-              "images": {
-                "items": {
-                  "required": [
-                    "ownership",
-                    "license"
-                  ]
-                }
-              }
             }
           }
         }

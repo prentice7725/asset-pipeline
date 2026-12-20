@@ -82,57 +82,6 @@ for name, run in STATIC.items():
     record(out, [{'path': str(Path(src).relative_to(WS.parent)).replace('\\', '/'), 'sha256': src_hash}],
            approval, f'{SCALE}x nearest; white background cleared for display' if 'transparent' not in src else f'{SCALE}x nearest')
 
-# --- Pixel64 animations -------------------------------------------------------
-ANIM = {
-    'pixel64_knight_walk.gif': 'knight64/walk_seed20261126_r4',
-    'pixel64_cleric_walk.gif': 'cleric64/walk_seed20261127_r3',
-    'pixel64_sd_cleric_walk.gif': 'sdcleric64/walk_seed20261142_polish',
-    'pixel64_sword_knight_attack.gif': 'swordknight64/attack_seed20261137/build_r2',
-}
-for name, rel in ANIM.items():
-    run = WS / 'pixel64-motion-20261108' / rel
-    approval = run / 'animation_approval.json'
-    rec = json.loads(approval.read_text(encoding='utf-8'))
-    assert rec['status'] == 'APPROVED_PIXEL64_ANIMATION', (rel, rec['status'])
-    frames = rec['frames']
-    for f in frames:
-        assert sha(f['path']) == f['sha256'], f['path']
-    durations = None
-    anim_json = run / '050_engine' / 'phaser-animation.json'
-    if anim_json.exists():
-        data = json.loads(anim_json.read_text(encoding='utf-8'))
-        found = []
-
-        def walk(o):
-            if isinstance(o, dict):
-                if 'duration' in o and isinstance(o['duration'], (int, float)) and o['duration'] >= 40:
-                    found.append(int(o['duration']))
-                for v in o.values():
-                    walk(v)
-            elif isinstance(o, list):
-                for v in o:
-                    walk(v)
-        walk(data)
-        if len(found) == len(frames):
-            durations = found
-    if durations is None:
-        durations = [round(1000 / rec['fps'])] * len(frames)
-    loop = 'attack' not in name
-    imgs = []
-    for f in frames:
-        im = Image.open(f['path']).convert('RGBA')
-        im = im.resize((im.width * SCALE, im.height * SCALE), Image.NEAREST)
-        # light backdrop so the sprite reads on both GitHub themes
-        bg = Image.new('RGBA', im.size, (236, 236, 236, 255))
-        bg.alpha_composite(im)
-        imgs.append(bg.convert('RGB').quantize(colors=128, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE))
-    if not loop:
-        durations = durations[:-1] + [durations[-1] + 600]  # pause before the GIF repeats
-    out = OUT / name
-    imgs[0].save(out, save_all=True, append_images=imgs[1:], duration=durations, loop=0, disposal=2, optimize=True)
-    record(out, [{'path': str(Path(f['path']).relative_to(WS.parent)).replace('\\', '/'), 'sha256': f['sha256']} for f in frames],
-           approval, f'{SCALE}x nearest on #ececec, {rec["fps"]} fps, durations {durations}' + ('' if loop else ' (plays once in game; GIF adds a pause and repeats)'))
-
 # --- Identity variants (user accepted identity preservation; not final art approval)
 VARIANTS = [
     ('variant_base.png', 'cafbb34ff7924de3a31afef888ed90d6', 'docs/factory/PROJECT_REFERENCE_EDIT_EVIDENCE_20261030.json'),
@@ -173,29 +122,6 @@ for style_id in REPS:
                      'evidence': 'research/style_catalog/style_menu_v1/selected_representatives.json',
                      'sources': [{'path': r['path'], 'sha256': h}],
                      'note': f"{style_id} {r['name']}; menu representative selected by the user, resized to 240px JPEG; not an asset approval"})
-
-# --- Nonpixel walk (user accepted as README sample; REVIEW_REQUIRED, loop not selected)
-acceptance = WS / 'readme-samples-20261111' / 'readme_sample_acceptance.json'
-acc = json.loads(acceptance.read_text(encoding='utf-8'))
-assert acc['kind'] == 'README_SAMPLE_ACCEPTANCE'
-atlas_path = ROOT / acc['atlas']
-assert sha(atlas_path) == acc['atlas_sha256'] and sha(ROOT / acc['factory_motion']) == acc['factory_motion_sha256']
-atlas = json.loads(atlas_path.read_text(encoding='utf-8'))
-frames = atlas['frames'][::2]  # every second frame: 12 fps keeps the GIF small
-imgs = []
-for f in frames:
-    assert sha(f['path']) == f['sha256'], f['path']
-    im = Image.open(f['path']).convert('RGBA')
-    bg = Image.new('RGBA', im.size, (236, 236, 236, 255))
-    bg.alpha_composite(im)
-    bg = bg.resize((200, 200), Image.LANCZOS).convert('RGB')
-    imgs.append(bg.quantize(colors=128, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE))
-out = OUT / 'nonpixel_walk.gif'
-imgs[0].save(out, save_all=True, append_images=imgs[1:], duration=83, loop=0, optimize=True)
-manifest.append({'sample': out.name, 'bytes': out.stat().st_size, 'sha256': sha(out),
-                 'evidence': str(acceptance.relative_to(ROOT)).replace('\\', '/'),
-                 'sources': [{'path': str(Path(f['path']).relative_to(ROOT)).replace('\\', '/'), 'sha256': f['sha256']} for f in frames],
-                 'note': 'every second of 56 frames, 12 fps, 200px on #ececec; accepted by the user as a README sample, not art approval'})
 
 (OUT / 'samples.json').write_text(json.dumps({'schema_version': 1, 'samples': manifest}, indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
 for m in manifest:

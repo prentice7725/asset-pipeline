@@ -1,6 +1,6 @@
 # Host connections (Codex, Claude Code, Gemini CLI, hf-game-studio)
 
-How a local AI host reaches the same six-tool stdio server. This page is a set of examples
+How a local AI host reaches the same stdio server. This page is a set of examples
 to check against the host you actually run; it does not register anything, and nothing here
 grants generation, approval or game-write permission. Registering a server and being allowed
 to write are separate decisions.
@@ -16,8 +16,8 @@ confirm them in the linked page for your installed version before copying a samp
   launcher from [Local host setup](LOCAL_HOST_SETUP.md)).
 - An explicit `--config`. The YAML names `core_root`, `source_roots` and `output_root`.
 - A read-only profile exposes only the four read tools: `asset_capabilities`,
-  `asset_build_brief`, `asset_route`, `asset_inspect_run`. `asset_generate` and
-  `asset_continue_animation` start work and belong only in a profile the user chose for that.
+  `asset_build_brief`, `asset_route`, `asset_inspect_run`. `asset_generate` starts work and
+  belongs only in a profile the user chose for that.
 - Web chat and cloud runtimes cannot be assumed to reach a stdio server or files on the
   user's PC.
 
@@ -88,7 +88,7 @@ registered.
   `RECONCILE_ONLY`) means the run may still exist: inspect the same `run_id` again or check
   by hand. Never call `asset_generate` again for it.
 - A tool error (`isError`) or malformed JSON stops the flow. Do not retry with another tool.
-- Approval, Aseprite review, listening, Pixel64 animation and motion jobs are CLI or human
+- Approval, Aseprite review and listening are CLI or human
   steps. Describe the evidence and the command; do not run a shell for the user without
   asking.
 

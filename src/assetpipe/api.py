@@ -10,7 +10,6 @@ from .router import route
 from ._ported.config import load_config
 from ._ported.comfy_bridge.client import ComfyClient
 from ._ported.aseprite_bridge.runner import find_aseprite, get_version
-from .pipelines.pixel_animation import preflight as animation_preflight
 
 def factory_plan(request_path, root, *, allowed_roots=None):
     """Read-only M3.0 presentation; no change to six MCP argument schemas."""
@@ -59,23 +58,18 @@ def capabilities(root):
         'validated_workflows': {k: {'output_class': v['output_class'], 'capabilities': v['capabilities'], 'tags': v['tags'],
             'selection': v.get('selection'), 'presets': sorted(v.get('presets', {})), 'evidence_check': v.get('evidence_check')}
             for k, v in registry.items() if v['status'] == 'VALIDATED'},
-        'providers': ['comfyui', 'aseprite', 'codex_cli', 'grok_cli'], 'provider_readiness': readiness, 'external_cli_workflows': external, 'animation_actions': {'PIXEL_ANIMATION': ['walk'], 'NONPIXEL_ANIMATION': []},
+        'providers': ['comfyui', 'aseprite', 'codex_cli', 'grok_cli'], 'provider_readiness': readiness, 'external_cli_workflows': external,
         'optional_recovery': {'pixel_art_fixer': 'OPTIONAL_RECOVERY_NOT_AUTO_DISPATCHED'},
-        'nonpixel_motion': {'status': 'SUPPORTED_EXPERIMENTAL', 'entrypoint': 'create --type nonpixel-animation --motion-job',
-            'requires': ['pinned Factory motion job', 'plan SHA256', 'new output directory'],
-            'reference_count': 1, 'source': 'existing NONPIXEL_IMAGE parent', 'automatic_generation': False,
-            'generation_requires': ['prepared generation job', 'existing authorization', 'explicit consent', 'existing video executor gates'],
-            'review_state': 'REVIEW_REQUIRED', 'game_ready': False},
         'environment_readiness': environment,
-        'limitations': ['codex_cli/grok_cli are EXPERIMENTAL, NONPIXEL_IMAGE only; request them by workflow id with allow_experimental. Seed, exact resolution, transparency and native negative prompts are unsupported; no automatic fallback between providers', 'NONPIXEL_ANIMATION requires an explicit pinned motion job; prompt/brief-only video execution remains unavailable', 'Eight reviewed blue-tunic/white-background walk phases only', 'Existing reviewed motion required; idle and attack are unsupported', 'krea2_pixel64 (VALIDATED, PIXEL_STATIC 64x64) needs the repository DoRA node installed in ComfyUI and is requested by workflow id; runs stop at RESOLUTION_REVIEW_REQUIRED, the transparent copy is a review candidate, and resolution review, Aseprite review and static approval are human CLI steps (review-resolution, export-static, approve-static)', 'BGM (audio_yue2_bgm) is EXPERIMENTAL with no real-generation evidence; request it by workflow id with allow_experimental. Instrumental by default; vocals, mood and loop seams require listening review', 'SFX synth (sfx_rfxgen) is EXPERIMENTAL with no real-execution evidence; it renders an explicit hash-pinned rfxgen .rfx (brief synth object, workflow id, allow_experimental), never interprets prompts, and still requires listening review']}
+        'limitations': ['codex_cli/grok_cli are EXPERIMENTAL, NONPIXEL_IMAGE only; request them by workflow id with allow_experimental. Seed and native negative prompts are unsupported; exact size and transparency come from local delivery after generation; no automatic fallback between providers', 'krea2_pixel64 (VALIDATED, PIXEL_STATIC 64x64) needs the repository DoRA node installed in ComfyUI and is requested by workflow id; runs stop at RESOLUTION_REVIEW_REQUIRED, the transparent copy is a review candidate, and resolution review, Aseprite review and static approval are human CLI steps (review-resolution, export-static, approve-static)', 'BGM (audio_yue2_bgm) is EXPERIMENTAL with no real-generation evidence; request it by workflow id with allow_experimental. Instrumental by default; vocals, mood and loop seams require listening review', 'SFX synth (sfx_rfxgen) is EXPERIMENTAL with no real-execution evidence; it renders an explicit hash-pinned rfxgen .rfx (brief synth object, workflow id, allow_experimental), never interprets prompts, and still requires listening review']}
 
-def build_brief(*, request_text, output_class, asset_id='asset', source_documents=(), reference_image=None, action=None, prepared_brief=None, workflow_id=None):
+def build_brief(*, request_text, output_class, asset_id='asset', source_documents=(), reference_image=None, prepared_brief=None, workflow_id=None):
     if prepared_brief is not None:
         brief = validate(copy.deepcopy(prepared_brief))
         if brief['output_class'] != output_class:
             raise ValueError('Prepared brief output class differs from requested output')
     else:
-        brief = make(asset_id=asset_id, output_class=output_class, prompt=request_text, reference=reference_image, action=action)
+        brief = make(asset_id=asset_id, output_class=output_class, prompt=request_text, reference=reference_image)
         if source_documents:
             brief['source'] = {'type': 'DOCUMENTS', 'paths': list(source_documents), 'references': [reference_image] if reference_image else []}
             brief['source_notes'] = [{'classification': 'UNSPECIFIED', 'text': 'Canonical facts require source extraction into a prepared brief', 'source': p} for p in source_documents]
@@ -99,13 +93,6 @@ def route_brief(brief, root, resolver=None):
         return {'status': 'BLOCKED', 'selected_pipeline': brief.get('output_class', 'UNKNOWN'), 'selected_workflow': None, 'reason': str(exc), 'required_capabilities': [], 'missing_requirements': [str(exc)], 'fallback_candidates': [], **getattr(exc, 'details', {})}
     if brief['source']['type'] == 'DOCUMENTS' and not brief['identity']['canonical_traits']:
         missing.append('Source-backed canonical traits must be extracted into a prepared brief before generation')
-    if brief['output_class'] == 'NONPIXEL_ANIMATION':
-        missing.append('NONPIXEL_ANIMATION requires create --type nonpixel-animation --motion-job with a pinned plan; brief-only execution is unavailable')
-    if brief['output_class'] == 'PIXEL_ANIMATION':
-        try:
-            animation_preflight(brief, resolver)
-        except (ValueError, OSError, KeyError) as exc:
-            missing.append(str(exc))
     selected = registry.get(decision.get('selected_workflow'))
     if selected is not None and brief['source']['type'] == 'REFERENCE_IMAGE':
         # The same check asset_generate runs, so a route never promises what generation will refuse.

@@ -4,7 +4,7 @@
 
 - 배경색은 선언한 값(기본 흰색)과 허용 거리 안에 있어야 하고, 이미지 테두리 전체가 그 한 색이어야
   한다. 테두리가 섞여 있으면 배경을 추측하지 않고 실패한다.
-- 테두리에 이어진 배경색 픽셀만 투명하게 한다(기존 검증된 edge_connected 사용).
+- 테두리에 이어진 배경색 픽셀만 투명하게 한다(edge_connected).
 - 캐릭터 안에 갇힌 배경색 영역(지팡이와 몸 사이 틈, 눈 하이라이트 등)은 자동으로 지우지 않는다.
   명시한 seed 좌표가 가리키는 영역만 지우고, 나머지는 검토 항목으로 보고한다.
 - 검토를 돕기 위해 남은 영역마다 힌트를 붙인다(표시 전용, 아무것도 지우지 않는다): 6픽셀 이상이고
@@ -20,7 +20,42 @@ import numpy as np
 from PIL import Image
 
 from ...manifests import now, write_new
-from ..direct.ported import edge_connected
+
+
+def edge_connected(mask: np.ndarray) -> np.ndarray:
+    """Return 4-connected true pixels reachable from any image border."""
+    height, width = mask.shape
+    seen = np.zeros((height, width), dtype=bool)
+    seeds = [(int(x), 0) for x in np.flatnonzero(mask[0])]
+    seeds.extend((int(x), height - 1) for x in np.flatnonzero(mask[-1]))
+    seeds.extend((0, int(y)) for y in np.flatnonzero(mask[:, 0]))
+    seeds.extend((width - 1, int(y)) for y in np.flatnonzero(mask[:, -1]))
+    stack = seeds
+    while stack:
+        x, y = stack.pop()
+        if seen[y, x] or not mask[y, x]:
+            continue
+        left = x
+        while left > 0 and mask[y, left - 1] and not seen[y, left - 1]:
+            left -= 1
+        right = x
+        while right + 1 < width and mask[y, right + 1] and not seen[y, right + 1]:
+            right += 1
+        seen[y, left : right + 1] = True
+        for ny in (y - 1, y + 1):
+            if not 0 <= ny < height:
+                continue
+            nx = left
+            while nx <= right:
+                if mask[ny, nx] and not seen[ny, nx]:
+                    stack.append((nx, ny))
+                    nx += 1
+                    while nx <= right and mask[ny, nx] and not seen[ny, nx]:
+                        nx += 1
+                else:
+                    nx += 1
+    return seen
+
 
 KIND = 'PIXEL64_TRANSPARENT_DELIVERY'
 DEFAULT_BACKGROUND = (255, 255, 255)

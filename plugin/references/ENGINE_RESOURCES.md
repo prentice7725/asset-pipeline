@@ -15,8 +15,8 @@ wiring is described in [Local host setup](LOCAL_HOST_SETUP.md).
 ## MCP tool contract
 
 Read `docs/plugin/MCP_TOOL_CONTRACT.md` and `integrations/mcp/schemas/` in the
-configured engine. The six names are asset_capabilities, asset_build_brief,
-asset_route, asset_generate, asset_continue_animation and asset_inspect_run.
+configured engine. The five names are asset_capabilities, asset_build_brief,
+asset_route, asset_generate and asset_inspect_run.
 
 ## Validation status
 

@@ -122,7 +122,7 @@ def plan_variant(job_path, root, *, allowed_roots=None):
     base = job['base']
     request = {'factory_contract_version': 1, 'factory_line': 'NONPIXEL', 'output_mode': 'IMAGE_ONLY',
                'project_id': job['project_id'], 'asset_id': job['asset_id'],
-               'image': {'style_source': 'IDENTITY_BASE_REFERENCE'}, 'motion': None,
+               'image': {'style_source': 'IDENTITY_BASE_REFERENCE'}, 
                'source': {'kind': 'EXISTING_RUN', 'manifest_ref': base['manifest_ref'],
                           'manifest_sha256': base['manifest_sha256'],
                           'images': [{**base['image'], 'role': 'IDENTITY_PRIMARY'}]}}

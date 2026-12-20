@@ -19,8 +19,6 @@ from assetpipe.paths import RootResolver
 from assetpipe.results import readers
 from tests.unit.test_factory_execution import box as factory_box  # noqa: F401  (fixture)
 from tests.unit.test_image_delivery_contract import box as image_box, png  # noqa: F401  (fixture)
-from tests.unit.test_motion_delivery_contract import build, job_run, rewrite_engine  # noqa: F401  (fixture)
-from tests.unit.test_motion_package import case  # noqa: F401  (fixture)
 from tests.unit.test_pixel_delivery_contract import run as pixel_run, set_status  # noqa: F401  (fixture)
 from tests.unit.test_result_contract import OWNER_CLASS
 from tests.unit.test_sfx_rfxgen import lab, make_rfx  # noqa: F401  (fixture)
@@ -47,11 +45,9 @@ def summarize(tmp_path, monkeypatch):
     def call(path, kind, root, **verification):
         with monkeypatch.context() as patch:
             for target in ('assetpipe._ported.comfy_bridge.runner.run_workflow',
-                           'assetpipe.providers.video.executor.execute_prepared',
                            'assetpipe.pipelines.create', 'assetpipe.pipelines.nonpixel_image.run',
-                           'assetpipe.factory.executor.execute_file', 'assetpipe.factory.motion.run_job',
-                           'assetpipe.pipelines.pixel_static.approval.approve_static',
-                           'assetpipe.pixel.motion64.approve_animation', 'assetpipe.pixel.motion64.submit_video'):
+                           'assetpipe.factory.executor.execute_file',
+                           'assetpipe.pipelines.pixel_static.approval.approve_static'):
                 patch.setattr(target, forbidden)
             before = snapshot(tmp_path)
             result = readers.summarize(path, kind=kind, resolver=RootResolver([root], base=root), **verification)
@@ -83,7 +79,7 @@ def test_one_reader_per_kind_and_no_guessing_from_file_names(image_box, summariz
     value, _, _ = image_box.portrait()
     path = image_box.save(value)
     assert state(summarize(path, 'STATIC_RUN', image_box.root))[:2] == ('COMPLETED', 'HUMAN_REQUIRED')
-    for kind in ('AUDIO_RUN', 'MOTION_JOB', 'PIXEL64_BUILD', 'VARIANT', 'FACTORY_RECEIPT'):
+    for kind in ('AUDIO_RUN', 'PIXEL64_BUILD', 'VARIANT', 'FACTORY_RECEIPT'):
         assert state(summarize(path, kind, image_box.root)) == ('UNKNOWN', 'NOT_ELIGIBLE', 'UNVERIFIED_RECORD')
     with pytest.raises(ValueError):
         readers.summarize(path, kind='run_manifest.json', resolver=image_box.resolver)
@@ -158,39 +154,6 @@ def test_audio_normal_tampered_failed_and_legacy(lab, summarize):
     result = summarize(missing / 'run_manifest.json', 'AUDIO_RUN', lab.tmp)
     assert (result['execution'], result['next_actions'], result['dispatch']) == ('BLOCKED', ['CHECK_ENVIRONMENT'], 'NOT_SENT')
     assert len(lab.calls()) == calls + 1
-
-
-# ---- video ------------------------------------------------------------------------
-
-def test_pixel64_animation_normal_tampered_failed_and_approved(build, summarize):
-    run = build('attack', (0, 1, 2, 3), durations_ms=[100, 100, 300, 100])
-    path = run / 'animation_manifest.json'
-    assert not (run / 'execution.json').exists()
-    normal = summarize(path, 'PIXEL64_BUILD', run.parent)
-    assert state(normal) == ('COMPLETED', 'HUMAN_REQUIRED', None)
-    assert [row['role'] for row in normal['artifacts']][-5:] == ['SHEET', 'GODOT', 'PHASER', 'TIMING', 'REPORT']
-    assert state(summarize(path, 'MOTION_JOB', run.parent)) == ('UNKNOWN', 'NOT_ELIGIBLE', 'UNVERIFIED_RECORD')
-    assert not (run / 'animation_approval.json').exists()
-    rewrite_engine(run, loop=True)
-    assert state(summarize(path, 'PIXEL64_BUILD', run.parent)) == ('FAILED', 'NOT_ELIGIBLE', 'FINAL_GATE_FAILED')
-    rewrite_engine(run)
-    assert summarize(path, 'PIXEL64_BUILD', run.parent)['review'] == 'HUMAN_REQUIRED'
-    (run / '050_engine/attack.tres').write_text('changed', encoding='utf-8')
-    assert state(summarize(path, 'PIXEL64_BUILD', run.parent)) == ('BLOCKED', 'NOT_ELIGIBLE', 'OUTPUT_DAMAGED')
-    write(path, {**read(path), 'status': 'FAILED', 'error': 'synthetic'})
-    assert summarize(path, 'PIXEL64_BUILD', run.parent)['execution'] == 'FAILED'
-
-
-def test_motion_job_normal_tampered_and_failed(case, summarize):
-    root, output, receipt, plan = job_run(case)
-    normal = summarize(receipt, 'MOTION_JOB', root, expected_sha256=fingerprint(receipt), plan_sha256=plan['plan_sha256'])
-    assert state(normal) == ('COMPLETED', 'HUMAN_REQUIRED', None) and normal['dispatch'] == 'NOT_SENT'
-    assert {row['usage'] for row in normal['artifacts']} == {'CANDIDATE'}
-    assert state(summarize(receipt, 'PIXEL64_BUILD', root)) == ('UNKNOWN', 'NOT_ELIGIBLE', 'UNVERIFIED_RECORD')
-    (output / 'exports/placement.json').write_text('{}', encoding='utf-8')
-    assert state(summarize(receipt, 'MOTION_JOB', root)) == ('BLOCKED', 'NOT_ELIGIBLE', 'OUTPUT_DAMAGED')
-    write(receipt, {**read(receipt), 'status': 'FAILED', 'error': 'synthetic'})
-    assert summarize(receipt, 'MOTION_JOB', root)['execution'] == 'FAILED'
 
 
 # ---- Factory receipts ------------------------------------------------------------

@@ -192,37 +192,6 @@
       }
     },
     {
-      "id": "attack_loops",
-      "owner": "E5",
-      "raw_status": "EXPORT_READY_REVIEW_REQUIRED",
-      "evidence": {
-        "action": "attack",
-        "loop": true,
-        "final_gate": "FAIL"
-      },
-      "expect": {
-        "execution": "FAILED",
-        "review": "NOT_ELIGIBLE",
-        "action": "INSPECT_FAILURE",
-        "game_ready": false
-      }
-    },
-    {
-      "id": "motion_candidate",
-      "owner": "E5",
-      "raw_status": "CANDIDATE_REVIEW_REQUIRED",
-      "evidence": {
-        "engine_import": "NOT_RUN",
-        "bundle_valid": true
-      },
-      "expect": {
-        "execution": "COMPLETED",
-        "review": "HUMAN_REQUIRED",
-        "action": "REQUEST_HUMAN_REVIEW",
-        "game_ready": false
-      }
-    },
-    {
       "id": "wav_review",
       "owner": "E6",
       "raw_status": "AUDIO_CANDIDATE_READY_REVIEW_REQUIRED",

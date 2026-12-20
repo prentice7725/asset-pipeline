@@ -6,18 +6,6 @@
   "asset_build_brief": {
    "additionalProperties": false,
    "properties": {
-    "action": {
-     "anyOf": [
-      {
-       "type": "string"
-      },
-      {
-       "type": "null"
-      }
-     ],
-     "default": null,
-     "title": "Action"
-    },
     "asset_id": {
      "default": "asset",
      "title": "Asset Id",
@@ -126,43 +114,6 @@
    "additionalProperties": false,
    "properties": {},
    "title": "asset_capabilitiesArguments",
-   "type": "object"
-  },
-  "asset_continue_animation": {
-   "additionalProperties": false,
-   "properties": {
-    "action": {
-     "title": "Action",
-     "type": "string"
-    },
-    "animation_constraints": {
-     "anyOf": [
-      {
-       "additionalProperties": true,
-       "type": "object"
-      },
-      {
-       "type": "null"
-      }
-     ],
-     "default": null,
-     "title": "Animation Constraints"
-    },
-    "asset_reference": {
-     "title": "Asset Reference",
-     "type": "string"
-    },
-    "output_class": {
-     "default": "PIXEL_ANIMATION",
-     "title": "Output Class",
-     "type": "string"
-    }
-   },
-   "required": [
-    "asset_reference",
-    "action"
-   ],
-   "title": "asset_continue_animationArguments",
    "type": "object"
   },
   "asset_generate": {

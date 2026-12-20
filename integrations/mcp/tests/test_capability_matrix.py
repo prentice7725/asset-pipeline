@@ -14,8 +14,8 @@ from assetpipe.results.capabilities import matrix, validate_matrix
 ROOT = Path(__file__).resolve().parents[3]
 CASE = load_cases(ROOT / 'docs/factory/asset-engine/cases.json', owner='H2')['hosts'][0]
 LEGACY_KEYS = ('supported_output_classes', 'input_types', 'active_workflows', 'validated_workflows', 'providers',
-               'provider_readiness', 'external_cli_workflows', 'animation_actions', 'optional_recovery',
-               'nonpixel_motion', 'environment_readiness', 'limitations')
+               'provider_readiness', 'external_cli_workflows', 'optional_recovery',
+               'environment_readiness', 'limitations')
 
 
 @pytest.fixture(autouse=True)
@@ -50,14 +50,13 @@ def one(table, **match):
 
 def test_existing_fields_stay_and_the_table_is_small_and_plain(offline):
     assert all(key in offline for key in LEGACY_KEYS)
-    assert offline['animation_actions'] == {'PIXEL_ANIMATION': ['walk'], 'NONPIXEL_ANIMATION': []}
     table = validate_matrix(offline['capabilities_v1'])
     assert table['grants_execution'] is False
     text = json.dumps(table)
     before = len(json.dumps({k: v for k, v in offline.items() if k != 'capabilities_v1'}, default=str))
     assert len(text) < 12000 and len(text) < before * 2  # recorded: the table stays a summary
     assert not any(word in text.lower() for word in ('prompt', 'base64', 'token', 'api_key', 'c:\\\\', '/users/'))
-    assert {row['workflow_id'] for row in rows(table, interface='MCP')} == set(load_registry(ROOT)) - {'nonpixel_motion_contract'}
+    assert {row['workflow_id'] for row in rows(table, interface='MCP')} == set(load_registry(ROOT))
 
 
 def test_registry_status_and_real_evidence_are_reported_separately(offline):
@@ -91,14 +90,7 @@ def test_environment_is_unknown_unless_it_was_actually_checked(offline, monkeypa
 
 def test_cli_only_paths_are_not_offered_as_mcp_calls(offline):
     table = offline['capabilities_v1']
-    legacy = one(table, output_class='PIXEL_ANIMATION', interface='MCP')
-    assert (legacy['operation'], legacy['actions']) == ('CONTINUE_ANIMATION', ['walk'])
-    assert 'LEGACY_BLUE_TUNIC_PROFILE' in legacy['requirements']
-    pixel64 = one(table, operation='PIXEL64_ANIMATION')
-    assert (pixel64['interface'], pixel64['actions'], pixel64['workflow_id']) == ('CLI_ONLY', ['walk', 'idle', 'attack'], None)
-    motion = one(table, output_class='NONPIXEL_ANIMATION')
-    assert (motion['interface'], motion['operation']) == ('CLI_ONLY', 'MOTION_JOB') and 'PINNED_MOTION_JOB' in motion['requirements']
-    assert not rows(table, output_class='NONPIXEL_ANIMATION', interface='MCP')
+    assert not any('ANIMATION' in row['output_class'] for row in table['rows'])
     for operation in ('STATIC_APPROVAL', 'AGENT_EDIT', 'REFERENCE_EDIT', 'LISTENING_REVIEW'):
         assert {row['interface'] for row in rows(table, operation=operation)} == {'CLI_ONLY'}
 

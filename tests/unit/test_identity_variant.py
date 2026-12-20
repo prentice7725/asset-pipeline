@@ -120,19 +120,17 @@ def test_authorized_run_sends_base_image_once_and_never_reuses_budget(lab):
     assert len(lab.calls(lab.grok_dir)) == 1
 
 
-def test_variant_output_can_be_a_motion_parent(lab):
+def test_variant_output_can_be_a_factory_parent(lab):
     job = lab.job()
     plan = plan_variant(job, lab.root, allowed_roots=lab.roots)
     receipt = json.loads(run_variant(job, plan['plan_sha256'], lab.authorization(plan), lab.root,
                                      authorize_generation=True, allowed_roots=lab.roots).read_text(encoding='utf-8'))
-    request = {'factory_contract_version': 1, 'factory_line': 'NONPIXEL', 'output_mode': 'IMAGE_TO_SPRITE',
+    request = {'factory_contract_version': 1, 'factory_line': 'NONPIXEL', 'output_mode': 'IMAGE_ONLY',
                'project_id': 'game_a', 'asset_id': 'fox_surprised', 'image': {'style_source': 'variant'},
                'source': {'kind': 'EXISTING_RUN', 'manifest_ref': receipt['manifest_path'],
                           'manifest_sha256': receipt['manifest_sha256'],
                           'images': [{'path': receipt['artifacts'][0]['path'], 'sha256': receipt['artifacts'][0]['sha256'],
-                                      'role': 'IDENTITY_PRIMARY'}]},
-               'motion': {'action': 'idle', 'fps': 12, 'duration_seconds': 1, 'target_frames': 12,
-                          'background_policy': 'EXPLICIT_ALPHA_REVIEW'}}
+                                      'role': 'IDENTITY_PRIMARY'}]}}
     planned = plan_request(request, lab.root, resolver=RootResolver(lab.roots, base=lab.root))
     assert planned['status'] == 'OFFLINE_CONTRACT_PASS' and planned['parent']['asset_id'] == 'fox_surprised'
 

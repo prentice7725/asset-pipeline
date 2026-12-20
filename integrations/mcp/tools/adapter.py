@@ -51,9 +51,6 @@ class Adapter:
         brief = validate(copy.deepcopy(brief))
         for key in ['paths', 'references']:
             brief['source'][key] = [str(self.source(p)) for p in brief['source'][key]]
-        for key, value in brief.get('production', {}).items():
-            if key != 'direct_profile':
-                brief['production'][key] = str(self.source(value, file=key != 'source_frames'))
         if 'synth' in brief:
             # 합성 파라미터도 다른 입력처럼 허용 루트 안의 파일이어야 한다.
             brief['synth']['params_path'] = str(self.source(brief['synth']['params_path']))
@@ -250,31 +247,3 @@ class Adapter:
             response.update(status='FAILED', error_code='RUN_STATE_UNKNOWN', outputs=[],
                             error='Run state is unknown; reconcile this run_id and do not submit again')
         return response
-
-    def continue_animation(self, reference, action, output_class, constraints):
-        if output_class not in {'PIXEL_ANIMATION', 'NONPIXEL_ANIMATION'}:
-            raise ValueError('Animation output class required')
-        if re.fullmatch('[a-f0-9]{32}', reference):
-            result = self.inspect(reference)
-            brief = json.loads(Path(result['manifest']).read_text(encoding='utf-8'))['asset_brief']
-        else:
-            brief = load(self.source(reference))
-        brief = copy.deepcopy(brief)
-        previous_output_class = brief['output_class']
-        allowed = {'production', 'resolution', 'frame_target', 'motion_constraints'}
-        if set(constraints) - allowed:
-            raise ValueError('Unknown animation constraint')
-        brief['output_class'] = output_class
-        if previous_output_class != output_class:
-            preferences = brief.setdefault('workflow_preferences', {})
-            preferences.pop('id', None)
-            preferences.pop('preset', None)
-        brief['animation']['action'] = action
-        if 'production' in constraints:
-            brief['production'] = constraints['production']
-        if 'resolution' in constraints:
-            brief['constraints']['resolution'] = constraints['resolution']
-        for field in ['frame_target', 'motion_constraints']:
-            if field in constraints:
-                brief['animation'][field] = constraints[field]
-        return self.generate(brief=brief)

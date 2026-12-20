@@ -10,11 +10,8 @@
 - [크기·투명·용량 규격으로 내보내기](#크기투명용량-규격으로-내보내기)
 - [Asset Brief와 공통 프롬프트](#asset-brief와-공통-프롬프트)
 - [Workflow 선택](#workflow-선택)
-- [넌픽셀 애니메이션 (명시적 모션 작업)](#넌픽셀-애니메이션-명시적-모션-작업)
 - [동일 인물 변형 (표정·포즈)](#동일-인물-변형-표정포즈)
 - [픽셀 검증과 Static Master 승인](#픽셀-검증과-static-master-승인)
-- [픽셀 애니메이션 (기존 blue-tunic 프로필)](#픽셀-애니메이션-기존-blue-tunic-프로필)
-- [64px 픽셀 애니메이션 (walk·idle·attack)](#64px-픽셀-애니메이션-walkidleattack)
 - [STYLE MENU v1 — 운영용 비픽셀 화풍 선택](#style-menu-v1--운영용-비픽셀-화풍-선택)
 - [프로젝트별 애셋 레퍼런스를 설계할 때](#프로젝트별-애셋-레퍼런스를-설계할-때)
 - [검증 근거 기반 모델 지식 조회 (읽기 전용)](#검증-근거-기반-모델-지식-조회-읽기-전용)
@@ -30,7 +27,7 @@ MCP: output_root/프로젝트ID/runs/애셋ID/실행ID/
 CLI: workspace/프로젝트ID/runs/애셋ID/실행ID/
 ```
 
-MCP 요청 기록은 `output_root/프로젝트ID/requests/`에 저장합니다. 이어서 만드는 애니메이션도 원래 프로젝트를 유지합니다. CLI의 명시적 `--output`은 지정 경로를 그대로 사용합니다.
+MCP 요청 기록은 `output_root/프로젝트ID/requests/`에 저장합니다. CLI의 명시적 `--output`은 지정 경로를 그대로 사용합니다.
 프로젝트 ID는 영문·숫자로 시작하고 영문·숫자·하이픈·밑줄만 사용하며 최대 64자입니다.
 
 ## 이미지와 효과음 생성
@@ -217,7 +214,7 @@ Codex·Grok은 npm으로 설치하면 `.cmd` 실행 파일이 생깁니다. 이 
 
 ## Asset Brief와 공통 프롬프트
 
-입력은 [Asset Brief 스키마](../schemas/asset_brief.schema.json)를 통과합니다. 프로젝트·애셋 ID, 목적, 출처, 캐릭터 정본 특징, 제약, 애니메이션 요구, workflow 선호, 금지 요소와 미정 항목을 기록합니다.
+입력은 [Asset Brief 스키마](../schemas/asset_brief.schema.json)를 통과합니다. 프로젝트·애셋 ID, 목적, 출처, 캐릭터 정본 특징, 제약, workflow 선호, 금지 요소와 미정 항목을 기록합니다.
 
 문서 근거는 `EXPLICIT`(명시), `DERIVED`(근거 있는 해석), `UNSPECIFIED`(미정)로 구분합니다. 미정 내용을 정본으로 자동 확정하지 않으며 프로젝트 문서가 정본입니다.
 
@@ -250,34 +247,10 @@ Krea 스타일 문구는 선택한 설명과 출처 URL을 기록할 수 있습�
 
 지원하지 않는 레퍼런스·negative prompt·이미지 속 글자 요구는 조용히 버리지 않고 차단합니다. 선택 근거와 대체 후보는 `route_decision.json`에 기록합니다.
 
-## 넌픽셀 애니메이션 (명시적 모션 작업)
-
-기존 NONPIXEL_IMAGE 결과 하나를 부모로 지정한 작업 파일(job)로 실행합니다. 작업 파일은 요청, 영상 또는
-생성 입력, 원본 해시, 프레임 구간, 알파 정책을 고정합니다.
-
-```powershell
-assetpipe factory motion-plan --job workspace/my-job.json
-assetpipe create --type nonpixel-animation --motion-job workspace/my-job.json `
-  --motion-plan-sha256 <반환된-plan-sha256> --output workspace/my-new-motion-run
-```
-
-```text
-부모 정지 이미지 → (I2V 생성 또는 기존 영상) → 원본 영상 보존 → 프레임 추출
-  → 알파·정렬 → 명시적 루프 선택(레시피) → 아틀라스 → Godot SpriteFrames / Phaser atlas
-```
-
-- `--output`은 설정 루트의 `workspace` 아래 새 디렉터리여야 합니다.
-- 실생성은 별도로 승인된 1회 예산이 있을 때만 수행하며 재시도·provider fallback은 없습니다.
-- 프롬프트·Brief만으로 영상을 자동 생성하지 않습니다. 참조 이미지는 현재 1장(`IDENTITY_PRIMARY`)만 검증되었습니다.
-- 결과는 `REVIEW_REQUIRED`, `game_ready=false`로 남습니다.
-
-작업 파일 형식과 예산·리뷰 경계는 [모션 작업 계약](factory/MOTION_JOB.md),
-레시피는 [모션 리뷰 레시피](factory/MOTION_REVIEW_RECIPE.md)를 참고하세요.
-
 ## 동일 인물 변형 (표정·포즈)
 
 T2I로 만든 베이스 1장을 사람이 고른 뒤, 그 이미지를 참조로 provider의 이미지 편집을 1회 실행해
-표정이나 포즈만 바꿉니다. 같은 인물을 유지한 정지 이미지를 만들기 위한 경로이며, 결과는 모션 작업의 부모로도 쓸 수 있습니다.
+표정이나 포즈만 바꿉니다. 같은 인물을 유지한 정지 이미지를 만들기 위한 경로입니다.
 
 ```powershell
 assetpipe factory variant-plan --job workspace/jobs/fox_surprised.json --allowed-root . --allowed-root <provider 출력 폴더>
@@ -366,41 +339,6 @@ assetpipe approve-static --run <실행 폴더> --aseprite-reviewed --reviewed-by
 
 `approve-static`은 통과한 정적 내보내기와 명시적 Aseprite 검토에 한해 `approval_record.json`을 만듭니다. 승인 기록은 검증 manifest, 해상도 보고서·검토 기록, 후보, Aseprite 마스터와 내보낸 이미지의 해시에 연결합니다. 근거가 바뀌면 승인은 무효이며, 상태·이미지 해시만 적힌 기존 승인 기록은 충분하지 않습니다.
 
-## 픽셀 애니메이션 (기존 blue-tunic 프로필)
-
-```text
-승인된 Static Master + 기존 검토된 모션
-  → 의미별 프레임 선택 → CHARACTER_LOCAL_DIRECT → 마스터 팔레트
-  → Pixel Gate → Aseprite → 스프라이트 시트
-```
-
-Brief의 `production`에 `static_master`, `approval_record`, `motion_reference`, `selection`, `direct_profile`을 지정합니다. 진입 시 승인 근거를 다시 검증하며 새 모션 생성은 자동 실행하지 않습니다.
-
-현재 검증된 `blue_tunic_white_matte_v1`은 파란 튜닉 캐릭터와 흰 레퍼런스 배경의 검토된 8프레임 걷기만 지원합니다. 범용 캐릭터·동작 복원 알고리즘이 아닙니다. 기존 픽셀 연산과 FFmpeg 색 변환을 보존합니다.
-
-[마이그레이션 예제](../examples/pixel_animation_smoke.yaml)는 인접한 기존 `pixel-pipeline`의 자료를 참조합니다. 해당 자료는 배포하지 않으며, 강화된 승인 규칙을 적용하려면 검토된 정적 내보내기에서 새 승인 기록을 만들어야 합니다.
-
-Aseprite는 RGBA 왕복 일치, 프레임 수·시간·태그·메타데이터를 검증합니다. 애니메이션 결과도 최종 검토가 필요하며 `game_ready: false`로 남습니다. Pixel Art Fixer는 선택적 복구 정책으로만 유지합니다.
-
-## 64px 픽셀 애니메이션 (walk·idle·attack)
-
-승인된 64px Static Master 하나에서 걷기·대기·공격을 만듭니다. 위의 blue-tunic 프로필과는 별개 경로이며, 그 프로필을 64px 캐릭터에 쓰지 않습니다.
-
-```powershell
-assetpipe pixel64-motion-reference --run <승인된 정적 실행> --output workspace/m/ref
-assetpipe pixel64-motion-video --reference workspace/m/ref --output workspace/m/video --seed 1 --action walk
-assetpipe pixel64-motion-frames --video <영상 파일> --output workspace/m/frames
-# 접촉 시트를 보고 사람이 프레임 번호를 골라 selection JSON을 씁니다.
-assetpipe pixel64-motion-build --run <승인된 정적 실행> --video <영상 파일> --selection selection.json --output workspace/m/build
-assetpipe pixel64-motion-approve --run workspace/m/build --reviewed-by me --reason "checked in Aseprite" --aseprite-reviewed
-```
-
-- 영상은 로컬 ComfyUI의 MiniMax H3 R2V로 실행당 1회만 만들며, 재시도·fallback은 없습니다.
-- `--action`은 `walk`·`idle`·`attack`입니다. attack은 반복하지 않고 한 번만 재생됩니다(Godot `loop: false`, Phaser `repeat: 0`).
-- `--motion-note`로 캐릭터별 지시(예: 이미 칼을 뽑아 든 상태)를 덧붙일 수 있습니다.
-- selection JSON에는 `frames`, `fps`, 선택적 `durations_ms`(프레임별 40–1000ms)와 `master_lock`을 적습니다. `master_lock`은 머리처럼 거의 움직이지 않는 영역을 승인 마스터에서 그대로 붙여 프레임마다 선이 떨리는 것을 막습니다.
-- 결과는 `REVIEW_REQUIRED`이며 Aseprite에서 사람이 확인한 뒤에만 승인합니다. 형식과 실행 기록은 [Pixel64 애니메이션 계획](factory/PIXEL64_ANIMATION_PLAN_20261108.md)에 있습니다.
-
 ## STYLE MENU v1 — 운영용 비픽셀 화풍 선택
 
 [24종 운영 메뉴와 실제 이미지](../research/style_catalog/style_menu_v1/STYLE_MENU_v1.md) · [Agent Recipe Selection Guide v1](style_menu/AGENT_RECIPE_SELECTION_GUIDE_v1.md) · [모델/recipe/workflow 설정](../config/styles/style_menu_v1.yaml)
@@ -440,14 +378,14 @@ python -m pytest
 assetpipe --help
 ```
 
-Aseprite가 없으면 실제 Aseprite 테스트를 건너뛰며, 로컬 벤치마크가 없으면 해당 애니메이션 회귀 검증을 건너뜁니다. 단위 테스트에는 실행 중인 ComfyUI가 필요하지 않습니다.
+Aseprite가 없으면 실제 Aseprite 테스트를 건너뜁니다. 단위 테스트에는 실행 중인 ComfyUI가 필요하지 않습니다.
 
 ```text
 src/assetpipe/
   brief/ router/ registry/     # 입력 계약과 workflow 선택
   prompts/                    # 공통 프롬프트와 모델별 컴파일
   providers/ pipelines/       # 외부 도구 연결과 생산 경로
-  pixel/ motion/              # 픽셀·모션 인터페이스
+  pixel/                      # Pixel64 편집·투명화·기록
   manifests/ cli/             # 실행 기록과 CLI
   _ported/                    # 이식한 검증 구현
 integrations/mcp/             # 로컬 MCP 어댑터
@@ -455,7 +393,6 @@ plugin/                      # 플러그인 지침과 참조 자료
 config/ schemas/ examples/ tests/ docs/
 ```
 
-[마이그레이션 목록](migration_inventory.json)은 원본 해시와 변경 내용을 기록합니다. bootstrap 스크립트는 기존 저장소와 로컬 벤치마크가 필요한 마이그레이션 도구이며 일반 설치 단계가 아닙니다.
 GUI·웹 UI·클라우드 배포·DB는 현재 범위에 포함하지 않습니다.
 
 ## 실행 결과 요약 (result_v1, Python 호출)
@@ -477,8 +414,7 @@ result = readers.summarize(run / 'run_manifest.json', kind='STATIC_RUN', resolve
 | `STATIC_RUN` | NONPIXEL_IMAGE·PIXEL_STATIC `run_manifest.json` |
 | `AUDIO_RUN` | SFX·BGM `run_manifest.json` |
 | `VARIANT` | 변형·참조 편집 `variant.json` |
-| `PIXEL64_BUILD` | 에이전트 편집 세션 폴더, 64px `animation_manifest.json` |
-| `MOTION_JOB` | `factory_motion.json` (`plan_sha256`를 주면 영수증 해시와 별개로 계획을 대조) |
+| `PIXEL64_BUILD` | 에이전트 편집 세션 폴더 |
 | `FACTORY_RECEIPT` | `workspace/factory_budget/<id>/execution.json` (영수증 표시가 아니라 가리키는 실행의 상태를 보고) |
 
 결과는 `execution`·`review`·`dispatch`·`technical_qa`·`artifacts`·`blocked_reason`·`next_actions`를 담고 `game_ready`는 항상 `false`입니다.
@@ -490,7 +426,6 @@ result = readers.summarize(run / 'run_manifest.json', kind='STATIC_RUN', resolve
 - 일반 Static Master 승인(`approval_record.json`)은 한 번만 씁니다. 같은 내용의 재승인은 기존 기록을 그대로 돌려주고, 내용이 다르면 `STATIC_APPROVAL_CONFLICT`로 멈춥니다. 투명본까지 승인에 넣으려면 승인 전에 투명본을 만드세요.
 - 중단된 편집 세션은 `INCOMPLETE_SESSION`으로 막히며 이어서 끝낼 수 없습니다. 새 세션을 여세요.
 - rfxgen 실행 파일이 없으면 실행은 `UNAVAILABLE`(RFXGEN_UNAVAILABLE)로 기록됩니다.
-- 64px 애니메이션은 walk·idle이 반복, attack이 단발이어야 합니다. 내보낸 엔진 파일을 다시 읽어 확인하며, 어긋나면 최종 게이트 실패입니다.
 
 ### 검증 범위 (2026-12-12)
 
@@ -499,8 +434,6 @@ result = readers.summarize(run / 'run_manifest.json', kind='STATIC_RUN', resolve
 | 이미지·초상 납품 | 통과 | NOT_RUN | NOT_RUN | NOT_RUN |
 | 변형·참조 편집 | 통과 | NOT_RUN | NOT_RUN | NOT_RUN |
 | 픽셀 Static Master·에이전트 편집 | 통과 | NOT_RUN (Aseprite) | NOT_RUN | NOT_RUN |
-| Factory 모션 job | 통과 | 로컬 FFmpeg만 (영상 생성 NOT_RUN) | NOT_RUN | NOT_RUN |
-| 64px 애니메이션 | 통과 | NOT_RUN (디코더·Aseprite는 대역) | NOT_RUN | NOT_RUN |
 | SFX rfxgen·생성 SFX·BGM | 통과 | NOT_RUN (rfxgen·ComfyUI는 대역, ffprobe만 실제) | NOT_RUN | NOT_RUN |
 | Factory 영수증 | 통과 | NOT_RUN | NOT_RUN | NOT_RUN |
 

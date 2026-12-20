@@ -21,55 +21,14 @@ def _pixel_aseprite(args, output, result):
 
 
 def main(argv=None):
-    # 권장 진입점과 저수준 모션 도구를 도움말에서 구분한다. 기존 명령은 호환을 위해 모두 유지한다.
     parser = argparse.ArgumentParser(
         prog='assetpipe', description='Workflow-driven game asset production; review gates are mandatory',
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=('Recommended entry points:\n'
-                '  create            still image / SFX / BGM, or nonpixel animation with --motion-job\n'
-                '  factory           plans, still/audio execution and staged motion jobs (motion-plan, motion-run)\n'
-                'Low-level motion tools (motion-*) are stages used by factory motion jobs;\n'
-                'prefer "factory motion-*" or "create --motion-job" for new work.'))
+                '  create            still image / SFX / BGM\n'
+                '  factory           plans, still/audio execution and reference edits (variant-plan, variant-run)'))
     parser.add_argument('--root', type=Path, default=Path.cwd(), help='Repository/config root')
     commands = parser.add_subparsers(dest='command', required=True)
-    motion_package = commands.add_parser('motion-package', help='[low-level] Package an existing nonpixel video for research review; no generation')
-    motion_package.add_argument('--request', required=True, type=Path)
-    motion_package.add_argument('--video', required=True, type=Path)
-    motion_package.add_argument('--video-sha256', required=True)
-    motion_package.add_argument('--output', required=True, type=Path)
-    motion_package.add_argument('--allowed-root', action='append', type=Path)
-    for name in ['motion-recipe-plan', 'motion-recipe-apply', 'motion-recipe-inspect']:
-        recipe = commands.add_parser(name, help='[low-level] Explicit offline motion candidate recipe; no generation or approval')
-        recipe.add_argument('--allowed-root', action='append', type=Path)
-        if name == 'motion-recipe-inspect':
-            recipe.add_argument('--run', required=True, type=Path)
-            recipe.add_argument('--manifest-sha256', required=True)
-        else:
-            recipe.add_argument('--recipe', required=True, type=Path)
-        if name == 'motion-recipe-apply':
-            recipe.add_argument('--plan-sha256', required=True)
-            recipe.add_argument('--output', required=True, type=Path)
-    for name in ['motion-preflight', 'motion-prepare', 'motion-inspect']:
-        motion = commands.add_parser(name, help='[low-level] Read-only video gates or frozen research inputs; never generates')
-        motion.add_argument('--allowed-root', action='append', type=Path)
-        if name == 'motion-inspect':
-            motion.add_argument('--run', required=True, type=Path)
-        else:
-            motion.add_argument('--request', required=True, type=Path)
-        if name == 'motion-preflight':
-            motion.add_argument('--inspect-installation', action='store_true')
-        if name == 'motion-prepare':
-            motion.add_argument('--output', required=True, type=Path)
-    for name in ['motion-execution-plan', 'motion-execute']:
-        execution = commands.add_parser(name, help='[low-level] Explicit one-reference research probe plan or one authorized generation attempt')
-        execution.add_argument('--run', required=True, type=Path)
-        execution.add_argument('--seed', required=True, type=int)
-        execution.add_argument('--width', required=True, type=int)
-        execution.add_argument('--height', required=True, type=int)
-        execution.add_argument('--allowed-root', action='append', type=Path)
-        if name == 'motion-execute':
-            execution.add_argument('--authorization', required=True, type=Path)
-            execution.add_argument('--authorize-generation', required=True, action='store_true')
     audio_review = commands.add_parser('sfx-review',help='Record explicit listening observations; no generation or game approval')
     audio_review.add_argument('--run',required=True,type=Path)
     audio_review.add_argument('--review',required=True,type=Path)
@@ -129,29 +88,6 @@ def main(argv=None):
     pixel_transparent.add_argument('--background', default='255,255,255', metavar='R,G,B')
     pixel_transparent.add_argument('--tolerance', type=float, default=10.0)
     pixel_transparent.add_argument('--aseprite', action='store_true', help='Also build an Aseprite master and require an exact RGBA round trip')
-    motion_reference = commands.add_parser('pixel64-motion-reference', help='Pixel64 animation: nearest 12x reference image of an approved static master')
-    motion_reference.add_argument('--run', required=True, type=Path, help='approval_record.json이 있는 run 또는 수정 세션 폴더')
-    motion_reference.add_argument('--output', required=True, type=Path, help='New directory; must not exist')
-    motion_video = commands.add_parser('pixel64-motion-video', help='Pixel64 animation: one local MiniMax H3 R2V video from a recorded reference (no retry)')
-    motion_video.add_argument('--reference', required=True, type=Path, help='Folder written by pixel64-motion-reference')
-    motion_video.add_argument('--output', required=True, type=Path, help='New directory; must not exist')
-    motion_video.add_argument('--seed', required=True, type=int)
-    motion_video.add_argument('--action', default='walk', choices=['walk', 'idle', 'attack'])
-    motion_video.add_argument('--motion-note', help='Per-character motion detail appended to the prompt, e.g. which hand draws which weapon')
-    motion_approve = commands.add_parser('pixel64-motion-approve', help='Pixel64 animation: human approval after Aseprite review; pins every delivered file by hash')
-    motion_approve.add_argument('--run', required=True, type=Path, help='Folder written by pixel64-motion-build')
-    motion_approve.add_argument('--reviewed-by', required=True)
-    motion_approve.add_argument('--reason', required=True)
-    motion_approve.add_argument('--aseprite-reviewed', action='store_true', required=True)
-    motion_frames = commands.add_parser('pixel64-motion-frames', help='Pixel64 animation: decode a motion video and write a numbered contact sheet for human selection')
-    motion_frames.add_argument('--video', required=True, type=Path)
-    motion_frames.add_argument('--output', required=True, type=Path, help='New directory; must not exist')
-    motion_frames.add_argument('--frames', type=int, default=56, help='Number of frames to decode')
-    motion_build = commands.add_parser('pixel64-motion-build', help='Pixel64 animation: reviewed selection -> 64px frames, Pixel Gate, Aseprite and engine files (REVIEW_REQUIRED)')
-    motion_build.add_argument('--run', required=True, type=Path, help='approval_record.json이 있는 run 또는 수정 세션 폴더')
-    motion_build.add_argument('--video', required=True, type=Path)
-    motion_build.add_argument('--selection', required=True, type=Path, help='Reviewed selection JSON (action walk, 4/6/8 frames, reviewed_by, source_video_sha256)')
-    motion_build.add_argument('--output', required=True, type=Path, help='New directory; must not exist')
     pixel_edit = commands.add_parser('pixel-edit', help='Pixel64 masked edit from an explicit JSON spec; no pixel outside the mask may change')
     pixel_edit.add_argument('--input', required=True, type=Path, help='64px image with binary alpha (left unchanged)')
     pixel_edit.add_argument('--spec', required=True, type=Path, help='PIXEL64_MASKED_EDIT_SPEC JSON')
@@ -179,33 +115,17 @@ def main(argv=None):
     style_review.add_argument('--observed-features', required=True, type=Path, help='JSON object mapping every feature code to true/false observed in the image')
     style_review.add_argument('--reviewed-by', required=True)
     style_review.add_argument('--reason', required=True)
-    factory = commands.add_parser('factory', help='Factory plans, still/audio execution and explicit staged motion jobs')
+    factory = commands.add_parser('factory', help='Factory plans, still/audio execution and reference edits')
     factory_commands = factory.add_subparsers(dest='factory_command', required=True)
     for name in ['plan', 'dry-run', 'inspect']:
         presentation = factory_commands.add_parser(name, help='Validate inputs and print a read-only factory plan')
         presentation.add_argument('--request', required=True, type=Path)
         presentation.add_argument('--allowed-root', action='append', type=Path, help='Explicit source roots; repository root is the default')
-    execution = factory_commands.add_parser('execute', help='One authorized still/audio attempt; no motion, retry or approval')
+    execution = factory_commands.add_parser('execute', help='One authorized still/audio attempt; no retry or approval')
     execution.add_argument('--request', required=True, type=Path)
     execution.add_argument('--seed', required=True, type=int)
     execution.add_argument('--authorize-generation', required=True, action='store_true')
     execution.add_argument('--allowed-root', action='append', type=Path)
-    for name in ['motion-plan', 'motion-run', 'motion-inspect', 'motion-prepare']:
-        stage = factory_commands.add_parser(name, help='Explicit motion stages; no default activation or automatic retry')
-        stage.add_argument('--allowed-root', action='append', type=Path)
-        if name == 'motion-prepare':
-            stage.add_argument('--request', required=True, type=Path)
-            stage.add_argument('--output', required=True, type=Path)
-        elif name == 'motion-inspect':
-            stage.add_argument('--run', required=True, type=Path)
-            stage.add_argument('--manifest-sha256', required=True)
-        else:
-            stage.add_argument('--job', required=True, type=Path)
-        if name == 'motion-run':
-            stage.add_argument('--plan-sha256', required=True)
-            stage.add_argument('--output', required=True, type=Path)
-            stage.add_argument('--authorization', type=Path)
-            stage.add_argument('--authorize-generation', action='store_true')
     for name in ['variant-plan', 'variant-run']:
         variant = factory_commands.add_parser(name, help='Reference edit (expression/pose/cleanup/detail) of one selected base image; one authorized attempt')
         variant.add_argument('--job', required=True, type=Path)
@@ -224,9 +144,9 @@ def main(argv=None):
     prompt_parser = commands.add_parser('compile-prompt', help='Compile canonical PromptSpec for the selected workflow without generating')
     prompt_parser.add_argument('--brief', required=True, type=Path)
     prompt_parser.add_argument('--output', required=True, type=Path)
-    run = commands.add_parser('create', help='Create one candidate (image/SFX/BGM), or a nonpixel animation from an explicit --motion-job')
+    run = commands.add_parser('create', help='Create one candidate (image/SFX/BGM)')
     run.add_argument('--brief', type=Path)
-    run.add_argument('--type', choices=['pixel-static', 'pixel-animation', 'nonpixel-image', 'nonpixel-animation', 'sfx', 'bgm'])
+    run.add_argument('--type', choices=['pixel-static', 'nonpixel-image', 'sfx', 'bgm'])
     run.add_argument('--duration', type=float, help='SFX duration in seconds (1–30; default 5) or BGM maximum duration (10–300; default 60)')
     run.add_argument('--rfx-preset', help='SFX only: render a registered sfx-library entry (CANDIDATE or APPROVED) with sfx_rfxgen')
     run.add_argument('--rfx', type=Path, help='SFX only: render this rfxgen .rfx with the explicit sfx_rfxgen workflow; length comes from the file')
@@ -236,7 +156,6 @@ def main(argv=None):
     run.add_argument('--no-loop', action='store_true', help='BGM only: one-shot cue; skips loop seam QA (looping is the default)')
     run.add_argument('--prompt', default='')
     run.add_argument('--reference', type=Path)
-    run.add_argument('--action')
     run.add_argument('--asset-id')
     run.add_argument('--project', help='Project folder ID; otherwise use brief project_id or default')
     run.add_argument('--workflow')
@@ -247,11 +166,6 @@ def main(argv=None):
     run.add_argument('--allow-experimental', action='store_true', help='Allow an EXPERIMENTAL workflow that was requested explicitly by --workflow')
     run.add_argument('--palette-file', type=Path, help='PIXEL_STATIC: explicit project palette (.gpl, .hex, .txt); fills the brief palette and pins the file hash')
     run.add_argument('--output', type=Path)
-    run.add_argument('--motion-job', type=Path, help='Explicit NONPIXEL_ANIMATION Factory job; no prompt-based video routing')
-    run.add_argument('--motion-plan-sha256', help='Expected hash from factory motion-plan')
-    run.add_argument('--allowed-root', action='append', type=Path, help='Explicit motion job source roots only')
-    run.add_argument('--authorization', type=Path, help='Existing single-attempt video authorization; motion job only')
-    run.add_argument('--authorize-generation', action='store_true', help='Consent for prepared video job only; replay rejects it')
     providers = commands.add_parser('providers', help='Diagnose generation providers without any paid request')
     providers.add_argument('--provider', choices=['comfyui', 'codex_cli', 'grok_cli'], action='append', help='Limit diagnosis to these providers (default: all)')
     providers.add_argument('--output', type=Path)
@@ -295,46 +209,7 @@ def main(argv=None):
     ingest.add_argument('--output', type=Path, required=True)
     args = parser.parse_args(argv)
     try:
-        if args.command in {'motion-recipe-plan', 'motion-recipe-apply', 'motion-recipe-inspect'}:
-            from ..motion.recipe import plan_recipe, apply_recipe, inspect_recipe
-            from ..factory.provenance import fingerprint
-            if args.command == 'motion-recipe-plan':
-                result = plan_recipe(args.recipe, args.root, allowed_roots=args.allowed_root)
-            elif args.command == 'motion-recipe-apply':
-                path = apply_recipe(args.recipe, args.plan_sha256, args.output, args.root,
-                                    allowed_roots=args.allowed_root)
-                result = {'manifest_path': str(path), 'manifest_sha256': fingerprint(path),
-                          'review_state': 'REVIEW_REQUIRED', 'game_ready': False}
-            else:
-                result = inspect_recipe(args.run, args.root, expected_sha256=args.manifest_sha256,
-                                        allowed_roots=args.allowed_root)
-            print(json.dumps(result, ensure_ascii=False, indent=2))
-        elif args.command in {'motion-execution-plan', 'motion-execute'}:
-            from ..providers.video.executor import execution_plan, execute_prepared
-            options = dict(seed=args.seed, width=args.width, height=args.height, allowed_roots=args.allowed_root)
-            if args.command == 'motion-execution-plan':
-                result = execution_plan(args.run, args.root, **options)
-            else:
-                result = {'execution_receipt_path': str(execute_prepared(
-                    args.run, args.authorization, args.root,
-                    authorize_generation=args.authorize_generation, **options))}
-            print(json.dumps(result, ensure_ascii=False, indent=2))
-        elif args.command in {'motion-preflight', 'motion-prepare', 'motion-inspect'}:
-            from ..providers.video import preflight_file, prepare_file, inspect_prepared
-            if args.command == 'motion-preflight':
-                result = preflight_file(args.request, args.root, allowed_roots=args.allowed_root,
-                                        inspect_installation=args.inspect_installation)
-            elif args.command == 'motion-prepare':
-                result = {'prepared_path': str(prepare_file(args.request, args.output, args.root,
-                                                           allowed_roots=args.allowed_root))}
-            else:
-                result = inspect_prepared(args.run, args.root, allowed_roots=args.allowed_root)
-            print(json.dumps(result, ensure_ascii=False, indent=2))
-        elif args.command == 'motion-package':
-            from ..motion.package import package_video
-            print(package_video(args.request, args.video, args.video_sha256, args.output,
-                                args.root, allowed_roots=args.allowed_root))
-        elif args.command == 'sfx-library':
+        if args.command == 'sfx-library':
             from ..audio import rfx_library
             if args.library_command == 'list':
                 result = rfx_library.load(args.root)
@@ -364,36 +239,6 @@ def main(argv=None):
             else:
                 result = ledger.summarize(book)
             print(json.dumps(result, ensure_ascii=False, indent=2))
-        elif args.command in ('pixel64-motion-reference', 'pixel64-motion-build'):
-            from ..pixel import motion64
-            from ..pipelines.pixel_static.approval import validate_static_master_approval
-            run = args.run.resolve()
-            record = json.loads((run / 'approval_record.json').read_text(encoding='utf-8'))
-            validate_static_master_approval(record['approved_export'], run / 'approval_record.json')
-            if args.command == 'pixel64-motion-reference':
-                result = motion64.build_reference(record['approved_export'], args.output)
-            else:
-                from .._ported.config import load_config
-                result = motion64.build_animation(master=record['approved_export'], approval_record=run / 'approval_record.json',
-                                                  video=args.video, selection_path=args.selection, output=args.output,
-                                                  config=load_config(args.root / 'config/pipeline.yaml'), asset_id=record['asset_id'])
-            print(json.dumps(result, ensure_ascii=False, indent=2))
-        elif args.command == 'pixel64-motion-video':
-            from .._ported.config import load_config
-            from ..pixel import motion64
-            print(json.dumps(motion64.submit_video(args.reference, args.output, seed=args.seed, action=args.action, motion_note=args.motion_note,
-                                                   config=load_config(args.root / 'config/pipeline.yaml')), ensure_ascii=False, indent=2))
-        elif args.command == 'pixel64-motion-approve':
-            from ..pixel import motion64
-            record = motion64.approve_animation(args.run, reviewed_by=args.reviewed_by, reason=args.reason, aseprite_reviewed=args.aseprite_reviewed)
-            print(json.dumps({k: record[k] for k in ('status', 'asset_id', 'action', 'fps', 'frames_selected', 'reviewed_by')}, ensure_ascii=False, indent=2))
-        elif args.command == 'pixel64-motion-frames':
-            import hashlib
-            from ..motion.extractor import decode_direct_reference
-            from ..pixel import motion64
-            decode = decode_direct_reference(args.video, args.output / 'frames', args.frames - 1)
-            sheet = motion64.contact_sheet(args.output / 'frames', args.output / 'contact_sheet.png')
-            print(json.dumps({**sheet, 'decoder': decode, 'source_video_sha256': hashlib.sha256(args.video.read_bytes()).hexdigest()}, ensure_ascii=False, indent=2))
         elif args.command == 'pixel-transparent':
             from ..paths import RootResolver
             from ..pixel.transparent import make_transparent
@@ -433,25 +278,7 @@ def main(argv=None):
             print(record_review(run,review,listened=args.listened,resolver=resolver))
         elif args.command == 'factory':
             from ..api import factory_plan, factory_execute
-            if args.factory_command.startswith('motion-'):
-                from ..factory.motion import plan_job, run_job, inspect_job
-                from ..factory.provenance import fingerprint
-                if args.factory_command == 'motion-plan':
-                    result = plan_job(args.job, args.root, allowed_roots=args.allowed_root)
-                elif args.factory_command == 'motion-inspect':
-                    result = inspect_job(args.run, args.manifest_sha256, args.root, allowed_roots=args.allowed_root)
-                else:
-                    if args.factory_command == 'motion-prepare':
-                        from ..providers.video import prepare_file
-                        path = prepare_file(args.request, args.output, args.root, allowed_roots=args.allowed_root)
-                    else:
-                        path = run_job(args.job, args.plan_sha256, args.output, args.root,
-                            authorization=args.authorization, authorize_generation=args.authorize_generation,
-                            allowed_roots=args.allowed_root)
-                    result = {'manifest_path': str(path), 'manifest_sha256': fingerprint(path),
-                              'review_state': 'REVIEW_REQUIRED', 'game_ready': False}
-                print(json.dumps(result, indent=2, ensure_ascii=False))
-            elif args.factory_command.startswith('variant-'):
+            if args.factory_command.startswith('variant-'):
                 from ..factory.variant import plan_variant, run_variant
                 from ..factory.provenance import fingerprint
                 if args.factory_command == 'variant-plan':
@@ -565,27 +392,12 @@ def main(argv=None):
             finally:
                 write(manifest_path, manifest)
             print(manifest_path)
-        elif args.command == 'create' and args.motion_job is not None:
-            if args.type != 'nonpixel-animation':
-                raise ValueError('--motion-job requires --type nonpixel-animation')
-            if (any(value is not None for value in [args.brief, args.reference, args.action,
-                    args.asset_id, args.project, args.workflow, args.style_id, args.model_profile,
-                    args.preset, args.seed, args.duration, args.lyrics, args.tempo_bpm, args.mood, args.palette_file]) or args.prompt
-                    or args.allow_experimental or args.no_loop):
-                raise ValueError('Motion inputs and settings must come from the pinned job; direct overrides are unsupported')
-            from ..paths import RootResolver
-            resolver = RootResolver(args.allowed_root or [args.root], base=args.root)
-            print(create(None, args.root, args.output, resolver=resolver,
-                motion_job=args.motion_job, motion_plan_sha256=args.motion_plan_sha256,
-                authorization=args.authorization, authorize_generation=args.authorize_generation))
         else:
-            if args.motion_plan_sha256 is not None or args.authorization is not None or args.authorize_generation or args.allowed_root:
-                raise ValueError('Motion options require --motion-job')
-            if args.brief and (args.type or args.prompt or args.reference or args.action):
+            if args.brief and (args.type or args.prompt or args.reference):
                 raise ValueError('Use a prepared brief or direct input flags separately')
             if not args.brief and not args.type:
                 raise ValueError('--type is required for direct input')
-            brief = load(args.brief) if args.brief else make(asset_id=args.asset_id or 'asset', output_class=args.type.upper().replace('-', '_'), prompt=args.prompt, reference=args.reference, action=args.action)
+            brief = load(args.brief) if args.brief else make(asset_id=args.asset_id or 'asset', output_class=args.type.upper().replace('-', '_'), prompt=args.prompt, reference=args.reference)
             if args.workflow:
                 brief['workflow_preferences']['id'] = args.workflow
             if args.style_id:

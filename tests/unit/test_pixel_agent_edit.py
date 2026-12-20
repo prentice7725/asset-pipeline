@@ -12,7 +12,6 @@ from assetpipe.manifests import write
 from assetpipe.paths import RootResolver
 from assetpipe.pixel import agent_edit as agent, edit, ledger, transparent
 from assetpipe.pipelines.pixel_static import approval
-from assetpipe.pipelines.pixel_animation import preflight
 from assetpipe._ported.aseprite_bridge.runner import find_aseprite
 
 META = dict(reason='합성 시험', editor='aseprite-ai-artist', editor_version='0.8.5', created_by='test')
@@ -124,14 +123,10 @@ def test_edited_approval_and_boundary(run):
     path = approval.approve_static(run, edit_reports=[a, b], transparent=delivery / 'transparent.png', **REVIEW)
     assert path.parent == b.parent and base.read_bytes() == original
     assert approval.validate_static_master_approval(master, path)['status'] == 'APPROVED_EDITED_STATIC_MASTER'
-    assert main(['pixel64-motion-reference', '--run', str(path.parent), '--output', str(run / 'ref')]) == 0
     with pytest.raises(FileExistsError):
         approval.approve_static(run, edit_reports=[a, b], **REVIEW)
     with pytest.raises(ValueError):
         approval.validate_approval(master, path)
-    with pytest.raises(ValueError, match='approval/hash'):
-        preflight({'production': dict(static_master=master, approval_record=path, motion_reference='x',
-                                      selection='x', direct_profile='x')})
     summary = api.static_approval_summary(run / 'run_manifest.json', RootResolver([run]))
     assert summary['valid'] and summary['edited_static_approvals'][0]['valid']
     inspected = api.inspect_manifest(run / 'run_manifest.json', RootResolver([run]))
@@ -253,43 +248,6 @@ def test_layer_visibility_and_frames(run, multiple):
     else:
         report = agent.finish(folder, file)
         assert report['layers'] == 2 and report['hidden_layers'] == 1
-
-
-@pytest.mark.parametrize('action', ['walk', 'idle', 'attack'])
-def test_motion64_edited_master(run, action, monkeypatch):
-    from assetpipe._ported.config import load_config
-    from assetpipe.motion import extractor
-    from assetpipe.pixel import motion64
-
-    if not find_aseprite():
-        pytest.skip('Aseprite 미설치')
-    report = step(run)
-    master = Path(read(report)['output'])
-    record = approval.approve_static(run, edit_reports=[report], **REVIEW)
-    video = run / 'synthetic.mp4'
-    video.write_bytes(b'SYNTHETIC')
-    selection = run / 'selection.json'
-    write(selection, dict(action=action, reviewed_by='SYNTHETIC', frames=[0, 1, 2, 3], fps=8,
-                          source_video_sha256=approval.digest(video)))
-
-    def decode(_video, output, last):
-        output.mkdir()
-        with Image.open(master) as image:
-            frame = image.resize((256, 256), Image.NEAREST)
-        for i in range(last + 1):
-            frame.save(output / f'frame_{i:04d}.png')
-        return {'decoded_count': last + 1}
-
-    monkeypatch.setattr(extractor, 'decode_direct_reference', decode)
-    folder = run / action
-    config = load_config(Path('config/pipeline.yaml').resolve())
-    motion64.build_animation(master=master, approval_record=record, video=video, selection_path=selection,
-                             output=folder, config=config, asset_id='synthetic')
-    motion64.approve_animation(folder, **REVIEW)
-    assert motion64.validate_animation_approval(folder)['action'] == action
-    report.write_bytes(report.read_bytes() + b' ')
-    with pytest.raises(ValueError):
-        motion64.validate_animation_approval(folder)
 
 
 def test_approval_and_ledger_cli(run):
