@@ -146,7 +146,6 @@ def test_candidate_schema_blocks_extra_instructions_and_false_local_claim(tmp_pa
 def test_unknown_model_and_lora_dependency_never_installed(tmp_path):
     shutil.copytree(ROOT/'config',tmp_path/'config')
     shutil.copytree(ROOT/'schemas',tmp_path/'schemas')
-    shutil.copytree(ROOT/'research',tmp_path/'research')
     file = tmp_path/'config/styles/recipes/anima.yaml'
     data = yaml.safe_load(file.read_text())
     data['recipes']['clean_anime_cel__anima_base']['required_loras'] = ['unknown.safetensors']
@@ -158,7 +157,6 @@ def test_unknown_model_and_lora_dependency_never_installed(tmp_path):
 def test_project_style_lock_not_bypassed_by_offline_pixel_recipe(tmp_path):
     shutil.copytree(ROOT/'config',tmp_path/'config')
     shutil.copytree(ROOT/'schemas',tmp_path/'schemas')
-    shutil.copytree(ROOT/'research',tmp_path/'research')
     folder = tmp_path/'config/styles/projects/game'
     folder.mkdir(parents=True)
     (folder/'visual_sot.yaml').write_text('style_id: anime-cel\nsource: real-project-source\n')

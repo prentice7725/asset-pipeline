@@ -83,7 +83,7 @@ Generate at 1216x1304, apply local segmentation and alpha matting, then uniforml
 transparently pad to 1212x1300. No crop is applied. Scale and offsets are recorded.
 Existing-image execution validated RGBA and exact dimensions; this is processor
 evidence, not generation E2E or art approval. ComfyUI readiness is a separate gate.
-The [2026-10-29 source/alpha validation](../factory/PORTRAIT_SOURCE_ALPHA_VALIDATION_20261029.md)
+The [2026-10-29 source/alpha validation](https://github.com/prentice7725/asset-pipeline/blob/archive/pre-cleanup-20261220/docs/factory/PORTRAIT_SOURCE_ALPHA_VALIDATION_20261029.md)
 adds real generation and offline replay evidence, including remaining quality failures.
 
 ## Project portrait reference edit

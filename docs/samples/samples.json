@@ -260,7 +260,7 @@
    "sample": "variant_base.png",
    "bytes": 64860,
    "sha256": "4bebe20e7f5f000de9d958307ff8f99ae0fce9b684a4bc9ccb7f991a26ae0c32",
-   "evidence": "docs/factory/PROJECT_REFERENCE_EDIT_EVIDENCE_20261030.json",
+   "evidence": "docs/evidence/PROJECT_REFERENCE_EDIT_EVIDENCE_20261030.json",
    "sources": [
     {
      "path": "workspace/factory_budget/cafbb34ff7924de3a31afef888ed90d6/run/020_delivery/0/portrait.png",
@@ -273,7 +273,7 @@
    "sample": "variant_expression_grok.png",
    "bytes": 69242,
    "sha256": "897d5e8843ca290e0c98adca25581dd3c563b1d92faf78548d7e649613c73d9a",
-   "evidence": "docs/factory/PROJECT_REFERENCE_EDIT_EVIDENCE_20261030.json",
+   "evidence": "docs/evidence/PROJECT_REFERENCE_EDIT_EVIDENCE_20261030.json",
    "sources": [
     {
      "path": "workspace/factory_budget/48adc226d31e4f5ea933c39bd9e3fa77/run/020_delivery/0/portrait.png",
@@ -286,7 +286,7 @@
    "sample": "variant_expression_codex.png",
    "bytes": 70479,
    "sha256": "4ac5311fcdc31d3a0f8ce95d48b66bb136a8b62fbdd34029d45cb241c8ddc99b",
-   "evidence": "docs/factory/CODEX_PROJECT_REFERENCE_EDIT_EVIDENCE_20261030.json",
+   "evidence": "docs/evidence/CODEX_PROJECT_REFERENCE_EDIT_EVIDENCE_20261030.json",
    "sources": [
     {
      "path": "workspace/factory_budget/9eccb362c3cc40ba82b8b7d43480220b/run/020_delivery/0/portrait.png",
@@ -299,7 +299,7 @@
    "sample": "variant_pose_codex.png",
    "bytes": 86306,
    "sha256": "266c7bd3c28d1bf50984f5580181339bcef6ceca9aa720215d8c3008aa5ef336",
-   "evidence": "docs/factory/CODEX_PROJECT_POSE_EVIDENCE_20261030.json",
+   "evidence": "docs/evidence/CODEX_PROJECT_POSE_EVIDENCE_20261030.json",
    "sources": [
     {
      "path": "workspace/factory_budget/e665026801ed4ecb9ef98eb79640fb26/run/020_delivery/0/portrait.png",
@@ -312,7 +312,7 @@
    "sample": "style101.jpg",
    "bytes": 13413,
    "sha256": "8a1e4c77d4ff19e1186754771200a24c0eed368984036280dcf66e8ffb0ca693",
-   "evidence": "research/style_catalog/style_menu_v1/selected_representatives.json",
+   "evidence": "docs/style_menu/v1/selected_representatives.json",
    "sources": [
     {
      "path": "workspace/plugin_runs/style_menu_reference/runs/style101_reference_04/c116652a4b044542a7f0371890e068a5/010_generation/001_style101_reference_04_00001_.png",
@@ -325,7 +325,7 @@
    "sample": "style104.jpg",
    "bytes": 15388,
    "sha256": "79a4d88cd52d3f3b517174d064435a4bdbd1922e6d14725042d40cca4e6acdb5",
-   "evidence": "research/style_catalog/style_menu_v1/selected_representatives.json",
+   "evidence": "docs/style_menu/v1/selected_representatives.json",
    "sources": [
     {
      "path": "workspace/plugin_runs/style_menu_reference/runs/style104_reference_06/e0049abd61674244b1e0ff9f23c97044/010_generation/001_style104_reference_06_00001_.png",
@@ -338,7 +338,7 @@
    "sample": "style106.jpg",
    "bytes": 13694,
    "sha256": "78b40bd521e8c5e2c1d05200914746aabd6a24e2e60c894f83fadf3489a202db",
-   "evidence": "research/style_catalog/style_menu_v1/selected_representatives.json",
+   "evidence": "docs/style_menu/v1/selected_representatives.json",
    "sources": [
     {
      "path": "workspace/plugin_runs/style_menu_reference/runs/style106_reference_01/26036429d4a24061bd64ea2b8648b255/010_generation/001_style106_reference_01_00001_.png",
@@ -351,7 +351,7 @@
    "sample": "style110.jpg",
    "bytes": 20042,
    "sha256": "89011973c3447ac05465c092d9fc0c0a0fc65b6e8673a83ccf4bb15e5f0ac029",
-   "evidence": "research/style_catalog/style_menu_v1/selected_representatives.json",
+   "evidence": "docs/style_menu/v1/selected_representatives.json",
    "sources": [
     {
      "path": "workspace/plugin_runs/style_menu_reference/runs/style110_reference_01/bf04731efa5a4783ba865771ae8c6362/010_generation/001_style110_reference_01_00001_.png",
@@ -364,7 +364,7 @@
    "sample": "style113.jpg",
    "bytes": 13778,
    "sha256": "1a03b032a31512aecaf43de581451b30d8767f8b474a2cf18aa211c18070a7b6",
-   "evidence": "research/style_catalog/style_menu_v1/selected_representatives.json",
+   "evidence": "docs/style_menu/v1/selected_representatives.json",
    "sources": [
     {
      "path": "workspace/plugin_runs/style_menu_reference/runs/style113_reference_01/f5b94ca2ae4147d0972631c261da4b0f/010_generation/001_style113_reference_01_00001_.png",
@@ -377,7 +377,7 @@
    "sample": "style119.jpg",
    "bytes": 24297,
    "sha256": "6fbe157e8ab6265c982e14c056a8dcf843f237070bfc94a97bf5187afaca45be",
-   "evidence": "research/style_catalog/style_menu_v1/selected_representatives.json",
+   "evidence": "docs/style_menu/v1/selected_representatives.json",
    "sources": [
     {
      "path": "workspace/plugin_runs/style_menu_reference/runs/style119_reference_01/46ab6d29c3af4cda8a68694a5c2d6630/010_generation/001_style119_reference_01_00001_.png",
@@ -390,7 +390,7 @@
    "sample": "style123.jpg",
    "bytes": 8442,
    "sha256": "8774c00c644b0502891a3c00ec708936ff519364152e026e3c2dc79919312f03",
-   "evidence": "research/style_catalog/style_menu_v1/selected_representatives.json",
+   "evidence": "docs/style_menu/v1/selected_representatives.json",
    "sources": [
     {
      "path": "workspace/plugin_runs/style_menu_reference/runs/style123_reference_01/185a2ab734ef487bb06c6cc3b0ff85b7/010_generation/001_style123_reference_01_00001_.png",
@@ -403,7 +403,7 @@
    "sample": "style124.jpg",
    "bytes": 7877,
    "sha256": "3af8e211325153ef9294d05342968c0f974bdeea099ed550b8ae00060093ce78",
-   "evidence": "research/style_catalog/style_menu_v1/selected_representatives.json",
+   "evidence": "docs/style_menu/v1/selected_representatives.json",
    "sources": [
     {
      "path": "workspace/plugin_runs/style_menu_reference/runs/style124_reference_01/3730a5b77b6d44e2ab6281ab4b098c9f/010_generation/001_style124_reference_01_00001_.png",

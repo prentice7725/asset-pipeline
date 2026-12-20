@@ -91,5 +91,5 @@ Recommended staging: (1) Animation + western cartoon, (2) storybook/painterly, (
 
 ## Machine-readable outputs
 
-- `research/style_catalog/krea1596_classification_v0.1.json` — all 1,596 source IDs and decisions.
-- `research/style_catalog/krea1596_shortlist_v0.1.yaml` — 24 representatives with model winner explicitly UNMEASURED.
+- `docs/style_menu/krea1596/krea1596_classification_v0.1.json` — all 1,596 source IDs and decisions.
+- `docs/style_menu/krea1596/krea1596_shortlist_v0.1.yaml` — 24 representatives with model winner explicitly UNMEASURED.

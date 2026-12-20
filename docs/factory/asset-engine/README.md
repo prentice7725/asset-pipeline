@@ -4,7 +4,7 @@
 
 **목표** — 게임의 제작 의도는 상위 에이전트가 정한다. 엔진은 입력을 검사하고, 명시된 허가 안에서 한 번 실행하고, 원본과 결과를 보존하고, 검토할 파일과 다음 행동을 정확하게 반환한다. 사용자는 그림·소리와 승인 범위를 판단한다. 이 순서로 구현한다.
 
-1. [공식 선례 비교](../../research/ASSET_ENGINE_PRECEDENTS_20261212.md) — O3DE의 의존 작업과 캐시, ComfyUI 접수와 이력, Aseprite의 시트 메타데이터, Godot의 원본과 임포트 결과 구분.
+1. [공식 선례 비교](https://github.com/prentice7725/asset-pipeline/blob/archive/pre-cleanup-20261220/docs/research/ASSET_ENGINE_PRECEDENTS_20261212.md) — O3DE의 의존 작업과 캐시, ComfyUI 접수와 이력, Aseprite의 시트 메타데이터, Godot의 원본과 임포트 결과 구분.
 2. [1단계 엔진 명세](engine.md) — E1~E7. 기존 이미지·편집·모션·픽셀·음향 경로의 결과와 실패 처리를 완성한다.
 3. [2단계 호출 명세](hosts.md) — H1~H5. 현재 호환성 문제 재현, MCP 6종 유지, Codex·Claude Code·Gemini CLI·hf-game-studio 연결.
 4. [기계 판독용 기대 사례](cases.json) — 엔진 18개, 호출부 11개. 입력 스키마가 아닌 테스트용 요약 데이터다. 아직 구현된 테스트가 아니다.

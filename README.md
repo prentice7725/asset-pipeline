@@ -40,7 +40,7 @@ ComfyUI 같은 생성 도구를 부르고, 결과를 자동으로 검사한 뒤,
 <img src="docs/samples/style124.jpg" width="120" alt="STYLE-124 복셀 디오라마">
 </p>
 
-전체 24종은 [STYLE MENU v1](research/style_catalog/style_menu_v1/STYLE_MENU_v1.md)에 있습니다.
+전체 24종은 [STYLE MENU v1](docs/style_menu/v1/STYLE_MENU_v1.md)에 있습니다.
 
 **64px 픽셀 캐릭터·소품** (Krea2 Pixel64, Aseprite 확인 후 승인, 4배 확대)
 
@@ -71,7 +71,7 @@ ComfyUI 같은 생성 도구를 부르고, 결과를 자동으로 검사한 뒤,
 **아직 샘플이 없는 것:** 효과음, 배경음악. README에서 바로 들을 수 없어 넣지 않았습니다.
 
 32px 픽셀 연구는 멈춰 둔 상태입니다. 무엇을 개발하는 중인지는 [AGENTS.md](AGENTS.md),
-날짜별 실험 기록은 [Factory 문서 색인](docs/factory/README.md)에 있습니다.
+경로별 설계 문서는 [Factory 문서 색인](docs/factory/README.md)에 있습니다. 예전 날짜별 실험 기록은 git 태그 `archive/pre-cleanup-20261220`에 보관했습니다.
 
 ## 설치
 
@@ -197,7 +197,7 @@ main에 변경을 합친 뒤 다음 명령으로 갱신합니다. 생성 요청�
 
 ## 기능별 안내
 
-Pixel64 부분 수정은 [편집 절차](docs/factory/PIXEL64_AGENT_EDIT_DIRECTIVE_20261212.md)에 따라 `pixel-agent-edit begin`으로 시작합니다.
+Pixel64 부분 수정은 [편집 절차](docs/factory/PIXEL64_AGENT_EDIT.md)에 따라 `pixel-agent-edit begin`으로 시작합니다.
 `work/edit.png`만 수정하고 `finish --aseprite`로 검증합니다. 사람이 검토한 뒤 `approve-static --edit-report`로 승인합니다.
 수정본의 Pixel64 모션 명령에는 마지막 세션 폴더를 `--run`으로 지정합니다.
 
@@ -214,7 +214,7 @@ Pixel64 부분 수정은 [편집 절차](docs/factory/PIXEL64_AGENT_EDIT_DIRECTI
 | 64px 픽셀 캐릭터 걷기·대기·공격 | [64px 픽셀 애니메이션](docs/USAGE.md#64px-픽셀-애니메이션-walkidleattack) |
 | 효과음 | [SFX 안내](docs/SFX.md), [rfxgen 합성](docs/SFX_RFXGEN.md) |
 | 배경음악 | [BGM 안내](docs/BGM.md) |
-| 화풍 고르기 | [STYLE MENU v1](research/style_catalog/style_menu_v1/STYLE_MENU_v1.md) |
+| 화풍 고르기 | [STYLE MENU v1](docs/style_menu/v1/STYLE_MENU_v1.md) |
 
 ## 개발
 

@@ -59,7 +59,7 @@ source: game/ACTIVE_SOT.yaml
 생성 없이 실제 라우팅 확인:
 
 ```powershell
-assetpipe route --brief research/style_catalog/style_menu_v1/examples/retro_sci_fi_anime.json --output workspace/menu_route.json
+assetpipe route --brief docs/style_menu/v1/examples/retro_sci_fi_anime.json --output workspace/menu_route.json
 ```
 
 ## 증거와 제작 한계

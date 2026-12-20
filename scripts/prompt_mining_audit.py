@@ -85,7 +85,7 @@ def main():
             data = json.loads(file.read_text(encoding='utf-8'))
             m1[id].update(evidence_state=data['result'], evidence_sha256=sha256(file), checked_at=data['checked_at'])
     summary = {'status': 'M26_OFFLINE_CANDIDATES_READY_M25_NOT_RUN', 'source_candidates': len(candidates),
-        'recipes': len(recipes), 'source_registry_sha256': sha256(ROOT / 'research/prompt_mining/source_registry.yaml'),
+        'recipes': len(recipes), 'source_registry_sha256': sha256(ROOT / 'config/prompt_mining/source_registry.yaml'),
         'offline_compiled': sum(r['status']=='OFFLINE_COMPILED' for r in rows),
         'blocked': sum(r['status']=='BLOCKED' for r in rows), 'matrix': rows, 'inventory': inventory,
         'new_generation_requests': 0, 'golden_approved': 0, 'human_review': 'NOT_REVIEWED',

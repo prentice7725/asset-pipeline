@@ -135,10 +135,10 @@ for name, rel in ANIM.items():
 
 # --- Identity variants (user accepted identity preservation; not final art approval)
 VARIANTS = [
-    ('variant_base.png', 'cafbb34ff7924de3a31afef888ed90d6', 'docs/factory/PROJECT_REFERENCE_EDIT_EVIDENCE_20261030.json'),
-    ('variant_expression_grok.png', '48adc226d31e4f5ea933c39bd9e3fa77', 'docs/factory/PROJECT_REFERENCE_EDIT_EVIDENCE_20261030.json'),
-    ('variant_expression_codex.png', '9eccb362c3cc40ba82b8b7d43480220b', 'docs/factory/CODEX_PROJECT_REFERENCE_EDIT_EVIDENCE_20261030.json'),
-    ('variant_pose_codex.png', 'e665026801ed4ecb9ef98eb79640fb26', 'docs/factory/CODEX_PROJECT_POSE_EVIDENCE_20261030.json'),
+    ('variant_base.png', 'cafbb34ff7924de3a31afef888ed90d6', 'docs/evidence/PROJECT_REFERENCE_EDIT_EVIDENCE_20261030.json'),
+    ('variant_expression_grok.png', '48adc226d31e4f5ea933c39bd9e3fa77', 'docs/evidence/PROJECT_REFERENCE_EDIT_EVIDENCE_20261030.json'),
+    ('variant_expression_codex.png', '9eccb362c3cc40ba82b8b7d43480220b', 'docs/evidence/CODEX_PROJECT_REFERENCE_EDIT_EVIDENCE_20261030.json'),
+    ('variant_pose_codex.png', 'e665026801ed4ecb9ef98eb79640fb26', 'docs/evidence/CODEX_PROJECT_POSE_EVIDENCE_20261030.json'),
 ]
 for name, job, evidence in VARIANTS:
     src = WS / 'factory_budget' / job / 'run' / '020_delivery' / '0' / 'portrait.png'
@@ -170,7 +170,7 @@ for style_id in REPS:
     out = OUT / name
     im.save(out, quality=86, optimize=True)
     manifest.append({'sample': name, 'bytes': out.stat().st_size, 'sha256': sha(out),
-                     'evidence': 'research/style_catalog/style_menu_v1/selected_representatives.json',
+                     'evidence': 'docs/style_menu/v1/selected_representatives.json',
                      'sources': [{'path': r['path'], 'sha256': h}],
                      'note': f"{style_id} {r['name']}; menu representative selected by the user, resized to 240px JPEG; not an asset approval"})
 

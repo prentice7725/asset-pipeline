@@ -11,7 +11,7 @@ Baseline is origin/main `12c2109`, with `styles/menu.py`, 24 operational entries
 structured Style Contracts and model-specific recipes. The original local main
 `aca0a40` predates these contracts; implementation uses a separate worktree.
 
-The immutable `research/style_catalog/style_menu_v1/evidence_archive.json` records
+The immutable `docs/style_menu/v1/evidence_archive.json` records
 KREA1596_24X3X3_20261006: 24 styles, Anima Base rebuilt / Anima Turbo / Krea2,
 seeds 7725–7727, 216 images. The actual fixture is
 `config/style_menu/anima_family_synthetic_fixture_v1.yaml`: one adult traveler,

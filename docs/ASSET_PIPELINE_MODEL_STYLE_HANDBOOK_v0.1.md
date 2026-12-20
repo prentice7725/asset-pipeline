@@ -8,7 +8,7 @@
 
 > ⚠️ **2026-10-04 정정:** 이 문서가 모든 설치 모델·워크플로의 실제 작동 및 화풍별 강점·최적 레시피를 조사한 것처럼 소개한 것은 과장이다. Git 등록 9 워크플로·6 prompt profiles·7 catalog styles·15 M2 recipe entries는 **기계적 목록**이며, 로컬 설치 본체와 예술적 품질은 전수 조사되지 않았다. pixel cohort 8/8 FAIL과 고립된 소수 생성 시도는 특정 생성 경로의 성공적인 품질 비교를 의미하지 않는다. 권장 모델이나 style winner 판단의 근거로 이 문서만 사용하지 말 것.
 >
-> 근거 및 미조사 범위: [MODEL_STYLE_EVIDENCE_AUDIT_20261004.md](research/MODEL_STYLE_EVIDENCE_AUDIT_20261004.md). 향후 통제된 비교 계획: [MODEL_STYLE_BENCHMARK_PROTOCOL_v0.1.md](research/MODEL_STYLE_BENCHMARK_PROTOCOL_v0.1.md). 현재 계획은 새 이미지 생성 승인이 아니다.
+> 근거 및 미조사 범위: [MODEL_STYLE_EVIDENCE_AUDIT_20261004.md](https://github.com/prentice7725/asset-pipeline/blob/archive/pre-cleanup-20261220/docs/research/MODEL_STYLE_EVIDENCE_AUDIT_20261004.md). 향후 통제된 비교 계획: [MODEL_STYLE_BENCHMARK_PROTOCOL_v0.1.md](research/MODEL_STYLE_BENCHMARK_PROTOCOL_v0.1.md). 현재 계획은 새 이미지 생성 승인이 아니다.
 
 ## 현재 구현된 검증 가능한 지식 조회 (2026-10-04)
 
@@ -120,11 +120,11 @@ Codex / Claude 공통 asset-production 스킬
 
 ### 4.1 32px 목표에 대한 Anima Pixelate 경고
 
-`docs/style/PIXEL_ROOT_CAUSE_AUDIT_20261001.md`의 실제 이미지 8개는 모두 Pixel Gate FAIL이었다. 지나치게 많은 RGB 색과 연속 그라디언트가 확인됐다. 워크플로의 이름에 `Pixelate`가 있거나 생성 결과를 Nearest로 줄였다는 것만으로 **실사용 32×32 픽셀 애셋**이 되는 것은 아니다.
+`docs/evidence/PIXEL_ROOT_CAUSE_AUDIT_20261001.md`의 실제 이미지 8개는 모두 Pixel Gate FAIL이었다. 지나치게 많은 RGB 색과 연속 그라디언트가 확인됐다. 워크플로의 이름에 `Pixelate`가 있거나 생성 결과를 Nearest로 줄였다는 것만으로 **실사용 32×32 픽셀 애셋**이 되는 것은 아니다.
 
 ### 4.2 Krea2 Pixel Art 64px 실험
 
-`docs/research/KREA2_PIXEL64_SMOKE_20261003.md`에 기록된 **64×64** 두 후보는 Pixel Gate PASS(각 22색)와 Aseprite 왕복 검증을 통과했다. 그러나 배경이 불투명하고, `.magnitude` LoRA 키 120개가 로더에서 소비되지 않았다는 호환 경고가 있었다. 현재 승인된 32px Static Master나 범용 픽셀 솔루션은 아니다. **32px 프로젝트는 독립적으로 32px 가독성을 검증해야 한다.**
+`docs/evidence/KREA2_PIXEL64_SMOKE_20261003.md`에 기록된 **64×64** 두 후보는 Pixel Gate PASS(각 22색)와 Aseprite 왕복 검증을 통과했다. 그러나 배경이 불투명하고, `.magnitude` LoRA 키 120개가 로더에서 소비되지 않았다는 호환 경고가 있었다. 현재 승인된 32px Static Master나 범용 픽셀 솔루션은 아니다. **32px 프로젝트는 독립적으로 32px 가독성을 검증해야 한다.**
 
 ### 4.3 M2 모델별 스타일 평가 한계
 
@@ -200,8 +200,8 @@ Codex / Claude 공통 asset-production 스킬
 - `docs/PROMPT_SPEC.md`: 공통 PromptSpec과 Anima/Krea2 어댑터
 - `config/workflow_registry.yaml`: 실제 워크플로와 기능
 - `config/styles/catalog.yaml`, `config/styles/model_recipes.yaml`: 스타일과 레시피의 기계 판독 원본
-- `docs/style/PIXEL_ROOT_CAUSE_AUDIT_20261001.md`: Pixelate 실패 사례
-- `docs/research/KREA2_PIXEL64_SMOKE_20261003.md`: 64px 실험 근거
+- `docs/evidence/PIXEL_ROOT_CAUSE_AUDIT_20261001.md`: Pixelate 실패 사례
+- `docs/evidence/KREA2_PIXEL64_SMOKE_20261003.md`: 64px 실험 근거
 
 ---
 **유지관리 기준:** 모델/워크플로/스타일과 그 성능 기록은 Asset-Pipeline에서 유지한다. 게임의 아트 방향·승인된 레퍼런스·실제 출력 계약은 각 프로젝트가 유지한다. 두 층의 책임을 혼동하지 않는다.

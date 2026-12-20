@@ -35,7 +35,7 @@ offline contract first. Read docs/SFX_RFXGEN.md. Render only explicit human-made
 presets), EXPERIMENTAL explicit_only, one attempt, no retry/fallback, listening review required, six MCP
 tools. Real rfxgen execution needs a separate request; no layering/mixing with other sources.
 
-Reopened by the user on 2026-11-07 (Pixel64 only): read docs/factory/PIXEL64_PRODUCTION_PLAN_20261107.md.
+Reopened by the user on 2026-11-07 (Pixel64 only): read docs/factory/PIXEL64_PRODUCTION.md.
 Scope: the Krea2 64px generation path toward M3.5 D1, the LoRA `.magnitude` loader fix, 64px-native
 postprocessing/region edits, and one pixel-native generator compared on the same Brief. 32px stays
 frozen. Never blind-rename `.magnitude` to `.dora_scale` or patch weights; a new provider stays
@@ -43,7 +43,7 @@ EXPERIMENTAL explicit_only and paid cloud use needs a separate budget. One attem
 no retry/fallback, HUMAN_REQUIRED Aseprite review, six MCP tools. Path choice uses the measured
 total time per adopted sprite, including human edit minutes recorded by the user.
 
-Reopened by the user on 2026-11-08 (Pixel64 animation, walk only): read docs/factory/PIXEL64_ANIMATION_PLAN_20261108.md.
+Reopened by the user on 2026-11-08 (Pixel64 animation, walk only): read docs/factory/PIXEL64_ANIMATION.md.
 An approved 64px Static Master → one local MiniMax H3 R2V motion video → human frame selection → new 64px
 pixelization locked to the master palette → per-frame Pixel Gate → Aseprite `walk` tag and existing Godot/Phaser
 export → HUMAN_REQUIRED review. New code only: do not modify legacy `_ported` code, the existing PIXEL_ANIMATION
@@ -52,7 +52,7 @@ EXPERIMENTAL explicit_only; one attempt per reserved run, no retry/fallback, six
 On 2026-11-08 the user also opened idle and attack on the same path (same rules; attack plays once, not looped).
 
 Decided by the user on 2026-12-12 (Pixel64 agent edits, P3 scope): the agent makes pixel fixes (aseprite-ai-artist in
-Aseprite on the user's PC) and the user only reviews by eye and approves. Read docs/factory/PIXEL64_AGENT_EDIT_DIRECTIVE_20261212.md.
+Aseprite on the user's PC) and the user only reviews by eye and approves. Read docs/factory/PIXEL64_AGENT_EDIT.md.
 Edit session copies only and record source/output hashes and gates; never overwrite pinned files or existing approval records.
 Approval stays human. Keep `validate_approval` and the legacy PIXEL_ANIMATION path unchanged and the six MCP tools (no input
 schema change). Never use the tool's gallery `submit` or from-scratch drawing, and do not commit its plugin config.

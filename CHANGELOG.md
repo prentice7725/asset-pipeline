@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — 실험 잔해 보관, 2026-12-20
+
+- `research/`, 추적 중이던 `workspace/` 실험 결과, 날짜별 검증·연구·정비 보고서를 지우고 태그 `archive/pre-cleanup-20261220`(109c91c)에 보관했다.
+- 프롬프트 마이닝 원본은 `config/prompt_mining/`, STYLE MENU v1과 Krea1596 카탈로그는 `docs/style_menu/`, 설정이 읽는 근거는 `docs/evidence/`로 옮겼다. Pixel64 설계 문서는 날짜 없는 이름이 됐다.
+
 ## Unreleased — 넌픽셀 모션·레거시 walk 제거, 2026-12-20
 
 - 넌픽셀 모션 job과 레거시 blue-tunic walk 경로를 제거했다. 넌픽셀 모션 스프라이트는 나중에 새로 만든다. Pixel64 애니메이션(walk·idle·attack, `pixel64-motion-*` CLI)은 남는다. 브리프 출력 종류는 PIXEL_STATIC·NONPIXEL_IMAGE·SFX·BGM이다.
