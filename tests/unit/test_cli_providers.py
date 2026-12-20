@@ -287,6 +287,21 @@ def test_codex_login_probe_timeout_is_unavailable_not_logged_out(box, monkeypatc
     assert 'login_state' not in diagnosis.details
 
 
+def test_slow_version_probe_is_a_timeout_with_one_shared_limit(box, monkeypatch):
+    # codex --version took 7-18 s on the user's PC; a timeout means "unknown", never "broken CLI".
+    import assetpipe.providers.cli_base as base_module
+    from assetpipe.providers.cli_runner import CliResult
+    seen = []
+    def probe(argv, **kwargs):
+        seen.append(kwargs['timeout'])
+        return CliResult(argv, None, True, 'codex-cli 0.169.0', '', 'now', 'now', kwargs['timeout'])
+    monkeypatch.setattr(base_module, 'probe', probe)
+    diagnosis = CodexCliProvider(box.config()).diagnose()
+    assert diagnosis.status == UNAVAILABLE and diagnosis.details['block_code'] == 'CLI_PROBE_TIMEOUT'
+    assert 'timed out' in diagnosis.reasons[0]
+    assert seen == [base_module.PROBE_TIMEOUT_SECONDS] and base_module.PROBE_TIMEOUT_SECONDS >= 30
+
+
 def test_codex_diagnosis_records_login_category_without_secrets(box):
     diagnosis = CodexCliProvider(box.config()).diagnose()
     assert diagnosis.details['auth_mode'] == 'chatgpt_login' and diagnosis.details['cli_version'] == 'codex-cli 9.9.9-fake'
@@ -542,7 +557,9 @@ def test_unexpected_error_after_cli_run_keeps_provider_record(box, monkeypatch):
 
 def test_timeout_kills_job_and_does_not_retry(box, monkeypatch):
     real = cli_base.run_cli
-    monkeypatch.setattr(cli_base, 'run_cli', lambda argv, **kw: real(argv, **{**kw, 'timeout': 1}))
+    # 10 s, not 1 s: the fake CLI must start and record its call before the kill (Python start-up
+    # alone exceeded 1 s on the user's PC on 2026-12-20). The fake sleeps 60 s, so it still times out.
+    monkeypatch.setattr(cli_base, 'run_cli', lambda argv, **kw: real(argv, **{**kw, 'timeout': 10}))
     box.codex(mode='timeout')
     manifest, error, _ = box.attempt(brief())
     assert error is not None and manifest['error_code'] == 'TIMEOUT' and manifest['status'] == 'FAILED'
