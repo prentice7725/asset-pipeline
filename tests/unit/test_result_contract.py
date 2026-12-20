@@ -14,7 +14,7 @@ from assetpipe.results import artifacts, state
 CASES = Path(__file__).resolve().parents[2] / 'docs/factory/asset-engine/cases.json'
 # The cases omit output_class; the owning card decides which class its fixture stands for.
 OWNER_CLASS = {'E1': 'NONPIXEL_IMAGE', 'E2': 'NONPIXEL_IMAGE', 'E3': 'NONPIXEL_IMAGE',
-               'E4': 'PIXEL_STATIC', 'E6': 'SFX'}
+               'E4': 'PIXEL_STATIC', 'E5': 'PIXEL_ANIMATION', 'E6': 'SFX'}
 ENGINE = results.load_cases(CASES)['engine']
 
 
@@ -32,8 +32,8 @@ def snapshot(root):
 def test_case_file_shape():
     document = results.load_cases(CASES)
     assert document['version'] == 1
-    assert len(document['engine']) == 16 and len(document['hosts']) == 11
-    assert len({row['id'] for row in document['engine']}) == 16
+    assert len(document['engine']) == 17 and len(document['hosts']) == 11
+    assert len({row['id'] for row in document['engine']}) == 17
     assert {row['owner'] for row in document['engine']} == set(OWNER_CLASS)
     assert [row['id'] for row in results.load_cases(CASES, owner='E1')['engine']] == [
         'failed_png', 'unknown_suffix', 'outside_root']

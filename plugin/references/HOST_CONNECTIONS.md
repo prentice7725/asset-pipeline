@@ -88,7 +88,7 @@ registered.
   `RECONCILE_ONLY`) means the run may still exist: inspect the same `run_id` again or check
   by hand. Never call `asset_generate` again for it.
 - A tool error (`isError`) or malformed JSON stops the flow. Do not retry with another tool.
-- Approval, Aseprite review and listening are CLI or human
+- Approval, Aseprite review, listening and Pixel64 animation are CLI or human
   steps. Describe the evidence and the command; do not run a shell for the user without
   asking.
 

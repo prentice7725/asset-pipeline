@@ -10,7 +10,8 @@
 7. Poll `asset_inspect_run` after a long run; an accepted launch is not completion.
 8. Never bypass QA or convert REVIEW_REQUIRED, BLOCKED, or FAILED into PASS.
 9. Pixel output must pass Pixel Gate and still retain any required identity/Aseprite review.
-10. Animation is not produced by this engine; draw or animate approved stills in Aseprite.
+10. 64px pixel animation (walk, idle, attack) runs through the `pixel64-motion-*` CLI from an approved
+    Static Master; it is not an MCP call. Nonpixel motion is not available.
 11. Never use experimental recovery automatically. Do not create workflows or redesign character identity.
 12. Return run ID, output references, QA, failure reasons, and review-required items clearly.
 

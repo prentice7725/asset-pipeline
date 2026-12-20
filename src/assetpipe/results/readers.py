@@ -11,6 +11,7 @@ from .. import results
 from ..factory.executor import read_receipt
 from .audio import read_audio_run
 from .images import read_static_run, read_variant
+from .motion import read_motion64
 from .pixel import read_edit_session, read_pixel_run
 
 
@@ -32,9 +33,11 @@ def read_still(record, *, resolver, **options):
 
 
 def read_pixel64(record, *, resolver, **options):
-    """PIXEL64_BUILD: an agent-edit session folder."""
+    """PIXEL64_BUILD: an agent-edit session folder or a Pixel64 ``animation_manifest.json``."""
     if Path(record).is_dir():
         return read_edit_session(record, resolver=resolver, **options)
+    if _fields(record).get('kind') == 'PIXEL64_MOTION_ANIMATION':
+        return read_motion64(record, resolver=resolver, **options)
     raise ValueError('Not a Pixel64 build')
 
 

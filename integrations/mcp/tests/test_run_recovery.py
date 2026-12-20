@@ -177,14 +177,14 @@ def test_run_recorded_for_another_project_is_blocked(host):
         Adapter(host.config).inspect(RUN)
 
 
-def test_run_of_a_removed_animation_path_is_never_offered_for_adoption(host):
+def test_legacy_animation_run_is_classified_without_files(host):
     run = host.plant(output_class='PIXEL_ANIMATION')
     out = host.image(run, 'sheet.png')
     host.plant('STARTING', host.manifest('EXPORT_READY_REVIEW_REQUIRED', [out], output_class='PIXEL_ANIMATION'),
                output_class='PIXEL_ANIMATION')
     result = host.inspect()
-    assert result['outputs'] == []
-    assert (result['result_v1']['execution'], result['result_v1']['blocked_reason']['code']) == ('UNKNOWN', 'UNKNOWN_OUTPUT_CLASS')
+    assert (result['status'], result['outputs']) == ('REVIEW_REQUIRED', [str(out)])  # legacy path unchanged
+    assert (result['result_v1']['review'], result['result_v1']['artifacts']) == ('HUMAN_REQUIRED', [])
 
 
 def test_run_recorded_for_another_asset_is_blocked(host):

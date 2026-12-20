@@ -71,3 +71,25 @@ def test_bad_workflow_json_is_rejected(tmp_path: Path) -> None:
     (tmp_path / "bad.json").write_text(json.dumps({"api_prompt": {}}), encoding="utf-8")
     with pytest.raises(ConfigurationError, match="non-empty"):
         load_workflow("bad", tmp_path)
+
+
+def test_deno_ref2va_workflow_uses_acc_lora_and_uploaded_reference() -> None:
+    root = Path(__file__).resolve().parents[1]
+    workflow = load_workflow("deno_minimax_h3_r2v_8step", root / "config" / "workflows")
+    patched = patch_workflow(
+        workflow,
+        prompt="<Picture 1> walks in place",
+        seed=123,
+        input_image="uploaded_master.png",
+        filename_prefix="pixelpipe/walk",
+    )
+    assert patched["127"]["inputs"]["unet_name"].startswith("minimax_h3_ref2va_")
+    assert patched["183"]["inputs"]["acc_lora"] == "MiniMax-H3-Ref2VA-Acc-8Step.safetensors"
+    assert patched["185"]["inputs"]["steps"] == 8
+    assert patched["185"]["inputs"]["model"] == ["190", 0]
+    assert patched["190"]["inputs"]["model"] == ["183", 0]
+    assert patched["190"]["inputs"]["sage_attention"] == "auto"
+    assert patched["142"]["inputs"]["image_paths"] == "uploaded_master.png"
+    assert patched["141"]["inputs"]["prompt"] == "<Picture 1> walks in place"
+    assert patched["129"]["inputs"]["noise_seed"] == 123
+    assert patched["144"]["inputs"]["filename_prefix"] == "pixelpipe/walk"

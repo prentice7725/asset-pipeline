@@ -12,6 +12,7 @@
 - [Workflow 선택](#workflow-선택)
 - [동일 인물 변형 (표정·포즈)](#동일-인물-변형-표정포즈)
 - [픽셀 검증과 Static Master 승인](#픽셀-검증과-static-master-승인)
+- [64px 픽셀 애니메이션 (walk·idle·attack)](#64px-픽셀-애니메이션-walkidleattack)
 - [STYLE MENU v1 — 운영용 비픽셀 화풍 선택](#style-menu-v1--운영용-비픽셀-화풍-선택)
 - [프로젝트별 애셋 레퍼런스를 설계할 때](#프로젝트별-애셋-레퍼런스를-설계할-때)
 - [검증 근거 기반 모델 지식 조회 (읽기 전용)](#검증-근거-기반-모델-지식-조회-읽기-전용)
@@ -339,6 +340,25 @@ assetpipe approve-static --run <실행 폴더> --aseprite-reviewed --reviewed-by
 
 `approve-static`은 통과한 정적 내보내기와 명시적 Aseprite 검토에 한해 `approval_record.json`을 만듭니다. 승인 기록은 검증 manifest, 해상도 보고서·검토 기록, 후보, Aseprite 마스터와 내보낸 이미지의 해시에 연결합니다. 근거가 바뀌면 승인은 무효이며, 상태·이미지 해시만 적힌 기존 승인 기록은 충분하지 않습니다.
 
+## 64px 픽셀 애니메이션 (walk·idle·attack)
+
+승인된 64px Static Master 하나에서 걷기·대기·공격을 만듭니다. 위의 blue-tunic 프로필과는 별개 경로이며, 그 프로필을 64px 캐릭터에 쓰지 않습니다.
+
+```powershell
+assetpipe pixel64-motion-reference --run <승인된 정적 실행> --output workspace/m/ref
+assetpipe pixel64-motion-video --reference workspace/m/ref --output workspace/m/video --seed 1 --action walk
+assetpipe pixel64-motion-frames --video <영상 파일> --output workspace/m/frames
+# 접촉 시트를 보고 사람이 프레임 번호를 골라 selection JSON을 씁니다.
+assetpipe pixel64-motion-build --run <승인된 정적 실행> --video <영상 파일> --selection selection.json --output workspace/m/build
+assetpipe pixel64-motion-approve --run workspace/m/build --reviewed-by me --reason "checked in Aseprite" --aseprite-reviewed
+```
+
+- 영상은 로컬 ComfyUI의 MiniMax H3 R2V로 실행당 1회만 만들며, 재시도·fallback은 없습니다.
+- `--action`은 `walk`·`idle`·`attack`입니다. attack은 반복하지 않고 한 번만 재생됩니다(Godot `loop: false`, Phaser `repeat: 0`).
+- `--motion-note`로 캐릭터별 지시(예: 이미 칼을 뽑아 든 상태)를 덧붙일 수 있습니다.
+- selection JSON에는 `frames`, `fps`, 선택적 `durations_ms`(프레임별 40–1000ms)와 `master_lock`을 적습니다. `master_lock`은 머리처럼 거의 움직이지 않는 영역을 승인 마스터에서 그대로 붙여 프레임마다 선이 떨리는 것을 막습니다.
+- 결과는 `REVIEW_REQUIRED`이며 Aseprite에서 사람이 확인한 뒤에만 승인합니다. 형식과 실행 기록은 [Pixel64 애니메이션 계획](factory/PIXEL64_ANIMATION_PLAN_20261108.md)에 있습니다.
+
 ## STYLE MENU v1 — 운영용 비픽셀 화풍 선택
 
 [24종 운영 메뉴와 실제 이미지](../research/style_catalog/style_menu_v1/STYLE_MENU_v1.md) · [Agent Recipe Selection Guide v1](style_menu/AGENT_RECIPE_SELECTION_GUIDE_v1.md) · [모델/recipe/workflow 설정](../config/styles/style_menu_v1.yaml)
@@ -385,7 +405,7 @@ src/assetpipe/
   brief/ router/ registry/     # 입력 계약과 workflow 선택
   prompts/                    # 공통 프롬프트와 모델별 컴파일
   providers/ pipelines/       # 외부 도구 연결과 생산 경로
-  pixel/                      # Pixel64 편집·투명화·기록
+  pixel/ motion/              # Pixel64 편집·투명화·애니메이션
   manifests/ cli/             # 실행 기록과 CLI
   _ported/                    # 이식한 검증 구현
 integrations/mcp/             # 로컬 MCP 어댑터
@@ -414,7 +434,7 @@ result = readers.summarize(run / 'run_manifest.json', kind='STATIC_RUN', resolve
 | `STATIC_RUN` | NONPIXEL_IMAGE·PIXEL_STATIC `run_manifest.json` |
 | `AUDIO_RUN` | SFX·BGM `run_manifest.json` |
 | `VARIANT` | 변형·참조 편집 `variant.json` |
-| `PIXEL64_BUILD` | 에이전트 편집 세션 폴더 |
+| `PIXEL64_BUILD` | 에이전트 편집 세션 폴더, 64px `animation_manifest.json` |
 | `FACTORY_RECEIPT` | `workspace/factory_budget/<id>/execution.json` (영수증 표시가 아니라 가리키는 실행의 상태를 보고) |
 
 결과는 `execution`·`review`·`dispatch`·`technical_qa`·`artifacts`·`blocked_reason`·`next_actions`를 담고 `game_ready`는 항상 `false`입니다.
@@ -426,6 +446,7 @@ result = readers.summarize(run / 'run_manifest.json', kind='STATIC_RUN', resolve
 - 일반 Static Master 승인(`approval_record.json`)은 한 번만 씁니다. 같은 내용의 재승인은 기존 기록을 그대로 돌려주고, 내용이 다르면 `STATIC_APPROVAL_CONFLICT`로 멈춥니다. 투명본까지 승인에 넣으려면 승인 전에 투명본을 만드세요.
 - 중단된 편집 세션은 `INCOMPLETE_SESSION`으로 막히며 이어서 끝낼 수 없습니다. 새 세션을 여세요.
 - rfxgen 실행 파일이 없으면 실행은 `UNAVAILABLE`(RFXGEN_UNAVAILABLE)로 기록됩니다.
+- 64px 애니메이션은 walk·idle이 반복, attack이 단발이어야 합니다. 내보낸 엔진 파일을 다시 읽어 확인하며, 어긋나면 최종 게이트 실패입니다.
 
 ### 검증 범위 (2026-12-12)
 
@@ -434,6 +455,7 @@ result = readers.summarize(run / 'run_manifest.json', kind='STATIC_RUN', resolve
 | 이미지·초상 납품 | 통과 | NOT_RUN | NOT_RUN | NOT_RUN |
 | 변형·참조 편집 | 통과 | NOT_RUN | NOT_RUN | NOT_RUN |
 | 픽셀 Static Master·에이전트 편집 | 통과 | NOT_RUN (Aseprite) | NOT_RUN | NOT_RUN |
+| 64px 애니메이션 | 통과 | NOT_RUN (디코더·Aseprite는 대역) | NOT_RUN | NOT_RUN |
 | SFX rfxgen·생성 SFX·BGM | 통과 | NOT_RUN (rfxgen·ComfyUI는 대역, ffprobe만 실제) | NOT_RUN | NOT_RUN |
 | Factory 영수증 | 통과 | NOT_RUN | NOT_RUN | NOT_RUN |
 

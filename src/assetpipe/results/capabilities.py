@@ -18,7 +18,8 @@ _EVIDENCE = {'REAL_GENERATION_VERIFIED': 'REAL_VERIFIED', 'REAL_GENERATION_AND_A
              'CONFIGURED_OFFICIAL_BASELINE_NOT_GENERATION_VERIFIED': 'CONTRACT_ONLY',
              'CONFIGURED_OFFICIAL_TURBO_NOT_GENERATION_VERIFIED': 'CONTRACT_ONLY'}
 _REVIEW = {'PIXEL_STATIC': ['RESOLUTION_REVIEW', 'ASEPRITE_REVIEW', 'STATIC_APPROVAL'],
-           'NONPIXEL_IMAGE': ['HUMAN_REVIEW'], 'SFX': ['LISTENING_REVIEW'], 'BGM': ['LISTENING_REVIEW']}
+           'PIXEL_ANIMATION': ['ASEPRITE_REVIEW', 'ANIMATION_APPROVAL'], 'NONPIXEL_IMAGE': ['HUMAN_REVIEW'],
+           'SFX': ['LISTENING_REVIEW'], 'BGM': ['LISTENING_REVIEW']}
 
 
 def _ready(flag):
@@ -74,6 +75,10 @@ def matrix(registry, *, environment=None, providers=None):
         rows.append(_row(output_class, workflow_id, 'MCP', 'GENERATE', **shared, requirements=requirements))
     # Paths the MCP tools do not run. Listed so that a host does not try an MCP call for them.
     rows += [
+        _row('PIXEL_ANIMATION', None, 'CLI_ONLY', 'PIXEL64_ANIMATION', evidence='OFFLINE_TESTED',
+             environment=_ready(None if None in (tools['aseprite'], tools['ffmpeg']) else tools['aseprite'] and tools['ffmpeg']),
+             actions=['walk', 'idle', 'attack'],
+             requirements=['APPROVED_64PX_STATIC_MASTER', 'ONE_MOTION_VIDEO', 'HUMAN_FRAME_SELECTION']),
         _row('PIXEL_STATIC', None, 'CLI_ONLY', 'STATIC_APPROVAL', evidence='OFFLINE_TESTED', environment=_ready(tools['aseprite']),
              requirements=['HUMAN_REVIEWER', 'ASEPRITE_REVIEW'], review_required=['STATIC_APPROVAL']),
         _row('PIXEL_STATIC', None, 'CLI_ONLY', 'AGENT_EDIT', evidence='OFFLINE_TESTED', environment=_ready(tools['aseprite']),

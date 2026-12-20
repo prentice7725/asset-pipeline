@@ -90,7 +90,10 @@ def test_environment_is_unknown_unless_it_was_actually_checked(offline, monkeypa
 
 def test_cli_only_paths_are_not_offered_as_mcp_calls(offline):
     table = offline['capabilities_v1']
-    assert not any('ANIMATION' in row['output_class'] for row in table['rows'])
+    pixel64 = one(table, operation='PIXEL64_ANIMATION')
+    assert (pixel64['interface'], pixel64['actions'], pixel64['workflow_id']) == ('CLI_ONLY', ['walk', 'idle', 'attack'], None)
+    assert not rows(table, output_class='PIXEL_ANIMATION', interface='MCP')
+    assert not any(row['output_class'] == 'NONPIXEL_ANIMATION' for row in table['rows'])
     for operation in ('STATIC_APPROVAL', 'AGENT_EDIT', 'REFERENCE_EDIT', 'LISTENING_REVIEW'):
         assert {row['interface'] for row in rows(table, operation=operation)} == {'CLI_ONLY'}
 

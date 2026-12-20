@@ -19,6 +19,7 @@ from assetpipe.paths import RootResolver
 from assetpipe.results import readers
 from tests.unit.test_factory_execution import box as factory_box  # noqa: F401  (fixture)
 from tests.unit.test_image_delivery_contract import box as image_box, png  # noqa: F401  (fixture)
+from tests.unit.test_pixel64_delivery_contract import build, rewrite_engine  # noqa: F401  (fixture)
 from tests.unit.test_pixel_delivery_contract import run as pixel_run, set_status  # noqa: F401  (fixture)
 from tests.unit.test_result_contract import OWNER_CLASS
 from tests.unit.test_sfx_rfxgen import lab, make_rfx  # noqa: F401  (fixture)
@@ -47,7 +48,8 @@ def summarize(tmp_path, monkeypatch):
             for target in ('assetpipe._ported.comfy_bridge.runner.run_workflow',
                            'assetpipe.pipelines.create', 'assetpipe.pipelines.nonpixel_image.run',
                            'assetpipe.factory.executor.execute_file',
-                           'assetpipe.pipelines.pixel_static.approval.approve_static'):
+                           'assetpipe.pipelines.pixel_static.approval.approve_static',
+                           'assetpipe.pixel.motion64.approve_animation', 'assetpipe.pixel.motion64.submit_video'):
                 patch.setattr(target, forbidden)
             before = snapshot(tmp_path)
             result = readers.summarize(path, kind=kind, resolver=RootResolver([root], base=root), **verification)
@@ -154,6 +156,26 @@ def test_audio_normal_tampered_failed_and_legacy(lab, summarize):
     result = summarize(missing / 'run_manifest.json', 'AUDIO_RUN', lab.tmp)
     assert (result['execution'], result['next_actions'], result['dispatch']) == ('BLOCKED', ['CHECK_ENVIRONMENT'], 'NOT_SENT')
     assert len(lab.calls()) == calls + 1
+
+
+# ---- Pixel64 animation ---------------------------------------------------------
+
+def test_pixel64_animation_normal_tampered_failed_and_approved(build, summarize):
+    run = build('attack', (0, 1, 2, 3), durations_ms=[100, 100, 300, 100])
+    path = run / 'animation_manifest.json'
+    assert not (run / 'execution.json').exists()
+    normal = summarize(path, 'PIXEL64_BUILD', run.parent)
+    assert state(normal) == ('COMPLETED', 'HUMAN_REQUIRED', None)
+    assert [row['role'] for row in normal['artifacts']][-5:] == ['SHEET', 'GODOT', 'PHASER', 'TIMING', 'REPORT']
+    assert not (run / 'animation_approval.json').exists()
+    rewrite_engine(run, loop=True)
+    assert state(summarize(path, 'PIXEL64_BUILD', run.parent)) == ('FAILED', 'NOT_ELIGIBLE', 'FINAL_GATE_FAILED')
+    rewrite_engine(run)
+    assert summarize(path, 'PIXEL64_BUILD', run.parent)['review'] == 'HUMAN_REQUIRED'
+    (run / '050_engine/attack.tres').write_text('changed', encoding='utf-8')
+    assert state(summarize(path, 'PIXEL64_BUILD', run.parent)) == ('BLOCKED', 'NOT_ELIGIBLE', 'OUTPUT_DAMAGED')
+    write(path, {**read(path), 'status': 'FAILED', 'error': 'synthetic'})
+    assert summarize(path, 'PIXEL64_BUILD', run.parent)['execution'] == 'FAILED'
 
 
 # ---- Factory receipts ------------------------------------------------------------
