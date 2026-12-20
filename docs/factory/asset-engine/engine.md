@@ -25,7 +25,7 @@
 
 - `summarize_run(path, *, kind, resolver, expected_sha256=None)`은 형식별 검증기에 위임한다. kind는 STATIC_RUN, FACTORY_RECEIPT, MOTION_JOB, PIXEL64_BUILD, VARIANT, AUDIO_RUN 중 하나다. 파일명만 보고 추측하지 않는다. 기존의 더 강한 검증 인자(예: motion job의 계획과 영수증 해시, allowed_roots)는 호출자가 반드시 전달한다. 증거를 제공할 수 없으면 미검증으로 반환한다.
 - `classify(raw_status, output_class, evidence)`는 부작용 없는 상태 변환이다. `select_artifacts(items, requested_role)`는 검증된 역할 하나 또는 명시한 묶음만 반환한다. 디렉터리 정렬이나 확장자 우선순위는 사용하지 않는다.
-- `result_v1` 필수 키와 타입은 아래 예시를 따른다. execution은 실행 종료 여부다. review는 해당 산출물의 명시적 검토 범위다. game_ready는 모든 신규 경로에서 false다.
+- `result_v1` 필수 키와 타입은 아래 예시를 따른다. execution은 실행 종료 여부다. review는 CANDIDATE, ADOPTED, REJECTED 또는 NOT_ELIGIBLE이다. game_ready는 review가 ADOPTED일 때만 true다.
 
 ```json
 {
@@ -33,16 +33,16 @@
   "execution": "COMPLETED",
   "engine_status": "RESOLUTION_REVIEW_REQUIRED",
   "technical_qa": "PASS",
-  "review": "RESOLUTION_REQUIRED",
+  "review": "CANDIDATE",
   "dispatch": "CONFIRMED",
   "artifacts": [],
   "blocked_reason": null,
-  "next_actions": ["REQUEST_RESOLUTION_REVIEW"],
+  "next_actions": ["DECIDE"],
   "game_ready": false
 }
 ```
 
-예시는 역할이 확정된 납품 파일이 아직 없는 경우다. 프리뷰 경로가 검증되면 review 전용 항목으로 포함한다. engine_status는 원문 또는 아직 없으면 null. technical_qa는 PASS, FAIL, NEEDS_REVIEW, NOT_RUN, UNKNOWN. dispatch는 NOT_SENT, ATTEMPTED, CONFIRMED, UNKNOWN, NOT_APPLICABLE. 생성 호출이 없는 재처리는 NOT_APPLICABLE. blocked_reason은 null 또는 `{code,stage,detail}`이며 detail은 사용자 자료·절대 경로·토큰을 제거한 설명이다. next_actions는 허용된 안내 코드 배열로, 명령 실행이나 승인 권한을 주지 않는다.
+예시는 artifacts를 붙이기 전의 판정이다. 프리뷰 같은 보조 파일은 DIAGNOSTIC 항목으로 포함한다. engine_status는 원문 또는 아직 없으면 null. technical_qa는 PASS, FAIL, NEEDS_REVIEW, NOT_RUN, UNKNOWN. dispatch는 NOT_SENT, ATTEMPTED, CONFIRMED, UNKNOWN, NOT_APPLICABLE. 생성 호출이 없는 재처리는 NOT_APPLICABLE. blocked_reason은 null 또는 `{code,stage,detail}`이며 detail은 사용자 자료·절대 경로·토큰을 제거한 설명이다. next_actions는 허용된 안내 코드 배열로, 명령 실행이나 승인 권한을 주지 않는다.
 
 | 조건, 위에서부터 우선 | execution / review | 내보낼 수 있는 것 | next_actions |
 |---|---|---|---|
@@ -50,18 +50,15 @@
 | 실행 결과 미확정, 접수 여부 불명 | UNKNOWN / NOT_ELIGIBLE | 없음 | RECONCILE_ONLY |
 | 시작·실행 중이며 생존 증거 있음 | RUNNING / NOT_ELIGIBLE | 없음 | POLL |
 | BLOCKED, UNAVAILABLE, 사전 조건 누락 | BLOCKED / NOT_ELIGIBLE | 없음 | FIX_INPUT 또는 CHECK_ENVIRONMENT |
-| FAILED 또는 **필수 최종** 게이트 FAIL | FAILED / NOT_ELIGIBLE | 진단 전용 | INSPECT_FAILURE |
-| PIXEL_GATE_REVIEW_REQUIRED | COMPLETED / TECHNICAL_REQUIRED | 검토 전용 | REQUEST_TECHNICAL_REVIEW |
-| RESOLUTION_REVIEW_REQUIRED | COMPLETED / RESOLUTION_REQUIRED | 검토 전용 | REQUEST_RESOLUTION_REVIEW |
-| EXPORT_READY_REVIEW_REQUIRED, CANDIDATE_READY_REVIEW_REQUIRED, 검증한 모션·편집 후보 | COMPLETED / HUMAN_REQUIRED | 후보와 검토 자료 | REQUEST_HUMAN_REVIEW |
-| 오디오 후보와 청취 미완료 | COMPLETED / LISTENING_REQUIRED | 청취용 후보 | REQUEST_LISTENING |
-| 검증된 청취 기록 | COMPLETED / LISTENED 또는 HOLD | 관찰과 대상 해시 | REQUEST_HUMAN_REVIEW 또는 INSPECT_FAILURE |
-| 사람의 유효한 범위별 승인 | COMPLETED / APPROVED_FOR_SCOPE | 승인 기록에 포함된 바이트만 | CHECK_TARGET_IMPORT |
+| FAILED (실행이 출력을 남기지 못함) | FAILED / NOT_ELIGIBLE | 진단 전용 | INSPECT_FAILURE |
+| 정상 완료한 모든 출력 (*_REVIEW_REQUIRED 상태 전부, 검사 결과와 무관) | COMPLETED / CANDIDATE | 후보와 진단 자료 | DECIDE |
+| 채택 장부의 REJECTED (해당 바이트) | COMPLETED / REJECTED | 후보와 진단 자료 | FIX_INPUT |
+| 채택 장부의 ADOPTED, 또는 예전의 유효한 승인 기록 | COMPLETED / ADOPTED | 채택된 바이트 | USE |
 | 알 수 없는 상태, 누락된 증거 | UNKNOWN / NOT_ELIGIBLE | 없음 | INSPECT_EVIDENCE |
 
-**판정 규칙**. 실패·불명 판정이 승인보다 우선한다. 정상 완료인 경우에만 유효한 승인/청취 기록이 기본 후보 상태를 대체한다. 원본 분석이 FAIL이어도 문서화된 허용 변환 후 필수 게이트가 통과한 경우 초기 분석은 이력이다. 기존 경로가 중단하도록 정한 FAIL을 무시하지 않는다. 투명 납품만 막히면 불투명 마스터 상태는 유지하되 투명 요청에는 BLOCKED를 반환한다. 검토 가능한 후보와 게임으로 복사할 수 있는 승인본은 다르다.
+**판정 규칙**. 무결성(변조, 루트 이탈, 손상)과 불명 판정이 채택보다 우선한다. 검사(Pixel Gate, 해상도, 루프 규칙, 청취 메모)는 technical_qa에 그대로 보이고 후보를 숨기지 않는다. 고르는 것은 사람이다. 채택은 `assetpipe adopt FILE --reason …`이 쓰는 장부(`workspace/adoptions.jsonl`, MCP는 output_root 옆 `adoptions.jsonl`) 한 곳에서 SHA-256으로 판정하며, 바이트가 바뀌면 다시 후보다. 투명 납품만 막히면 불투명 마스터 상태는 유지하되 투명 요청에는 BLOCKED를 반환한다.
 
-산출물 항목은 `{id,role,path,sha256,bytes,usage,bundle_id}`. id는 run 내 고유 문자열, path는 허용 루트에서 검증한 실제 파일, sha256은 소문자 64자리, bytes는 정수, bundle_id는 없으면 null. usage는 DIAGNOSTIC, REVIEW_ONLY, CANDIDATE, APPROVED_FOR_SCOPE. 역할은 SOURCE, PREVIEW, OPAQUE_MASTER, TRANSPARENT_DELIVERY, IMAGE, AUDIO_ORIGINAL, AUDIO_WAV, FRAME, SHEET, TIMING, GODOT, PHASER, REPORT. 승인 범위는 관련 기록의 경로·해시·대상 해시로 검증한다. 승인되지 않은 경로에 새 승인 제도를 임의로 만들지 않는다. 증거가 없는 해시는 현재 측정값으로만 기록하고 과거 일치로 표시하지 않는다.
+산출물 항목은 `{id,role,path,sha256,bytes,usage,bundle_id}`. id는 run 내 고유 문자열, path는 허용 루트에서 검증한 실제 파일, sha256은 소문자 64자리, bytes는 정수, bundle_id는 없으면 null. usage는 DIAGNOSTIC, CANDIDATE, ADOPTED. 역할은 SOURCE, PREVIEW, OPAQUE_MASTER, TRANSPARENT_DELIVERY, IMAGE, AUDIO_ORIGINAL, AUDIO_WAV, FRAME, SHEET, TIMING, GODOT, PHASER, REPORT. 승인 범위는 관련 기록의 경로·해시·대상 해시로 검증한다. 승인되지 않은 경로에 새 승인 제도를 임의로 만들지 않는다. 증거가 없는 해시는 현재 측정값으로만 기록하고 과거 일치로 표시하지 않는다.
 
 ## 3. 작업 카드
 

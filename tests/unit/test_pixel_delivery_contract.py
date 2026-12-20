@@ -68,21 +68,16 @@ def deliver(master, folder):
 
 # ---- run states --------------------------------------------------------------------
 
-def test_technical_review_offers_no_approval_and_no_candidate(run):
+def test_technical_review_is_a_candidate_with_the_check_shown(run):
     set_status(run, 'PIXEL_GATE_REVIEW_REQUIRED', 'NEEDS_REVIEW')
     result = summary(run)
     expect('pixel_review', result)
     assert result['technical_qa'] == 'NEEDS_REVIEW'
-    assert [(a['role'], a['usage']) for a in result['artifacts']] == [('IMAGE', 'REVIEW_ONLY')]
-    assert 'CHECK_TARGET_IMPORT' not in result['next_actions'] and 'REQUEST_HUMAN_REVIEW' not in result['next_actions']
-    # An approval file dropped next to a run that is still under technical review changes nothing.
-    write(run / 'approval_record.json', {'status': 'APPROVED_STATIC_MASTER'})
-    assert summary(run)['review'] == 'TECHNICAL_REQUIRED'
-    with pytest.raises(ValueError):
-        approval.approve_static(run, **REVIEW)
+    assert [(a['role'], a['usage']) for a in result['artifacts']] == [('IMAGE', 'CANDIDATE')]
+    assert result['next_actions'] == ['DECIDE']
 
 
-def test_resolution_review_is_review_only_and_not_a_finished_delivery(run):
+def test_resolution_review_files_are_candidates(run):
     out = deliver(run / 'export.png', run / '070_transparent')
     preview = run / '070_transparent/review_preview.png'
     Image.new('RGBA', (8, 8)).save(preview)
@@ -91,10 +86,8 @@ def test_resolution_review_is_review_only_and_not_a_finished_delivery(run):
     result = summary(run)
     expect('size_review', result)
     assert {(a['role'], a['usage']) for a in result['artifacts']} == {
-        ('IMAGE', 'REVIEW_ONLY'), ('TRANSPARENT_DELIVERY', 'REVIEW_ONLY'), ('PREVIEW', 'REVIEW_ONLY')}
-    assert summary(run, role='TRANSPARENT_DELIVERY')['review'] == 'RESOLUTION_REQUIRED'
-    with pytest.raises(ValueError):  # order: resolution selection and export come before approval
-        approval.approve_static(run, **REVIEW)
+        ('IMAGE', 'CANDIDATE'), ('TRANSPARENT_DELIVERY', 'CANDIDATE'), ('PREVIEW', 'DIAGNOSTIC')}
+    assert summary(run, role='TRANSPARENT_DELIVERY')['review'] == 'CANDIDATE'
 
 
 def test_failed_gate_image_is_diagnostic_for_new_and_legacy_runs(run):
@@ -109,9 +102,10 @@ def test_failed_gate_image_is_diagnostic_for_new_and_legacy_runs(run):
     manifest['outputs'] = []
     write(run / 'run_manifest.json', manifest)
     assert [(a['role'], a['usage']) for a in summary(run)['artifacts']] == [('IMAGE', 'DIAGNOSTIC')]
-    # A status that claims a candidate while the last gate failed is still a failure.
+    # A finished run whose last check failed is reported, and the user decides.
     set_status(run, 'EXPORT_READY_REVIEW_REQUIRED', 'FAIL')
-    assert summary(run)['execution'] == 'FAILED'
+    judged = summary(run)
+    assert (judged['execution'], judged['review'], judged['technical_qa']) == ('COMPLETED', 'CANDIDATE', 'FAIL')
 
 
 def test_new_failed_run_lists_no_candidate_output(tmp_path, monkeypatch):
@@ -140,20 +134,19 @@ def test_new_failed_run_lists_no_candidate_output(tmp_path, monkeypatch):
 def test_export_ready_master_is_a_candidate_until_a_person_approves(run):
     result = summary(run)
     assert (result['execution'], result['review'], result['next_actions']) == (
-        'COMPLETED', 'HUMAN_REQUIRED', ['REQUEST_HUMAN_REVIEW'])
+        'COMPLETED', 'CANDIDATE', ['DECIDE'])
     assert [(a['role'], a['usage'], a['sha256']) for a in result['artifacts']] == [
         ('OPAQUE_MASTER', 'CANDIDATE', digest(run / 'export.png'))]
     before = snapshot(run)
     path = approval.approve_static(run, **REVIEW)
     approved = summary(run)
-    assert (approved['review'], approved['next_actions'], approved['game_ready']) == (
-        'APPROVED_FOR_SCOPE', ['CHECK_TARGET_IMPORT'], False)
-    assert [(a['role'], a['usage']) for a in approved['artifacts']] == [('OPAQUE_MASTER', 'APPROVED_FOR_SCOPE')]
+    assert (approved['review'], approved['next_actions'], approved['game_ready']) == ('ADOPTED', ['USE'], True)
+    assert [(a['role'], a['usage']) for a in approved['artifacts']] == [('OPAQUE_MASTER', 'ADOPTED')]
     assert {k: v for k, v in snapshot(run).items() if k != path.name} == before
     # Only the opaque master was approved: a transparent request is blocked, the master stays approved.
     asked = summary(run, role='TRANSPARENT_DELIVERY')
     assert (asked['execution'], asked['blocked_reason']['code']) == ('BLOCKED', 'MISSING_ARTIFACT')
-    assert summary(run)['review'] == 'APPROVED_FOR_SCOPE'
+    assert summary(run)['review'] == 'ADOPTED'
     # One changed byte of the approved master invalidates everything.
     (run / 'export.png').write_bytes((run / 'export.png').read_bytes() + b' ')
     changed = summary(run)
@@ -165,7 +158,7 @@ def test_approved_delivery_covers_exactly_the_recorded_bytes(run):
     approval.approve_static(run, transparent=out, **REVIEW)
     result = summary(run, role='TRANSPARENT_DELIVERY')
     assert [(a['role'], a['usage'], a['sha256']) for a in result['artifacts']] == [
-        ('TRANSPARENT_DELIVERY', 'APPROVED_FOR_SCOPE', digest(out))]
+        ('TRANSPARENT_DELIVERY', 'ADOPTED', digest(out))]
     assert summary(run)['artifacts'][0]['role'] == 'OPAQUE_MASTER'
     out.write_bytes(out.read_bytes() + b' ')
     assert summary(run)['blocked_reason']['code'] == 'INVALID_APPROVAL'
@@ -227,9 +220,9 @@ def test_edited_master_candidate_then_approved_with_delivery_in_one_approval(run
     report = step(run)
     folder, master = report.parent, Path(read(report)['output'])
     candidate = session_summary(run, folder)
-    assert (candidate['review'], candidate['dispatch']) == ('HUMAN_REQUIRED', 'NOT_APPLICABLE')
+    assert (candidate['review'], candidate['dispatch']) == ('CANDIDATE', 'NOT_APPLICABLE')
     assert [(a['role'], a['usage']) for a in candidate['artifacts']] == [
-        ('OPAQUE_MASTER', 'CANDIDATE'), ('PREVIEW', 'REVIEW_ONLY')]
+        ('OPAQUE_MASTER', 'CANDIDATE'), ('PREVIEW', 'DIAGNOSTIC')]
     # Order: close the edit, cut the transparent copy from the edited master, then one approval.
     out = deliver(master, run / 'delivery')
     before = snapshot(run)
@@ -238,17 +231,17 @@ def test_edited_master_candidate_then_approved_with_delivery_in_one_approval(run
     result = session_summary(run, folder)
     expect('approved_edit', result)
     assert [(a['role'], a['usage']) for a in result['artifacts']] == [
-        ('OPAQUE_MASTER', 'APPROVED_FOR_SCOPE'), ('PREVIEW', 'REVIEW_ONLY')]
+        ('OPAQUE_MASTER', 'ADOPTED'), ('PREVIEW', 'DIAGNOSTIC')]
     shipped = session_summary(run, folder, role='TRANSPARENT_DELIVERY')
     assert [(a['role'], a['usage'], a['sha256']) for a in shipped['artifacts'][:1]] == [
-        ('TRANSPARENT_DELIVERY', 'APPROVED_FOR_SCOPE', digest(out))]
+        ('TRANSPARENT_DELIVERY', 'ADOPTED', digest(out))]
     # The approved session is not overwritten to add or change a delivery afterwards.
     original = path.read_bytes()
     with pytest.raises(FileExistsError):
         approval.approve_static(run, edit_reports=[report], **REVIEW)
     assert path.read_bytes() == original
-    # The base run stays an unapproved candidate; the edit approval does not leak onto it.
-    assert summary(run)['review'] == 'HUMAN_REQUIRED'
+    # The base run stays a candidate; the edit approval does not leak onto it.
+    assert summary(run)['review'] == 'CANDIDATE'
 
 
 def test_delivery_cut_from_the_unedited_master_is_blocked(run):
@@ -312,7 +305,7 @@ def test_session_states_open_failed_and_tampered(run):
     assert agent.session_state(folder)['state'] == 'CLOSED'
 
     report = step(run)
-    assert session_summary(run, report.parent)['review'] == 'HUMAN_REQUIRED'
+    assert session_summary(run, report.parent)['review'] == 'CANDIDATE'
     report.write_bytes(report.read_bytes() + b' ')  # the report changes after the session closed
     tampered = session_summary(run, report.parent)
     assert (tampered['execution'], tampered['blocked_reason']['code'], tampered['artifacts']) == (

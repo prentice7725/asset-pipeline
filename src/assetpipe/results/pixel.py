@@ -44,7 +44,7 @@ def _finish(result, plan, resolver, role, default_role):
     A plan row without a usage is a master or delivery: approved bytes when the result is
     approved, a candidate otherwise. The usage follows the classified result, never the reverse.
     """
-    main = 'APPROVED_FOR_SCOPE' if result['review'] == 'APPROVED_FOR_SCOPE' else 'CANDIDATE'
+    main = 'ADOPTED' if result['review'] == 'ADOPTED' else 'CANDIDATE'
     plan = [item[:3] + (item[3] or main,) + item[4:] for item in plan]
     if result['execution'] != 'COMPLETED':
         rows = []
@@ -58,9 +58,11 @@ def _finish(result, plan, resolver, role, default_role):
         rows = _describe(plan, resolver)
     except selection.ArtifactError as error:
         return blocked(result, error.code, 'INTEGRITY')
-    extras = [row for row in rows if row['usage'] == 'REVIEW_ONLY']
+    extras = [row for row in rows if row['usage'] == 'DIAGNOSTIC']
     if result['review'] not in USAGE_REVIEWS['CANDIDATE']:
         return attach(result, {'artifacts': extras, 'blocked_reason': None})
+    if default_role is None and role is None:
+        return attach(result, {'artifacts': rows, 'blocked_reason': None})  # every output is a candidate
     folders = sorted({str(Path(row['path']).parent) for row in rows})
     chosen = selection.select_artifacts(rows, role or default_role, resolver=resolver, within=folders)
     if chosen['blocked_reason'] is None:
@@ -121,19 +123,22 @@ def read_pixel_run(record, *, resolver, role=None):
             delivered = _delivery_item(approval) if approval else []
             candidate = (manifest.get('transparent_delivery') or {}).get('output')
             if not delivered and candidate:
-                # Produced by the run but not part of any approval: shown for review only.
-                delivered = [('transparent', 'TRANSPARENT_DELIVERY', candidate, 'REVIEW_ONLY', None, [run])]
+                # Produced by the run but not part of any approval: a candidate of its own.
+                delivered = [('transparent', 'TRANSPARENT_DELIVERY', candidate, 'CANDIDATE', None, [run])]
             plan += delivered
     else:
-        files = list(manifest.get('outputs') or []) + list(generation.get('rejected_outputs') or [])
+        # Before export every generated image is a candidate a person may adopt directly.
+        rejected = set(generation.get('rejected_outputs') or [])
+        files = list(manifest.get('outputs') or []) + sorted(rejected)
         for index, path in enumerate(dict.fromkeys(files)):
-            plan.append((f'image-{index}', 'IMAGE', path, 'REVIEW_ONLY', None, [run]))
+            plan.append((f'image-{index}', 'IMAGE', path, 'DIAGNOSTIC' if path in rejected else None, None, [run]))
         transparent = manifest.get('transparent_delivery') or {}
-        for id, role_name, key in (('transparent', 'TRANSPARENT_DELIVERY', 'output'), ('preview', 'PREVIEW', 'preview')):
+        for id, role_name, key, usage in (('transparent', 'TRANSPARENT_DELIVERY', 'output', None),
+                                          ('preview', 'PREVIEW', 'preview', 'DIAGNOSTIC')):
             if transparent.get(key):
-                plan.append((id, role_name, transparent[key], 'REVIEW_ONLY', None, [run]))
+                plan.append((id, role_name, transparent[key], usage, None, [run]))
     result = classify(raw, 'PIXEL_STATIC', evidence)
-    return _finish(result, plan, resolver, role, 'OPAQUE_MASTER')
+    return _finish(result, plan, resolver, role, 'OPAQUE_MASTER' if any(item[1] == 'OPAQUE_MASTER' for item in plan) else None)
 
 
 def read_edit_session(session, *, resolver, role=None):
@@ -167,7 +172,7 @@ def read_edit_session(session, *, resolver, role=None):
     else:
         report = _load(folder / 'edit_report.json')
         if report.get('status') != agent_edit.PASS:
-            evidence['final_gate'] = 'FAIL'
+            raw, evidence['final_gate'] = 'FAILED', 'FAIL'  # the edit produced no linked output
         else:
             try:
                 _, link = agent_edit._report(folder / 'edit_report.json', resolver)
@@ -194,7 +199,7 @@ def read_edit_session(session, *, resolver, role=None):
                 plan.insert(0, ('master', 'OPAQUE_MASTER', link['output'], None, link['output_sha256'],
                                 [folder / 'result']))
                 if report.get('review_preview'):
-                    plan.append(('preview', 'PREVIEW', report['review_preview'], 'REVIEW_ONLY', None, [folder / 'result']))
+                    plan.append(('preview', 'PREVIEW', report['review_preview'], 'DIAGNOSTIC', None, [folder / 'result']))
     result = classify(raw, 'PIXEL_STATIC', evidence)
     if incomplete:
         return blocked(result, 'INCOMPLETE_SESSION', 'EDIT_SESSION')

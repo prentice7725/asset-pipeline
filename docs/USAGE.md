@@ -306,9 +306,10 @@ assetpipe pixel-ledger review --ledger workspace/pixel64_ledger.json --id knight
 프로젝트 고정 팔레트는 `create --palette-file <.gpl|.hex|.txt>`로 지정합니다. 파일 색이 브리프 `palette`가 되고
 manifest에 파일 경로·해시가 남습니다. 흰 배경 근처 픽셀은 흰색 그대로 두어 투명 처리에서 지우고, 나머지는 가장 가까운
 팔레트 색(RGB 거리)으로 바꿉니다. 팔레트에 비슷한 색이 없으면 피부·옷 색이 바뀔 수 있으니 결과를 꼭 확인하세요.
-결과는 모두 사람 검토가 필요합니다. 경위와 수치는 [Pixel64 계획](factory/PIXEL64_PRODUCTION.md)에 있습니다.
+결과는 후보입니다. 쓸지 말지는 사람이 [채택 장부](#채택과-거절)에 기록합니다. 경위와 수치는 [Pixel64 계획](factory/PIXEL64_PRODUCTION.md)에 있습니다.
 
-채택한 스프라이트를 Static Master로 승인하는 순서입니다. 마지막 단계는 사람이 Aseprite에서 확인한 뒤에만 실행합니다.
+Aseprite 마스터 파일까지 만들고 예전 방식의 승인 기록을 남기려면 아래 순서를 씁니다. 필수는 아닙니다.
+이 승인 기록이 있는 run은 채택된 것으로 읽힙니다.
 
 ```powershell
 assetpipe review-resolution --run <run> --resolution 64 --reviewed-by me --reason "native 64px"
@@ -329,7 +330,7 @@ Brief → 라우터 → 생성 후보 → 분석 → 안전한 알파 처리
 assetpipe create --type pixel-static --project game-a --asset-id warrior --prompt "sword wielding fantasy warrior"
 ```
 
-자동 변경은 바이너리 알파 처리로 제한합니다. 캐릭터 정체성·의상·장비·실루엣 의미를 자동으로 다시 디자인하지 않습니다. Pixel Gate가 실패하면 중단하고 내보내기를 차단합니다. 검토 대기 후보도 자동 진행하지 않습니다.
+자동 변경은 바이너리 알파 처리로 제한합니다. 캐릭터 정체성·의상·장비·실루엣 의미를 자동으로 다시 디자인하지 않습니다. Pixel Gate 결과는 `technical_qa`에 보이고, 후보를 숨기지 않습니다.
 
 `RESOLUTION_REVIEW_REQUIRED` 상태에서는 `assetpipe.pixel.resolution.record_resolution_review`로 통과 후보의 해상도·검토자·사유를 기록합니다. 이후:
 
@@ -340,16 +341,33 @@ assetpipe approve-static --run <실행 폴더> --aseprite-reviewed --reviewed-by
 
 `approve-static`은 통과한 정적 내보내기와 명시적 Aseprite 검토에 한해 `approval_record.json`을 만듭니다. 승인 기록은 검증 manifest, 해상도 보고서·검토 기록, 후보, Aseprite 마스터와 내보낸 이미지의 해시에 연결합니다. 근거가 바뀌면 승인은 무효이며, 상태·이미지 해시만 적힌 기존 승인 기록은 충분하지 않습니다.
 
-## 64px 픽셀 애니메이션 (walk·idle·attack)
+## 채택과 거절
 
-승인된 64px Static Master 하나에서 걷기·대기·공격을 만듭니다. 위의 blue-tunic 프로필과는 별개 경로이며, 그 프로필을 64px 캐릭터에 쓰지 않습니다.
+모든 출력 형식이 장부 하나를 씁니다. 끝난 run의 출력은 검사 결과와 상관없이 후보이고, 쓸지 말지는 사람이 정합니다.
 
 ```powershell
-assetpipe pixel64-motion-reference --run <승인된 정적 실행> --output workspace/m/ref
+assetpipe adopt <파일> --reason "이유"
+assetpipe reject <파일> --reason "이유"
+assetpipe adoptions
+```
+
+- 기록은 `workspace/adoptions.jsonl`에 한 줄씩 쌓입니다(`--ledger`로 바꿀 수 있음). 파일의 SHA-256과 가장 가까운 run 기록의 해시가 함께 남습니다.
+- 같은 바이트에 대한 마지막 줄이 이깁니다. 파일이 한 바이트라도 바뀌면 다시 후보입니다.
+- MCP `asset_inspect_run`은 `output_root` 옆의 `adoptions.jsonl`을 읽어 `result_v1.review`를 `ADOPTED`나 `REJECTED`로 보여 줍니다.
+- 에이전트는 사람 대신 채택·거절을 기록하지 않습니다.
+
+## 64px 픽셀 애니메이션 (walk·idle·attack)
+
+채택한 64px 마스터 하나에서 걷기·대기·공격을 만듭니다. 마스터는 `--master <채택한 PNG>`(채택 장부에서 ADOPTED)나
+`--run <승인 기록이 있는 정적 실행>`으로 줍니다.
+
+```powershell
+assetpipe adopt <64px 마스터.png> --reason "walk base"
+assetpipe pixel64-motion-reference --master <64px 마스터.png> --output workspace/m/ref
 assetpipe pixel64-motion-video --reference workspace/m/ref --output workspace/m/video --seed 1 --action walk
 assetpipe pixel64-motion-frames --video <영상 파일> --output workspace/m/frames
 # 접촉 시트를 보고 사람이 프레임 번호를 골라 selection JSON을 씁니다.
-assetpipe pixel64-motion-build --run <승인된 정적 실행> --video <영상 파일> --selection selection.json --output workspace/m/build
+assetpipe pixel64-motion-build --master <64px 마스터.png> --video <영상 파일> --selection selection.json --output workspace/m/build
 assetpipe pixel64-motion-approve --run workspace/m/build --reviewed-by me --reason "checked in Aseprite" --aseprite-reviewed
 ```
 
@@ -437,7 +455,8 @@ result = readers.summarize(run / 'run_manifest.json', kind='STATIC_RUN', resolve
 | `PIXEL64_BUILD` | 에이전트 편집 세션 폴더, 64px `animation_manifest.json` |
 | `FACTORY_RECEIPT` | `workspace/factory_budget/<id>/execution.json` (영수증 표시가 아니라 가리키는 실행의 상태를 보고) |
 
-결과는 `execution`·`review`·`dispatch`·`technical_qa`·`artifacts`·`blocked_reason`·`next_actions`를 담고 `game_ready`는 항상 `false`입니다.
+결과는 `execution`·`review`·`dispatch`·`technical_qa`·`artifacts`·`blocked_reason`·`next_actions`를 담습니다.
+`review`는 `CANDIDATE`·`ADOPTED`·`REJECTED`·`NOT_ELIGIBLE`이고, `game_ready`는 채택된 경우에만 `true`입니다.
 파일은 역할(`role`)이나 명시한 id·묶음으로만 고릅니다. 상태표와 규칙은 [엔진 명세](factory/asset-engine/engine.md)에 있습니다.
 
 알아둘 점:

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — 후보·채택·거절과 채택 장부, 2026-12-20
+
+- 결과 상태를 후보(CANDIDATE)·채택(ADOPTED)·거절(REJECTED)로 줄였다. 끝난 run은 Pixel Gate·해상도·루프·청취 결과와 상관없이 후보이고, 검사 결과는 `technical_qa`에 보인다. 무결성 차단은 그대로다.
+- `assetpipe adopt|reject|adoptions`와 장부 `workspace/adoptions.jsonl`을 추가했다. MCP `asset_inspect_run`도 이 장부를 읽는다. 예전의 유효한 승인 기록은 채택으로 읽는다.
+- Pixel64 애니메이션은 `--master <채택한 PNG>`로 시작할 수 있다. 정적 승인 기록 없이도 된다.
+
 ## Unreleased — AGENTS.md 한 쪽 정리, 2026-12-20
 
 - AGENTS.md를 한 쪽으로 줄였다. 동결 목록과 날짜별 재개 문단을 빼고, 고정 규칙은 대체 경로 금지·숨은 재시도 금지·입출력 해시 기록 셋과 사람의 채택뿐이다.

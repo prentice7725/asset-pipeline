@@ -8,12 +8,12 @@ import json
 from pathlib import Path
 
 from .artifacts import ArtifactError, describe, select_artifacts
-from .state import attach, blocked, classify, reason, validate_result
+from .state import apply_decisions, attach, blocked, classify, reason, validate_result
 
 KINDS = ('STATIC_RUN', 'FACTORY_RECEIPT', 'PIXEL64_BUILD', 'VARIANT', 'AUDIO_RUN')
 _READERS = {}
 
-__all__ = ['ArtifactError', 'KINDS', 'attach', 'blocked', 'classify', 'describe', 'load_cases',
+__all__ = ['ArtifactError', 'KINDS', 'apply_decisions', 'attach', 'blocked', 'classify', 'describe', 'load_cases',
            'register_reader', 'select_artifacts', 'summarize_run', 'validate_result']
 
 
@@ -33,12 +33,13 @@ def _stopped(execution, code, stage):
             'game_ready': False}
 
 
-def summarize_run(path, *, kind, resolver, expected_sha256=None, **verification):
+def summarize_run(path, *, kind, resolver, expected_sha256=None, decisions=None, **verification):
     """Summarize one existing record as result_v1 through the verifier registered for ``kind``.
 
     ``kind`` is stated by the caller, never guessed from the file name. Stronger checks the
     format already has (plan and receipt hashes, allowed roots) are passed through
     ``verification``; evidence that cannot be supplied or checked yields an unverified result.
+    ``decisions`` (SHA-256 to ADOPTED/REJECTED, from the adoption ledger) is applied last.
     """
     if kind not in KINDS:
         raise ValueError('Unknown result kind')
@@ -64,7 +65,7 @@ def summarize_run(path, *, kind, resolver, expected_sha256=None, **verification)
         # The verifier's message may hold paths or user text; only the fact is reported.
         return _stopped('UNKNOWN', 'UNVERIFIED_RECORD', 'EVIDENCE')
     try:
-        return validate_result(result)
+        return apply_decisions(validate_result(result), decisions)
     except ValueError:
         return _stopped('UNKNOWN', 'READER_CONTRACT', 'EVIDENCE')
 

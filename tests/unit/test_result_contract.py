@@ -47,7 +47,7 @@ def test_engine_cases(case):
     assert result['execution'] == expect['execution']
     assert result['review'] == expect['review']
     assert result['next_actions'][0] == expect['action']
-    assert result['game_ready'] is expect['game_ready'] is False
+    assert result['game_ready'] is expect['game_ready'] is (expect['review'] == 'ADOPTED')
     assert result['engine_status'] == case['raw_status']
     assert result['artifacts'] == []
 
@@ -59,9 +59,9 @@ def test_classify_does_not_depend_on_case_ids_or_mutate_evidence():
     assert json.dumps(evidence, sort_keys=True) == before
     assert result == {
         'version': 1, 'execution': 'COMPLETED', 'engine_status': 'RESOLUTION_REVIEW_REQUIRED',
-        'technical_qa': 'PASS', 'review': 'RESOLUTION_REQUIRED', 'dispatch': 'CONFIRMED',
+        'technical_qa': 'PASS', 'review': 'CANDIDATE', 'dispatch': 'CONFIRMED',
         'artifacts': [], 'blocked_reason': None,
-        'next_actions': ['REQUEST_RESOLUTION_REVIEW'], 'game_ready': False}
+        'next_actions': ['DECIDE'], 'game_ready': False}
     assert state.classify('RESOLUTION_REVIEW_REQUIRED', 'PIXEL_STATIC', None)['dispatch'] == 'UNKNOWN'
 
 
@@ -112,7 +112,7 @@ def test_role_match_count(matched, code):
                             {'role': 'IMAGE', 'matched': matched})
     assert result['execution'] == 'BLOCKED' and result['blocked_reason']['code'] == code
     ok = state.classify('CANDIDATE_READY_REVIEW_REQUIRED', 'NONPIXEL_IMAGE', {'role': 'IMAGE', 'matched': 1})
-    assert ok['review'] == 'HUMAN_REQUIRED'
+    assert ok['review'] == 'CANDIDATE'
 
 
 @pytest.mark.parametrize('raw', ['STARTING', 'RUNNING', 'QUEUE_STARTED', 'QUEUED'])
@@ -139,13 +139,11 @@ def test_blocked_actions_and_dispatch():
 @pytest.mark.parametrize('raw', ['PIXEL_GATE_REVIEW_REQUIRED', 'RESOLUTION_REVIEW_REQUIRED',
                                  'EXPORT_READY_REVIEW_REQUIRED', 'CANDIDATE_READY_REVIEW_REQUIRED',
                                  'CANDIDATE_REVIEW_REQUIRED', 'AUDIO_CANDIDATE_READY_REVIEW_REQUIRED'])
-def test_failed_final_gate_outranks_candidate_approval_and_listening(raw):
+def test_failed_check_is_shown_but_does_not_hide_the_candidate(raw):
     output_class = 'SFX' if raw.startswith('AUDIO') else 'PIXEL_STATIC'
-    result = state.classify(raw, output_class, {
-        'final_gate': 'FAIL', 'approval': 'VALID_FOR_ROLE', 'listening': 'LISTENED'})
-    assert (result['execution'], result['review'], result['technical_qa']) == (
-        'FAILED', 'NOT_ELIGIBLE', 'FAIL')
-    assert result['next_actions'] == ['INSPECT_FAILURE']
+    result = state.classify(raw, output_class, {'final_gate': 'FAIL', 'listening': 'LISTENED'})
+    assert (result['execution'], result['review'], result['technical_qa']) == ('COMPLETED', 'CANDIDATE', 'FAIL')
+    assert result['next_actions'] == ['DECIDE']
 
 
 def test_failure_keeps_first_cause_and_drops_free_text():
@@ -164,42 +162,36 @@ def test_unknown_gate_value_is_missing_evidence():
     result = state.classify('CANDIDATE_READY_REVIEW_REQUIRED', 'NONPIXEL_IMAGE', {'final_gate': 'MAYBE'})
     assert (result['execution'], result['technical_qa']) == ('UNKNOWN', 'UNKNOWN')
     review = state.classify('CANDIDATE_READY_REVIEW_REQUIRED', 'NONPIXEL_IMAGE', {'final_gate': 'NEEDS_REVIEW'})
-    assert (review['review'], review['next_actions']) == ('TECHNICAL_REQUIRED', ['REQUEST_TECHNICAL_REVIEW'])
+    assert (review['review'], review['next_actions'], review['technical_qa']) == ('CANDIDATE', ['DECIDE'], 'NEEDS_REVIEW')
 
 
-def test_approval_only_replaces_a_completed_human_review_state():
+def test_a_valid_older_approval_counts_as_adopted():
     approved = state.classify('CANDIDATE_READY_REVIEW_REQUIRED', 'NONPIXEL_IMAGE',
                               {'approval': 'VALID_FOR_ROLE', 'final_gate': 'PASS'})
-    assert (approved['review'], approved['next_actions']) == ('APPROVED_FOR_SCOPE', ['CHECK_TARGET_IMPORT'])
-    assert approved['game_ready'] is False
-    for raw in ('PIXEL_GATE_REVIEW_REQUIRED', 'RESOLUTION_REVIEW_REQUIRED'):
-        held = state.classify(raw, 'PIXEL_STATIC', {'approval': 'VALID_FOR_ROLE'})
-        assert held['review'] in {'TECHNICAL_REQUIRED', 'RESOLUTION_REQUIRED'}
-        assert 'CHECK_TARGET_IMPORT' not in held['next_actions']
+    assert (approved['review'], approved['next_actions'], approved['game_ready']) == ('ADOPTED', ['USE'], True)
     for value in ('INVALID', 'APPROVED', True, 'valid_for_role'):
         bad = state.classify('EXPORT_READY_REVIEW_REQUIRED', 'PIXEL_STATIC', {'approval': value})
         assert (bad['execution'], bad['review']) == ('BLOCKED', 'NOT_ELIGIBLE')
         assert bad['blocked_reason']['code'] == 'INVALID_APPROVAL'
-    audio = state.classify('AUDIO_CANDIDATE_READY_REVIEW_REQUIRED', 'SFX', {'approval': 'VALID_FOR_ROLE'})
-    assert audio['review'] == 'LISTENING_REQUIRED'  # no approval scheme is invented for audio
+    audio = state.classify('AUDIO_CANDIDATE_READY_REVIEW_REQUIRED', 'SFX', {})
+    assert audio['review'] == 'CANDIDATE'
 
 
-def test_listening_records():
+def test_listening_notes_leave_a_candidate():
     base = ('AUDIO_CANDIDATE_READY_REVIEW_REQUIRED', 'BGM')
-    assert state.classify(*base, {})['review'] == 'LISTENING_REQUIRED'
-    listened = state.classify(*base, {'listening': 'LISTENED'})
-    assert (listened['review'], listened['next_actions']) == ('LISTENED', ['REQUEST_HUMAN_REVIEW'])
-    hold = state.classify(*base, {'listening': 'HOLD'})
-    assert (hold['execution'], hold['review'], hold['next_actions']) == ('COMPLETED', 'HOLD', ['INSPECT_FAILURE'])
+    for listening in (None, 'LISTENED', 'HOLD'):
+        evidence = {} if listening is None else {'listening': listening}
+        result = state.classify(*base, evidence)
+        assert (result['execution'], result['review'], result['next_actions']) == ('COMPLETED', 'CANDIDATE', ['DECIDE'])
     assert state.classify(*base, {'listening': 'PASS'})['execution'] == 'UNKNOWN'
     # Audio status on an image class, or an image status on an audio class, is not a known pair.
     assert state.classify('AUDIO_CANDIDATE_READY_REVIEW_REQUIRED', 'NONPIXEL_IMAGE', {})['execution'] == 'UNKNOWN'
     assert state.classify('CANDIDATE_READY_REVIEW_REQUIRED', 'SFX', {})['execution'] == 'UNKNOWN'
     assert state.classify('EXPORT_READY_REVIEW_REQUIRED', 'NONPIXEL_IMAGE',
-                          {'listening': 'LISTENED'})['review'] == 'HUMAN_REQUIRED'
+                          {'listening': 'LISTENED'})['review'] == 'CANDIDATE'
 
 
-def test_every_result_is_valid_and_never_game_ready():
+def test_every_result_is_valid_and_game_ready_only_when_adopted():
     statuses = TERMINAL + ['AUDIO_CANDIDATE_READY_REVIEW_REQUIRED', 'QUEUED', 'NOPE']
     values = {'final_gate': ['PASS', 'FAIL', 'NEEDS_REVIEW', 'NOT_RUN', None],
               'approval': ['VALID_FOR_ROLE', None], 'live': [True, False, None],
@@ -209,10 +201,9 @@ def test_every_result_is_valid_and_never_game_ready():
             evidence = {k: v for k, v in zip(values, combo) if v is not None}
             result = state.classify(raw, output_class, evidence)
             state.validate_result(result)
-            assert result['game_ready'] is False
-            if result['review'] == 'APPROVED_FOR_SCOPE':
+            assert result['game_ready'] is (result['review'] == 'ADOPTED')
+            if result['review'] == 'ADOPTED':
                 assert result['execution'] == 'COMPLETED' and evidence['approval'] == 'VALID_FOR_ROLE'
-                assert evidence.get('final_gate') in {None, 'PASS'}
             if result['execution'] != 'COMPLETED':
                 assert result['review'] == 'NOT_ELIGIBLE'
                 assert bool(result['blocked_reason']) is (result['execution'] != 'RUNNING')
@@ -263,8 +254,8 @@ def blocked(selection, code):
 
 
 def test_selects_one_verified_role_in_any_order(run):
-    items = [item(run, 'final.png', 'IMAGE'), item(run, 'preview.png', 'PREVIEW', usage='REVIEW_ONLY'),
-             item(run, 'raw.png', 'SOURCE'), item(run, 'report.json', 'REPORT', usage='REVIEW_ONLY'),
+    items = [item(run, 'final.png', 'IMAGE'), item(run, 'preview.png', 'PREVIEW', usage='DIAGNOSTIC'),
+             item(run, 'raw.png', 'SOURCE'), item(run, 'report.json', 'REPORT', usage='DIAGNOSTIC'),
              item(run, 'bad.png', 'IMAGE', usage='DIAGNOSTIC')]
     before = snapshot(run['root'])
     expected = select(run, items, 'IMAGE')
@@ -278,12 +269,12 @@ def test_selects_one_verified_role_in_any_order(run):
     assert expected['artifacts'][0] == items[0] and expected['artifacts'][0] is not items[0]
 
 
-def test_diagnostic_and_review_files_are_not_candidates(run):
+def test_diagnostic_files_are_not_candidates(run):
     items = [item(run, 'bad.png', 'IMAGE', usage='DIAGNOSTIC'),
-             item(run, 'preview.png', 'PREVIEW', usage='REVIEW_ONLY')]
+             item(run, 'preview.png', 'PREVIEW', usage='DIAGNOSTIC')]
     assert blocked(select(run, items, 'IMAGE'), 'MISSING_ARTIFACT')
     assert blocked(select(run, items, 'PREVIEW'), 'MISSING_ARTIFACT')
-    review = select(run, items, 'PREVIEW', usages=('REVIEW_ONLY',))
+    review = select(run, items, 'PREVIEW', usages=('DIAGNOSTIC',))
     assert [a['id'] for a in review['artifacts']] == ['preview.png']
     diagnostic = select(run, items, 'IMAGE', usages=('DIAGNOSTIC',))
     assert diagnostic['artifacts'][0]['usage'] == 'DIAGNOSTIC'
@@ -400,7 +391,7 @@ def test_attach_keeps_engine_status_and_blocks_on_failed_selection(run):
     good = select(run, [item(run, 'final.png', 'IMAGE')], 'IMAGE')
     attached = state.attach(result, good)
     state.validate_result(attached)
-    assert attached['artifacts'] == good['artifacts'] and attached['review'] == 'HUMAN_REQUIRED'
+    assert attached['artifacts'] == good['artifacts'] and attached['review'] == 'CANDIDATE'
     assert result['artifacts'] == []  # the input result is not mutated
     bad = select(run, [item(run, 'a.png', 'IMAGE'), item(run, 'b.png', 'IMAGE')], 'IMAGE')
     stopped = state.attach(result, bad)
@@ -416,12 +407,24 @@ def test_attach_keeps_engine_status_and_blocks_on_failed_selection(run):
     kept = state.attach(failed, diagnostic)
     assert kept['execution'] == 'FAILED' and kept['blocked_reason']['code'] == 'PROVIDER_FAILED'
     assert kept['artifacts'][0]['usage'] == 'DIAGNOSTIC'
-    review = state.classify('RESOLUTION_REVIEW_REQUIRED', 'PIXEL_STATIC', {})
-    with pytest.raises(ValueError):  # a review-only state cannot expose a candidate either
-        state.attach(review, good)
-    approved_item = select(run, [item(run, 'ok.png', 'IMAGE', usage='APPROVED_FOR_SCOPE')], 'IMAGE')
-    with pytest.raises(ValueError):  # approved bytes need an approved result
+    approved_item = select(run, [item(run, 'ok.png', 'IMAGE', usage='ADOPTED')], 'IMAGE')
+    with pytest.raises(ValueError):  # adopted bytes need an adopted result
         state.attach(result, approved_item)
+
+
+def test_ledger_decisions_follow_the_exact_bytes(run):
+    result = state.classify('CANDIDATE_READY_REVIEW_REQUIRED', 'NONPIXEL_IMAGE', {'final_gate': 'PASS'})
+    attached = state.attach(result, select(run, [item(run, 'final.png', 'IMAGE')], 'IMAGE'))
+    sha = attached['artifacts'][0]['sha256']
+    assert state.apply_decisions(attached, {}) == attached
+    assert state.apply_decisions(attached, {'0' * 64: 'ADOPTED'}) == attached  # other bytes
+    adopted = state.apply_decisions(attached, {sha: 'ADOPTED'})
+    assert (adopted['review'], adopted['next_actions'], adopted['game_ready']) == ('ADOPTED', ['USE'], True)
+    assert adopted['artifacts'][0]['usage'] == 'ADOPTED'
+    rejected = state.apply_decisions(attached, {sha: 'REJECTED'})
+    assert (rejected['review'], rejected['next_actions'], rejected['game_ready']) == ('REJECTED', ['FIX_INPUT'], False)
+    failed = state.classify('FAILED', 'NONPIXEL_IMAGE', {})
+    assert state.apply_decisions(failed, {sha: 'ADOPTED'}) == failed
 
 
 # ---- summarize_run ------------------------------------------------------------------

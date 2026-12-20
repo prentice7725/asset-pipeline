@@ -88,6 +88,6 @@ def test_stdio_round_trip_keeps_text_and_structured_content_equal(config):
         assert good.structuredContent in (text, {'result': text})
     assert (text['status'], text['engine_status'], text['outputs'], text['run_id']) == (
         'REVIEW_REQUIRED', 'CANDIDATE_READY_REVIEW_REQUIRED', [str(image)], RUN)
-    assert (text['result_v1']['execution'], text['result_v1']['review']) == ('COMPLETED', 'HUMAN_REQUIRED')
+    assert (text['result_v1']['execution'], text['result_v1']['review']) == ('COMPLETED', 'CANDIDATE')
     # A wrong request is a protocol error, not a run state; an unknown argument is refused, not ignored.
     assert missing.isError is True and extra.isError is True

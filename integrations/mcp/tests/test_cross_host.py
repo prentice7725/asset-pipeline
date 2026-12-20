@@ -32,23 +32,22 @@ def candidate(host, status='CANDIDATE_READY_REVIEW_REQUIRED', output_class='NONP
     return image
 
 
-def test_old_client_still_gets_a_verified_candidate(host):
-    image = candidate(host)
+@pytest.mark.parametrize('status,output_class', [('CANDIDATE_READY_REVIEW_REQUIRED', 'NONPIXEL_IMAGE'),
+                                                 ('PIXEL_GATE_REVIEW_REQUIRED', 'PIXEL_STATIC'),
+                                                 ('RESOLUTION_REVIEW_REQUIRED', 'PIXEL_STATIC')])
+def test_old_client_still_gets_a_verified_candidate(host, status, output_class):
+    image = candidate(host, status, output_class)
     response = host.inspect()
     assert old_client_pick(response) == str(image) and response['status'] == 'REVIEW_REQUIRED'
     assert response['game_ready'] is False
 
 
-@pytest.mark.parametrize('scenario', ['failed', 'tampered', 'technical', 'resolution', 'other_project', 'lost', 'running'])
+@pytest.mark.parametrize('scenario', ['failed', 'tampered', 'other_project', 'lost', 'running'])
 def test_old_client_is_shown_nothing_it_could_wrongly_adopt(host, scenario):
     if scenario == 'failed':
         candidate(host, 'FAILED')
     elif scenario == 'tampered':
         Image.new('RGBA', (8, 8), (1, 2, 3, 255)).save(candidate(host))
-    elif scenario == 'technical':
-        candidate(host, 'PIXEL_GATE_REVIEW_REQUIRED', 'PIXEL_STATIC')
-    elif scenario == 'resolution':
-        candidate(host, 'RESOLUTION_REVIEW_REQUIRED', 'PIXEL_STATIC')
     elif scenario == 'other_project':
         candidate(host, project_id='other-game')
     elif scenario == 'lost':

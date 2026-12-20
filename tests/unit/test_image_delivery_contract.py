@@ -84,7 +84,7 @@ def test_valid_portrait_returns_delivery_as_candidate_and_source_for_review(box)
     result = read_static_run(path, resolver=box.resolver)
     expect('valid_portrait', result)
     assert [(a['id'], a['role'], a['usage']) for a in result['artifacts']] == [
-        ('delivery-0', 'TRANSPARENT_DELIVERY', 'CANDIDATE'), ('source-0', 'SOURCE', 'REVIEW_ONLY')]
+        ('delivery-0', 'TRANSPARENT_DELIVERY', 'CANDIDATE'), ('source-0', 'SOURCE', 'DIAGNOSTIC')]
     assert result['artifacts'][0]['sha256'] == digest(out) and result['artifacts'][1]['sha256'] == digest(raw)
     assert result['technical_qa'] == 'PASS' and result['dispatch'] == 'UNKNOWN'  # legacy run: no dispatch record
     assert snapshot(box.root) == before
@@ -96,7 +96,7 @@ def test_valid_portrait_returns_delivery_as_candidate_and_source_for_review(box)
 def test_opaque_resize_delivery_is_an_image(box):
     value, _, _ = box.portrait('LOCAL_RESIZE_SAME_ASPECT')
     result = read_static_run(box.save(value), resolver=box.resolver)
-    assert [(a['role'], a['usage']) for a in result['artifacts']] == [('IMAGE', 'CANDIDATE'), ('SOURCE', 'REVIEW_ONLY')]
+    assert [(a['role'], a['usage']) for a in result['artifacts']] == [('IMAGE', 'CANDIDATE'), ('SOURCE', 'DIAGNOSTIC')]
 
 
 def test_two_images_without_identifier_are_ambiguous(box):
@@ -108,14 +108,14 @@ def test_two_images_without_identifier_are_ambiguous(box):
         assert result['blocked_reason']['code'] == 'AMBIGUOUS_ARTIFACT' and result['artifacts'] == []
         assert result['engine_status'] == CASES['ambiguous_png']['raw_status']
     chosen = read_static_run(path, resolver=box.resolver, artifact_id='image-0')
-    assert chosen['review'] == 'HUMAN_REQUIRED' and chosen['artifacts'][0]['path'] == str(files[1])
+    assert chosen['review'] == 'CANDIDATE' and chosen['artifacts'][0]['path'] == str(files[1])
 
 
 def test_single_image_candidate_and_recorded_hash(box):
     image = png(box.run / '010_generation/001_a.png')
     path = box.save(box.manifest(outputs=[image]))
     result = read_static_run(path, resolver=box.resolver)
-    assert (result['review'], result['artifacts'][0]['role']) == ('HUMAN_REQUIRED', 'IMAGE')
+    assert (result['review'], result['artifacts'][0]['role']) == ('CANDIDATE', 'IMAGE')
     data = bytearray(image.read_bytes())
     data[-1] ^= 1  # one byte differs from the hash the QA report recorded
     image.write_bytes(bytes(data))
@@ -151,9 +151,10 @@ def test_failed_run_exposes_rejected_files_as_diagnostics_only(box):
     assert (result['execution'], result['review'], result['next_actions']) == ('FAILED', 'NOT_ELIGIBLE', ['INSPECT_FAILURE'])
     assert {a['usage'] for a in result['artifacts']} == {'DIAGNOSTIC'} and len(result['artifacts']) == 2
     assert result['technical_qa'] == 'FAIL'
-    # A failed gate on a status that still claims a candidate is a failure too.
+    # A failed check on a finished run is reported; the file stays a candidate for the user to judge.
     value['status'], value['outputs'] = 'CANDIDATE_READY_REVIEW_REQUIRED', [str(bad)]
-    assert read_static_run(box.save(value), resolver=box.resolver)['execution'] == 'FAILED'
+    judged = read_static_run(box.save(value), resolver=box.resolver)
+    assert (judged['execution'], judged['review'], judged['technical_qa']) == ('COMPLETED', 'CANDIDATE', 'FAIL')
 
 
 def test_output_outside_root_or_run_is_blocked(box):
@@ -268,8 +269,8 @@ def test_variant_candidate_keeps_parent_bytes_and_status(lab):
     result = read_variant(receipt, resolver=resolver)
     validate_result(result)
     assert (result['execution'], result['review'], result['next_actions']) == (
-        'COMPLETED', 'HUMAN_REQUIRED', ['REQUEST_HUMAN_REVIEW'])  # identity acceptance is not art approval
-    assert [(a['role'], a['usage']) for a in result['artifacts']] == [('IMAGE', 'CANDIDATE'), ('SOURCE', 'REVIEW_ONLY')]
+        'COMPLETED', 'CANDIDATE', ['DECIDE'])  # identity acceptance is not adoption
+    assert [(a['role'], a['usage']) for a in result['artifacts']] == [('IMAGE', 'CANDIDATE'), ('SOURCE', 'DIAGNOSTIC')]
     assert result['artifacts'][1]['sha256'] == digest(lab.base_image)
     assert result['dispatch'] == 'ATTEMPTED' and result['technical_qa'] == 'PASS'
     assert snapshot(lab.root / 'workspace') == before and len(lab.calls(lab.grok_dir)) == 1
@@ -295,7 +296,7 @@ def test_variant_output_tamper_and_failed_receipt(lab):
     result = read_variant(receipt, resolver=resolver)
     assert (result['execution'], result['blocked_reason']['code']) == ('BLOCKED', 'OUTPUT_DAMAGED')
     output.write_bytes(original)
-    assert read_variant(receipt, resolver=resolver)['review'] == 'HUMAN_REQUIRED'
+    assert read_variant(receipt, resolver=resolver)['review'] == 'CANDIDATE'
     for status, execution_state, action in [('FAILED', 'FAILED', 'INSPECT_FAILURE'),
                                             ('DISPATCH_STARTED', 'UNKNOWN', 'RECONCILE_ONLY'),
                                             ('RESERVED', 'UNKNOWN', 'RECONCILE_ONLY')]:

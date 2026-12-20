@@ -65,17 +65,23 @@ def build(tmp_path, monkeypatch):
     monkeypatch.setattr(approval, 'validate_approval', lambda *a, **k: {})
     monkeypatch.setattr(aseprite, 'AsepriteProvider', Provider)
 
-    def make(action='walk', frames=(0, 1, 2, 3), **selection):
+    def make(action='walk', frames=(0, 1, 2, 3), adopted=False, **selection):
         master = _master(tmp_path)
         video = tmp_path / f'{action}.mp4'
         video.write_bytes(b'video')
         chosen = tmp_path / 'selection.json'
         chosen.write_text(json.dumps({'action': action, 'reviewed_by': 'me', 'frames': list(frames), 'fps': 8,
                                       'source_video_sha256': motion64._sha(video), **selection}), encoding='utf-8')
-        record = tmp_path / 'approval_record.json'
-        record.write_text('{}', encoding='utf-8')
-        motion64.build_animation(master=master, approval_record=record, video=video, selection_path=chosen,
-                                 output=tmp_path / 'run', config=None, asset_id='knight64')
+        if adopted:
+            from assetpipe import adoption
+            entry = adoption.decide(tmp_path / 'adoptions.jsonl', master, 'ADOPTED', reason='master reads well')
+            basis = {'approval_record': None, 'adoption': entry}
+        else:
+            record = tmp_path / 'approval_record.json'
+            record.write_text('{}', encoding='utf-8')
+            basis = {'approval_record': record}
+        motion64.build_animation(master=master, video=video, selection_path=chosen,
+                                 output=tmp_path / 'run', config=None, asset_id='knight64', **basis)
         return tmp_path / 'run'
     return make
 
@@ -107,7 +113,7 @@ def test_each_action_is_a_candidate_bundle_read_back_from_the_files(build, actio
     before = snapshot(run)
     result = summary(run)
     validate_result(result)
-    assert (result['execution'], result['review'], result['technical_qa']) == ('COMPLETED', 'HUMAN_REQUIRED', 'PASS')
+    assert (result['execution'], result['review'], result['technical_qa']) == ('COMPLETED', 'CANDIDATE', 'PASS')
     assert result['dispatch'] == 'NOT_APPLICABLE' and result['game_ready'] is False
     roles = [row['role'] for row in result['artifacts']]
     assert roles == ['FRAME'] * len(frames) + ['SHEET', 'GODOT', 'PHASER', 'TIMING', 'REPORT']
@@ -119,21 +125,21 @@ def test_each_action_is_a_candidate_bundle_read_back_from_the_files(build, actio
     assert snapshot(run) == before
 
 
-def test_attack_exported_as_a_loop_fails_the_final_gate(build):
+def test_attack_exported_as_a_loop_is_reported_and_left_to_the_user(build):
     run = build('attack', (0, 1, 2, 3), durations_ms=[100, 100, 300, 100])
-    assert summary(run)['review'] == 'HUMAN_REQUIRED'
+    assert summary(run)['review'] == 'CANDIDATE'
     assert motion64.inspect_animation(run)['total_ms'] == 600
     rewrite_engine(run, loop=True)
     result = summary(run)
     expect('attack_loops', result)
-    assert result['blocked_reason']['code'] == 'FINAL_GATE_FAILED' and result['artifacts'] == []
+    assert result['technical_qa'] == 'FAIL' and result['artifacts']
 
 
-def test_walk_exported_to_play_once_fails_the_final_gate(build):
+def test_walk_exported_to_play_once_is_reported(build):
     run = build('walk')
     rewrite_engine(run, loop=False)
     result = summary(run)
-    assert (result['execution'], result['blocked_reason']['code']) == ('FAILED', 'FINAL_GATE_FAILED')
+    assert (result['execution'], result['review'], result['technical_qa']) == ('COMPLETED', 'CANDIDATE', 'FAIL')
 
 
 @pytest.mark.parametrize('damage,code', [
@@ -182,7 +188,7 @@ def test_files_that_disagree_with_the_manifest_block_the_bundle(build, damage, c
 def test_master_lock_bundle_uses_the_locked_frames_not_the_frames_that_went_in(build):
     run = build('walk', master_lock={'boxes': [[28, 6, 36, 12]], 'max_shift': [3, 6]})
     result = summary(run)
-    assert result['review'] == 'HUMAN_REQUIRED'
+    assert result['review'] == 'CANDIDATE'
     frames = [row for row in result['artifacts'] if row['role'] == 'FRAME']
     assert len(frames) == 4 and all(Path(row['path']).parent.name == '025_master_lock' for row in frames)
     with Image.open(run / '050_engine/sprites.png') as image:
@@ -195,13 +201,13 @@ def test_master_lock_bundle_uses_the_locked_frames_not_the_frames_that_went_in(b
     assert summary(run)['blocked_reason']['code'] == 'OUTPUT_DAMAGED'
 
 
-def test_only_a_valid_animation_approval_approves_the_bundle(build):
+def test_only_a_valid_animation_approval_adopts_the_bundle(build):
     run = build('walk')
     motion64.approve_animation(run, reviewed_by='me', reason='walks', aseprite_reviewed=True)
     approved = read(run / 'animation_approval.json')
     result = summary(run)
-    assert (result['review'], result['next_actions'], result['game_ready']) == ('APPROVED_FOR_SCOPE', ['CHECK_TARGET_IMPORT'], False)
-    assert {row['usage'] for row in result['artifacts']} == {'APPROVED_FOR_SCOPE'}
+    assert (result['review'], result['next_actions'], result['game_ready']) == ('ADOPTED', ['USE'], True)
+    assert {row['usage'] for row in result['artifacts']} == {'ADOPTED'}
     assert summary(run, role='SHEET')['artifacts'][0]['role'] == 'SHEET'
     assert summary(run, role='FRAME')['blocked_reason']['code'] == 'AMBIGUOUS_ARTIFACT'
     assert read(run / 'animation_approval.json') == approved
@@ -224,7 +230,7 @@ def test_unfinished_and_failed_builds_expose_nothing(build):
     assert (result['execution'], result['artifacts']) == ('FAILED', []) and 'secret' not in json.dumps(result)
     manifest['steps'][-1]['status'] = 'FAIL'
     write(run / 'animation_manifest.json', manifest)
-    assert summary(run)['blocked_reason']['code'] == 'FINAL_GATE_FAILED'
+    assert summary(run)['technical_qa'] == 'FAIL'
 
 
 def test_engine_files_round_trip_and_reject_disagreement(tmp_path):
@@ -248,3 +254,23 @@ def test_engine_files_round_trip_and_reject_disagreement(tmp_path):
     (tmp_path / 'attack.tres').write_text(godot.replace('Rect2(64, 0, 64, 64)', 'Rect2(160, 0, 64, 64)'), encoding='utf-8')
     with pytest.raises(ValueError, match='MOTION_EXPORT_MISMATCH'):
         read_engine_resources(tmp_path, action='attack', asset_id='knight')
+
+
+def test_a_ledger_adopted_master_needs_no_static_approval_record(build, tmp_path):
+    run = build('walk', adopted=True)
+    manifest = read(run / 'animation_manifest.json')
+    assert manifest['approval_record'] is None and manifest['adoption']['sha256'] == manifest['master_sha256']
+    assert summary(run)['review'] == 'CANDIDATE'
+    motion64.approve_animation(run, reviewed_by='me', reason='walks', aseprite_reviewed=True)
+    assert motion64.validate_animation_approval(run)['static_approval_record'] is None
+    assert summary(run)['review'] == 'ADOPTED'
+    Image.new('RGB', (64, 64), 'white').save(run.parent / 'master.png')  # the adopted master changes
+    assert summary(run)['blocked_reason']['code'] == 'SOURCE_TAMPERED'
+
+
+def test_a_master_without_adoption_is_refused(tmp_path):
+    master = _master(tmp_path)
+    for adoption in (None, {'decision': 'REJECTED', 'sha256': motion64._sha(master)},
+                     {'decision': 'ADOPTED', 'sha256': '0' * 64}):
+        with pytest.raises(ValueError, match='PIXEL64_MOTION_MASTER_NOT_ADOPTED'):
+            motion64.check_master(master, None, adoption)

@@ -19,8 +19,9 @@ class Adapter:
     def __init__(self, config):
         path = Path(config).resolve()
         values = yaml.safe_load(path.read_text(encoding='utf-8'))
-        if not isinstance(values, dict) or set(values) != {'core_root', 'source_roots', 'output_root'}:
-            raise ValueError('Config requires only core_root, source_roots, output_root')
+        if (not isinstance(values, dict) or not {'core_root', 'source_roots', 'output_root'} <= set(values)
+                or not set(values) <= {'core_root', 'source_roots', 'output_root', 'adoption_ledger'}):
+            raise ValueError('Config requires core_root, source_roots, output_root and allows adoption_ledger')
         if not isinstance(values['source_roots'], list) or not values['source_roots']:
             raise ValueError('source_roots must be a nonempty list')
         self.root = (path.parent / values['core_root']).resolve(strict=True)
@@ -29,6 +30,9 @@ class Adapter:
             raise ValueError('Configured source roots must be directories')
         self.output = (path.parent / values['output_root']).resolve()
         self.output.mkdir(parents=True, exist_ok=True)
+        # The person's decisions, shared with the CLI. Default: next to the run output folder.
+        self.ledger = (path.parent / values['adoption_ledger']).resolve() if values.get('adoption_ledger') \
+            else self.output.parent / 'adoptions.jsonl'
         self.resolver = RootResolver([*self.sources, self.output], base=self.root)
         self.output_resolver = RootResolver([self.output])
         self._children = {}
@@ -218,7 +222,9 @@ class Adapter:
         raw, output_class = result.get('engine_status'), result.get('output_class')
         kind = {'NONPIXEL_IMAGE': 'STATIC_RUN', 'PIXEL_STATIC': 'STATIC_RUN', 'SFX': 'AUDIO_RUN', 'BGM': 'AUDIO_RUN'}.get(output_class)
         if kind is not None:
-            summary = readers.summarize(manifest, kind=kind, resolver=self.resolver)
+            from assetpipe import adoption
+            summary = readers.summarize(manifest, kind=kind, resolver=self.resolver,
+                                        decisions=adoption.decisions(self.ledger))
         else:
             # 레거시 애니메이션 경로에는 검증 reader가 없다. 상태와 실행 기록만으로 분류하고 파일은 싣지 않는다.
             state = execution.assess(manifest.parent)
@@ -237,8 +243,7 @@ class Adapter:
     def _legacy(response, summary):
         """Add result_v1 and keep older consumers from adopting files they must not adopt."""
         response['result_v1'] = summary
-        adoptable = (summary['execution'] == 'COMPLETED'
-                     and summary['review'] not in ('NOT_ELIGIBLE', 'TECHNICAL_REQUIRED', 'RESOLUTION_REQUIRED', 'HOLD'))
+        adoptable = summary['execution'] == 'COMPLETED' and summary['review'] != 'NOT_ELIGIBLE'
         if not adoptable and response.get('outputs'):
             response['review_files'] = response['outputs']  # 열람용. 채택 대상이 아니다.
             response['outputs'] = []

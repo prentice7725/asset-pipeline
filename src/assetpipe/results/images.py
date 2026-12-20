@@ -43,7 +43,7 @@ def _rows(manifest, run, resolver, usage):
             return [], 'OUTPUT_DAMAGED'
         if record is not None:
             transparent = record.get('operation') == MASK
-            plan.append((f'source-{index}', 'SOURCE', record['source'], 'REVIEW_ONLY', record['source_sha256']))
+            plan.append((f'source-{index}', 'SOURCE', record['source'], 'DIAGNOSTIC', record['source_sha256']))
             plan.append((f'delivery-{index}', 'TRANSPARENT_DELIVERY' if transparent else 'IMAGE', path, usage,
                          record['output_sha256']))
         else:
@@ -59,8 +59,8 @@ def _rows(manifest, run, resolver, usage):
             rows.append(selection.describe(id, role, path, row_usage, resolver=resolver, within=[run],
                                            expected_sha256=expected))
         except selection.ArtifactError as error:
-            if row_usage == 'DIAGNOSTIC':
-                continue  # a missing diagnostic file does not change the recorded failure
+            if row_usage == 'DIAGNOSTIC' and not id.startswith('source-'):
+                continue  # a missing diagnostic file does not change the recorded failure; a delivery source still must match
             return [], error.code
     return rows, None
 
@@ -69,7 +69,7 @@ def read_static_run(record, *, resolver, role=None, artifact_id=None):
     """Summarize one NONPIXEL_IMAGE run_manifest.json.
 
     ``role`` defaults to TRANSPARENT_DELIVERY for a mask delivery and IMAGE otherwise; two files
-    in the requested role need ``artifact_id``. The opaque source of a delivery is review-only.
+    in the requested role need ``artifact_id``. The opaque source of a delivery is diagnostic.
     """
     manifest = _load(record)
     if manifest.get('output_class') != 'NONPIXEL_IMAGE':
@@ -97,8 +97,7 @@ def read_static_run(record, *, resolver, role=None, artifact_id=None):
                                            'MISSING_FILE', 'OUTPUT_DAMAGED') else 'ARTIFACT_SELECTION'
         return blocked(result, failure, stage)
     if not candidate:
-        review = [row for row in rows if row['usage'] == 'REVIEW_ONLY']
-        return attach(result, {'artifacts': review, 'blocked_reason': None})
+        return attach(result, {'artifacts': [], 'blocked_reason': None})
     if role is None:
         role = 'TRANSPARENT_DELIVERY' if any(row['role'] == 'TRANSPARENT_DELIVERY' for row in rows) else 'IMAGE'
     chosen = selection.select_artifacts(rows, role, resolver=resolver, within=[run], artifact_id=artifact_id)
@@ -156,7 +155,7 @@ def read_variant(record, *, resolver):
         return result
     chosen = selection.select_artifacts(rows, 'IMAGE', resolver=resolver, within=[run])
     if chosen['blocked_reason'] is None:
-        base = selection.describe('base', 'SOURCE', parent['image'][0], 'REVIEW_ONLY', resolver=resolver,
+        base = selection.describe('base', 'SOURCE', parent['image'][0], 'DIAGNOSTIC', resolver=resolver,
                                   within=[Path(parent['manifest'][0]).parent], expected_sha256=parent['image'][1])
         chosen['artifacts'].append(base)
     return attach(result, chosen)
