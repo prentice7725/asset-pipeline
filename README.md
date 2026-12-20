@@ -70,7 +70,7 @@ ComfyUI 같은 생성 도구를 부르고, 결과를 자동으로 검사한 뒤,
 
 **아직 샘플이 없는 것:** 효과음, 배경음악. README에서 바로 들을 수 없어 넣지 않았습니다.
 
-32px 픽셀 연구는 멈춰 둔 상태입니다. 무엇을 개발하는 중인지는 [AGENTS.md](AGENTS.md),
+32px 픽셀 경로는 없습니다. 작업 규칙은 [AGENTS.md](AGENTS.md),
 경로별 설계 문서는 [Factory 문서 색인](docs/factory/README.md)에 있습니다. 예전 날짜별 실험 기록은 git 태그 `archive/pre-cleanup-20261220`에 보관했습니다.
 
 ## 설치

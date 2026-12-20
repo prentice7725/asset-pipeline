@@ -16,4 +16,4 @@ For prompt mining, read docs/style/PROMPT_MINING_METHOD.md, MODEL_DIALECT_RULES.
 
 M2.6 recipes are offline candidates. Use assetpipe mining validate/compile to inspect them; do not submit generation through these commands. Preserve canon and project locks, reject foreign model syntax and unsupported negatives. Do not promote research candidates to production defaults or manufacture preference scores.
 
-M2.5 requires a separately authorized generation budget, real pixel/nonpixel tool executions, retained evidence and human approval. Golden count remains zero until that evidence exists. Keep all existing six MCP contracts and QA gates.
+A Golden recipe needs real pixel/nonpixel tool executions, retained evidence and human approval. Golden count remains zero until that evidence exists.

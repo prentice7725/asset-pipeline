@@ -1,5 +1,8 @@
 # M3.0 — offline factory contract
 
+> Historical M3 design record. Where it differs from [AGENTS.md](../../AGENTS.md), AGENTS.md wins: MCP tools may
+> change, nonpixel motion was removed on 2026-12-20, and only the three safeguards there are fixed.
+
 Version 1 is an envelope separate from the unchanged Asset Brief.
 `schemas/factory_request_v1.schema.json` validates structure; `assetpipe.factory`
 also checks paths, hashes, roles, parent identity and project binding.

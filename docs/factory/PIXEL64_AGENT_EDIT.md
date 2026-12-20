@@ -8,8 +8,7 @@
 픽셀 수정은 에이전트가 하고, 사용자는 **눈으로 검수하고 승인만** 한다. 사용자가 Aseprite에서 직접 점을 찍지 않는다.
 수정 도구로 [aseprite-ai-artist](https://github.com/with-pebbly/aseprite-ai-artist)(MIT, MCP 서버 + Aseprite 확장)를 쓴다.
 
-이 작업은 이미 재개된 [Pixel64 생산 경로](PIXEL64_PRODUCTION.md) P3(64px 후처리·부분 편집) 범위다.
-32px, 128px, 새 생성기, 새 스타일은 계속 동결이다.
+이 작업은 [Pixel64 생산 경로](PIXEL64_PRODUCTION.md) P3(64px 후처리·부분 편집) 범위다.
 
 ## 왜 코드가 필요한가
 

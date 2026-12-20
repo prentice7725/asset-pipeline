@@ -8,10 +8,8 @@
 - 대상: [Pixel64 생산 경로](PIXEL64_PRODUCTION.md)로 승인된 64×64 PIXEL_STATIC 캐릭터 마스터.
 - 영상: 이미 설치된 로컬 MiniMax H3 R2V 그래프(`config/workflows/deno_minimax_h3_r2v_8step.json`, 768×768,
   56프레임, 24fps). 로컬 GPU라 유료 호출이 없다.
-- 새 코드만 쓴다. 레거시 `_ported` 코드와 기존 PIXEL_ANIMATION 경로(파란 튜닉 `blue_tunic_white_matte_v1`
-  프로필, 8위상 walk)는 바꾸지 않는다. 그 프로필을 64px 캐릭터에 쓰지도 않는다.
-- 32px은 계속 동결이다. idle·attack은 이 계획 밖이다(walk가 끝난 뒤 별도 결정).
-- 새 레지스트리 항목은 EXPERIMENTAL, explicit_only다. MCP 도구는 여섯 개 그대로이고 스키마를 바꾸지 않는다.
+- 예전 파란 튜닉 walk 경로는 2026-12-20에 지웠다. idle·attack은 2026-11-08에 같은 경로로 추가했다(attack은 반복 없이 한 번 재생).
+- 새 레지스트리 항목은 EXPERIMENTAL, explicit_only다. 이 경로는 CLI 전용이고 MCP 도구가 아니다.
 - 생성은 예약한 run마다 한 번이다. 재시도·대체 경로는 없다. 검증 생성은 기록만 하면 횟수 제한이 없다
   (2026-10-29 결정). 실패한 게이트는 원인을 고친 뒤 별도 run으로만 다시 한다.
 - 결과는 후보다. 사람이 Aseprite에서 검토하기 전에는 승인되지 않는다(HUMAN_REQUIRED).

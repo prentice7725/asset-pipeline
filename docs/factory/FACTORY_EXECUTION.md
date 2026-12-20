@@ -3,9 +3,8 @@
 `factory execute` connects GENERATE requests for NONPIXEL/PIXEL64 IMAGE_ONLY and
 SFX AUDIO_ONLY to the existing `pipelines.create` entry point. Existing route,
 style/model compiler, provider, pixel/Aseprite and audio gates still apply.
-Motion is blocked with BLOCKED_BACKEND_NOT_VERIFIED before still generation.
-Existing-run sources are read-only and cannot trigger regeneration. The six MCP
-schemas, legacy CLI behavior and pinned operating runtime are unchanged.
+Existing-run sources are read-only and cannot trigger regeneration. Motion requests were removed on
+2026-12-20.
 
 Plan/dry-run/inspect remain read-only. To execute later, an authorized operator
 must supply both `--authorize-generation` and an explicit uint32 `--seed`, plus

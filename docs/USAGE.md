@@ -266,7 +266,7 @@ assetpipe factory variant-run --job workspace/jobs/fox_surprised.json --plan-sha
 
 ## 픽셀 검증과 Static Master 승인
 
-> 32px 픽셀 연구는 동결 상태입니다. 64px(Krea2 Pixel64) 경로만 2026-11-07 재개되었습니다.
+> 픽셀 경로는 64px(Krea2 Pixel64)만 있습니다. 32px 경로는 없습니다.
 
 PIXEL_STATIC 후보는 Pixel Gate 앞에서 색 수를 `pixel.max_colors`(기본 32색)로 줄입니다(디더 없음, 알파·크기 보존).
 브리프에 `palette`가 있으면 각 픽셀을 가장 가까운 허용 색으로 맞춥니다. 결과는 `035_quantize/`에 보고서와 함께 남고,
