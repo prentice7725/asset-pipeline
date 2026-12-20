@@ -2,7 +2,7 @@
 
 | Class | Contract |
 | --- | --- |
-| PIXEL_STATIC | Candidate generation, safe refinement, Pixel Gate, Resolution Gate, Aseprite review/export. |
+| PIXEL_STATIC | Candidate generation, safe refinement, Pixel Gate (reported), transparent copy; optional Aseprite export. |
 | NONPIXEL_IMAGE | Registered provider generation (ComfyUI workflow, or explicitly requested Codex/Grok CLI) → shared basic image QA → visual-review candidate. |
 
 The MCP builder accepts an output type or uses a prepared brief's type. If neither

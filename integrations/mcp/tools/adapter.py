@@ -66,7 +66,7 @@ class Adapter:
         return brief
 
     def capabilities(self):
-        return api.capabilities(self.root)
+        return api.capabilities(self.root, run_roots=[self.output])
 
     def build_brief(self, **kwargs):
         project_id = kwargs.pop('project_id', None)

@@ -20,7 +20,7 @@ project canon.
 - To choose an output, consult [output classes](../../references/OUTPUT_CLASSES.md).
 - For user-selected workflows, consult [routing rules](../../references/ROUTING_RULES.md)
   and [workflow status rules](../../references/WORKFLOW_STATUS_RULES.md).
-- For pixel gates and static approval, consult [pixel contract](../../references/PIXEL_PIPELINE_CONTRACT.md).
+- For pixel checks and adoption, consult [pixel contract](../../references/PIXEL_PIPELINE_CONTRACT.md).
 - For visual style selection, read [Style Intelligence](../../references/STYLE_INTELLIGENCE.md).
   Preserve project Visual SOT locks, canonical traits, and explicit model choices.
 - For offline recipe research and validation handoff, read [Style Routing](../../references/STYLE_ROUTING.md).

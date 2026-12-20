@@ -8,10 +8,12 @@
 5. Use `asset_route`; prefer ACTIVE workflows and honor compatible user-selected workflows.
 6. Call `asset_generate` only when required capabilities and production inputs are present.
 7. Poll `asset_inspect_run` after a long run; an accepted launch is not completion.
-8. Never bypass QA or convert REVIEW_REQUIRED, BLOCKED, or FAILED into PASS.
-9. Pixel output must pass Pixel Gate and still retain any required identity/Aseprite review.
-10. 64px pixel animation (walk, idle, attack) runs through the `pixel64-motion-*` CLI from an approved
-    Static Master; it is not an MCP call. Nonpixel motion is not available.
+8. Never report a failed check as passed or convert BLOCKED or FAILED into PASS. Finished outputs are
+   candidates; checks are shown in `result_v1.technical_qa`. The person adopts or rejects
+   (`assetpipe adopt|reject FILE`); never record that for them.
+9. Keep identity and Aseprite review notes with pixel candidates; they inform the person's decision.
+10. 64px pixel animation (walk, idle, attack) runs through the `pixel64-motion-*` CLI from an adopted
+    64px master; it is not an MCP call. Nonpixel motion is not available.
 11. Never use experimental recovery automatically. Do not create workflows or redesign character identity.
 12. Return run ID, output references, QA, failure reasons, and review-required items clearly.
 

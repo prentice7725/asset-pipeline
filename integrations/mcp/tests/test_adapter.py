@@ -22,8 +22,8 @@ def brief():
     return make(asset_id='test', output_class='NONPIXEL_IMAGE', prompt='fantasy scout')
 
 def test_capabilities_delegate_to_core(adapter, monkeypatch):
-    monkeypatch.setattr(api, 'capabilities', lambda root: {'same_registry': str(root)})
-    assert adapter.capabilities() == {'same_registry': str(ROOT)}
+    monkeypatch.setattr(api, 'capabilities', lambda root, run_roots: {'same_registry': str(root), 'runs': run_roots})
+    assert adapter.capabilities() == {'same_registry': str(ROOT), 'runs': [adapter.output]}
 
 def test_path_rejection_includes_traversal_and_file_references(adapter, tmp_path):
     outside = tmp_path / 'private.json'
