@@ -18,7 +18,9 @@ from .cli_runner import (MAX_LOG_CHARS, CliResult, JobDir, Redactor, assert_not_
 
 AUTH_FAILURE = re.compile(r'not (?:logged|signed) in|not authenticated|unauthori[sz]ed|\b401\b|invalid (?:api )?key|login required|please (?:log|sign) ?in', re.IGNORECASE)
 REFUSAL = re.compile(r"can(?:no|')t (?:help|assist|generate|create|comply|do that)|cannot (?:help|assist|generate|create|comply)|unable to (?:generate|create|comply)|content policy|safety (?:policy|system|filter)|\bviolates?\b|\brefus", re.IGNORECASE)
-PROBE_TIMEOUT_SECONDS = 10
+# Node-based CLIs (codex) took 7-18 s for `--version` on the user's PC (2026-12-20); a 10 s limit
+# reported a working CLI as unavailable. Every diagnosis probe uses this one limit.
+PROBE_TIMEOUT_SECONDS = 45
 
 
 class CliImageProvider(ImageProvider):
@@ -108,6 +110,11 @@ class CliImageProvider(ImageProvider):
             env, _names = self._env(auth)
             version = probe(self.version_argv(exe), env=env, timeout=PROBE_TIMEOUT_SECONDS)
             text = (version.stdout or version.stderr).strip()
+            if version.returncode is None:
+                diagnosis.status = UNAVAILABLE
+                diagnosis.reasons.append(f'CLI version check timed out after {PROBE_TIMEOUT_SECONDS} s or could not run')
+                diagnosis.details['block_code'] = 'CLI_PROBE_TIMEOUT'
+                return diagnosis
             if version.returncode != 0 or not text:
                 diagnosis.status = UNAVAILABLE
                 diagnosis.reasons.append('CLI version check failed: ' + Redactor()(text[:200] or 'no output'))

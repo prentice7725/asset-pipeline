@@ -16,7 +16,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from ..base import AVAILABLE, BLOCKED, UNAVAILABLE, Diagnosis
-from ..cli_base import CliImageProvider
+from ..cli_base import PROBE_TIMEOUT_SECONDS, CliImageProvider
 from ..cli_runner import correlated_images, JobDir, probe, session_scope
 from ..base import ProviderFailed
 
@@ -114,7 +114,7 @@ class GrokCliProvider(CliImageProvider):
                 diagnosis.details['login_state'] = 'ENV_API_KEY_PRESENT'
                 diagnosis.details['billing_hint'] = 'API-key mode is billed per request by the xAI API account'
             return
-        result = probe([exe, 'models'], env=env, timeout=20)
+        result = probe([exe, 'models'], env=env, timeout=PROBE_TIMEOUT_SECONDS)
         text = (result.stdout + '\n' + result.stderr).lower()
         if result.returncode is None:
             diagnosis.status = UNAVAILABLE

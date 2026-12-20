@@ -10,7 +10,7 @@ import os
 from pathlib import Path
 
 from ..base import AVAILABLE, BLOCKED, UNAVAILABLE, Diagnosis, ProviderBlocked
-from ..cli_base import CliImageProvider
+from ..cli_base import PROBE_TIMEOUT_SECONDS, CliImageProvider
 from ..cli_runner import correlated_images, JobDir, probe
 
 
@@ -25,7 +25,7 @@ class CodexCliProvider(CliImageProvider):
     auth_modes = ('cli_login',)
 
     def check_features(self, exe, env, diagnosis: Diagnosis) -> None:
-        result = probe([exe, 'features', 'list'], env=env, timeout=10)
+        result = probe([exe, 'features', 'list'], env=env, timeout=PROBE_TIMEOUT_SECONDS)
         line = next((row for row in result.stdout.splitlines() if row.split()[:1] == ['image_generation']), None)
         if result.returncode != 0 or line is None:
             diagnosis.details['image_generation_feature'] = 'UNKNOWN'
@@ -38,7 +38,7 @@ class CodexCliProvider(CliImageProvider):
             diagnosis.details['block_code'] = 'IMAGE_FEATURE_DISABLED'
 
     def check_auth(self, exe, env, auth, diagnosis: Diagnosis) -> None:
-        result = probe([exe, 'login', 'status'], env=env, timeout=15)
+        result = probe([exe, 'login', 'status'], env=env, timeout=PROBE_TIMEOUT_SECONDS)
         text = (result.stdout + '\n' + result.stderr).lower()
         if result.returncode is None:
             # 시간 초과나 실행 실패는 로그인 여부를 알 수 없으므로 '로그인 안 됨'으로 보고하지 않는다.
@@ -74,7 +74,7 @@ class CodexCliProvider(CliImageProvider):
     def build_argv(self, exe, job: JobDir, backend, tool, reference):
         if reference is not None:
             env, _ = self._env(self._auth({'backend': backend}))
-            help_result = probe([exe, 'exec', '--help'], env=env, timeout=10)
+            help_result = probe([exe, 'exec', '--help'], env=env, timeout=PROBE_TIMEOUT_SECONDS)
             if help_result.returncode != 0 or '--image' not in help_result.stdout:
                 raise ProviderBlocked('REFERENCE_UNSUPPORTED', 'Installed Codex CLI does not advertise exec --image; no generation started')
         last = job.root / 'last_message.txt'
