@@ -21,7 +21,8 @@ from PIL import Image, ImageOps
 
 from .styles.project import project_sot
 
-MODEL_SHA256 = '309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8'
+# isnet-anime (SkyTNT/anime-segmentation, Apache-2.0), as released by rembg.
+MODEL_SHA256 = 'f15622d853e8260172812b657053460e20806f04b9e05147d49af7bed31a6e99'
 SOURCE_BACKGROUND = ('Uniform solid white backdrop for the opaque source image, flat and featureless, '
                      'without any pattern, texture, decorative marks or transparency visualization. '
                      'The delivery pipeline will remove this temporary source backdrop locally.')
@@ -36,6 +37,8 @@ MATTING_PARAMETERS = {'foreground_threshold': 240, 'background_threshold': 10, '
 MASK_CONTEXT_FRACTION = 0.1
 SOURCE_WHITE_TOLERANCE = 10
 SOURCE_WHITE_MINIMUM_FRACTION = 0.99
+GAP_EDGE_PIXELS = 2
+GAP_MINIMUM_CONTRAST = 40
 MASK = 'LOCAL_MASK_UNIFORM_CONTAIN'
 RESIZE = 'LOCAL_RESIZE_SAME_ASPECT'
 ASPECT_TOLERANCE = 0.01
@@ -67,6 +70,47 @@ def _source_background(image, mask, background_rgb=(255,255,255)):
         'minimum_background_fraction': SOURCE_WHITE_MINIMUM_FRACTION,
         'background_pixels': int(background.sum()),
         'changed_mask_pixels': int((refined != values).sum())}
+
+
+def _segmenter(model):
+    """isnet-anime session on the pinned local file; rembg's own session would download by name."""
+    import onnxruntime
+    from rembg.sessions.dis_anime import DisSession
+
+    class PinnedSession(DisSession):
+        @classmethod
+        def download_models(cls, *args, **kwargs):
+            return str(model)
+
+    return PinnedSession('isnet-anime', onnxruntime.SessionOptions(), providers=['CPUExecutionProvider'])
+
+
+def _clean_gap_edges(image, mask, source_background, alpha, background_rgb=(255,255,255)):
+    """Recompute alpha beside narrow background gaps from the pixel colors.
+
+    The matting estimator erodes its trimap, so a gap narrower than the erosion has no known
+    background and its antialiased rim comes back opaque: a white fringe between hair strands.
+    Only pixels next to such gaps change, and alpha is only ever lowered.
+    """
+    import numpy as np
+    from scipy.ndimage import binary_dilation, binary_erosion, maximum_filter
+    size = MATTING_PARAMETERS['erode_structure_size']
+    background, values = np.asarray(source_background).astype(bool), np.asarray(alpha)
+    known = background & binary_erosion(np.asarray(mask) < MATTING_PARAMETERS['background_threshold'],
+                                        np.ones((size, size)), border_value=1)
+    square = np.ones((3, 3))
+    gaps = background & ~binary_dilation(known, square, iterations=size + 2)
+    rim = binary_dilation(gaps, square, iterations=GAP_EDGE_PIXELS) & ~background
+    distance = np.abs(np.asarray(image).astype(np.float64) - np.asarray(background_rgb)).max(axis=2)
+    foreground = maximum_filter(distance, size=2 * GAP_EDGE_PIXELS + 3)
+    # Without a clearly darker neighbour the pixel may be light clothing; leave it alone.
+    coverage = np.where(foreground > GAP_MINIMUM_CONTRAST, distance / np.maximum(foreground, 1), 1.0)
+    cleaned = values.copy()
+    cleaned[rim] = np.minimum(values[rim], np.rint(coverage[rim] * 255).astype(np.uint8))
+    return Image.fromarray(cleaned), {
+        'operation': 'NARROW_GAP_EDGE_ALPHA_FROM_COLOR', 'edge_pixels': GAP_EDGE_PIXELS,
+        'minimum_contrast': GAP_MINIMUM_CONTRAST, 'gap_pixels': int(gaps.sum()),
+        'changed_alpha_pixels': int((cleaned != values).sum())}
 
 
 def _unmatte_source_edges(image, alpha, background_rgb=(255,255,255)):
@@ -208,13 +252,13 @@ def process(source, resolution, value, directory, max_file_kb=None):
     if value['operation'] == RESIZE:
         return resize_same_aspect(source, resolution, value, directory, max_file_kb)
     model = preflight(value)
-    from rembg import new_session, remove
+    from rembg import remove
     from rembg.bg import alpha_matting_cutout
     from .manifests import write
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=False)
     image = Image.open(source).convert('RGB')
-    session = new_session('u2net_custom', model_path=str(model), providers=['CPUExecutionProvider'])
+    session = _segmenter(model)
     # Give the existing segmenter background context at clipped canvas edges.
     # Only the model input is padded; return its mask to source coordinates.
     border = max(1, round(min(image.size) * MASK_CONTEXT_FRACTION))
@@ -275,6 +319,7 @@ def process(source, resolution, value, directory, max_file_kb=None):
         # The estimator erodes its trimap and can make a narrow known-background
         # channel uncertain again. Retain the explicit source-background evidence.
         alpha.paste(0, mask=source_background)
+        alpha, audit['gap_edges'] = _clean_gap_edges(image, refined_mask, source_background, alpha, background_rgb)
         if alpha.getextrema()[0] == alpha.getextrema()[1]:
             raise ValueError('Portrait refined matte has no foreground/background separation')
         alpha.save(directory / 'alpha_mask.png')

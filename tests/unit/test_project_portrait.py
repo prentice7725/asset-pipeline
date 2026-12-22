@@ -243,7 +243,7 @@ def test_matting_failure_preserves_segmentation_without_silent_fallback(tmp_path
     from PIL import Image, ImageOps
     import assetpipe.portrait_delivery as delivery
     fake_rembg, fake_bg = ModuleType('rembg'), ModuleType('rembg.bg')
-    fake_rembg.new_session = lambda *args, **kwargs: object()
+    monkeypatch.setattr(delivery, '_segmenter', lambda model: object())
     mask = Image.new('L', (32,32), 0)
     for x in range(8,24):
         for y in range(8,24):
@@ -290,7 +290,7 @@ def test_real_matting_keeps_white_clothing_inside_subject(tmp_path, monkeypatch)
     image.save(source)
     before = hashlib.sha256(source.read_bytes()).hexdigest()
     monkeypatch.setattr(delivery, 'preflight', lambda value: tmp_path/'pinned-model.onnx')
-    monkeypatch.setattr(rembg, 'new_session', lambda *args, **kwargs: object())
+    monkeypatch.setattr(delivery, '_segmenter', lambda model: object())
     def segment(padded, **kwargs):
         assert padded.size == (76,76)
         assert padded.crop((6,6,70,70)).tobytes() == image.tobytes()
@@ -335,7 +335,7 @@ def test_invalid_context_mask_stops_before_matting(tmp_path, monkeypatch):
     from PIL import Image
     import assetpipe.portrait_delivery as delivery
     fake_rembg, fake_bg = ModuleType('rembg'), ModuleType('rembg.bg')
-    fake_rembg.new_session = lambda *args, **kwargs: object()
+    monkeypatch.setattr(delivery, '_segmenter', lambda model: object())
     fake_rembg.remove = lambda *args, **kwargs: Image.new('L', (32,32), 0)
     fake_bg.alpha_matting_cutout = lambda *args, **kwargs: pytest.fail('invalid mask must stop')
     monkeypatch.setitem(sys.modules, 'rembg', fake_rembg)
@@ -367,7 +367,7 @@ def test_source_background_gap_misclassified_as_foreground_is_removed_without_er
     source = tmp_path/'source.png'
     image.save(source)
     monkeypatch.setattr(delivery,'preflight',lambda value: tmp_path/'pinned-model.onnx')
-    monkeypatch.setattr(rembg,'new_session',lambda *args,**kwargs: object())
+    monkeypatch.setattr(delivery, '_segmenter', lambda model: object())
     monkeypatch.setattr(rembg,'remove',lambda *args,**kwargs: ImageOps.expand(mask,border=8,fill=0))
     output,record = delivery.process(source,[80,80],{'operation':'LOCAL_MASK_UNIFORM_CONTAIN'},tmp_path/'delivery')
     actual = Image.open(output)
@@ -375,6 +375,60 @@ def test_source_background_gap_misclassified_as_foreground_is_removed_without_er
     assert actual.getpixel((51,54)) == (255,255,255,255), 'enclosed white detail must remain'
     assert actual.getpixel((20,50)) == (0,0,0,255), 'dark silhouette must remain'
     assert Image.open(tmp_path/'delivery/masked_original.png').convert('RGB').tobytes() == image.tobytes()
+
+
+def test_narrow_gap_edges_lose_the_white_fringe_and_keep_everything_else():
+    np = pytest.importorskip('numpy')
+    pytest.importorskip('scipy')
+    from PIL import Image
+    from assetpipe.portrait_delivery import _clean_gap_edges
+    rgb = np.full((80,80,3), 255, np.uint8)
+    rgb[:,30:] = 40                      # dark hair right of a wide open background
+    rgb[:,29] = 200                      # its antialiased outer edge
+    rgb[30:50,50:54] = 255               # narrow gap between strands
+    rgb[30:50,[49,54]] = 200             # antialiased rim of the gap
+    rgb[60:70,60:70] = 255               # enclosed white detail, never marked as background
+    mask = np.full((80,80), 255, np.uint8)
+    background = np.zeros((80,80), bool)
+    background[:,:29] = True
+    background[30:50,50:54] = True
+    mask[background] = 0
+    alpha = np.where(background, 0, 255).astype(np.uint8)
+    cleaned, record = _clean_gap_edges(Image.fromarray(rgb), Image.fromarray(mask),
+                                       Image.fromarray(background), Image.fromarray(alpha))
+    result = np.asarray(cleaned)
+    assert (result[32:48,[49,54]] == round(55/215*255)).all(), 'white rim must become translucent'
+    assert (result[32:48,[48,55]] == 255).all(), 'the strand itself stays opaque'
+    assert (result[:,:30] == alpha[:,:30]).all(), 'the outer silhouette is not touched'
+    assert (result[60:70,60:70] == 255).all()
+    assert (result <= alpha).all() and record['gap_pixels'] == 80
+
+
+def test_gap_edge_cleanup_leaves_light_clothing_opaque():
+    np = pytest.importorskip('numpy')
+    pytest.importorskip('scipy')
+    from PIL import Image
+    from assetpipe.portrait_delivery import _clean_gap_edges
+    rgb = np.full((40,40,3), 235, np.uint8)
+    rgb[15:25,18:22] = 255
+    background = (rgb[:,:,0] == 255)
+    alpha = np.where(background, 0, 255).astype(np.uint8)
+    cleaned, record = _clean_gap_edges(Image.fromarray(rgb), Image.fromarray(alpha),
+                                       Image.fromarray(background), Image.fromarray(alpha))
+    assert record['gap_pixels'] == 40 and record['changed_alpha_pixels'] == 0
+    assert cleaned.tobytes() == alpha.tobytes()
+
+
+def test_segmenter_opens_only_the_pinned_local_file(tmp_path, monkeypatch):
+    pytest.importorskip('rembg')
+    import onnxruntime
+    import pooch
+    from assetpipe.portrait_delivery import _segmenter
+    opened = []
+    monkeypatch.setattr(onnxruntime, 'InferenceSession', lambda path, **kwargs: opened.append((path, kwargs['providers'])))
+    monkeypatch.setattr(pooch, 'retrieve', lambda *a, **kw: pytest.fail('must not download'))
+    _segmenter(tmp_path/'pinned.onnx')
+    assert opened == [(str(tmp_path/'pinned.onnx'), ['CPUExecutionProvider'])]
 
 
 @pytest.mark.parametrize('background,edge_rgb', [((255,255,255),(140,165,190)), ((240,242,241),(132,158,183))])
@@ -392,7 +446,7 @@ def test_translucent_portrait_edge_composites_without_white_backdrop_contaminati
     ImageDraw.Draw(alpha).rectangle((10,8,23,31),fill=255)
     ImageDraw.Draw(alpha).line((9,8,9,31),fill=128)
     fake_rembg,fake_bg=ModuleType('rembg'),ModuleType('rembg.bg')
-    fake_rembg.new_session=lambda *a,**kw: object()
+    monkeypatch.setattr(delivery, '_segmenter', lambda model: object())
     fake_rembg.remove=lambda *a,**kw: ImageOps.expand(alpha,border=3,fill=0)
     estimate=image.convert('RGBA'); estimate.putalpha(alpha)
     fake_bg.alpha_matting_cutout=lambda *a,**kw: estimate
@@ -430,7 +484,7 @@ def test_nonwhite_backdrop_stops_before_white_edge_recovery(tmp_path,monkeypatch
     mask=Image.new('L',image.size,0)
     ImageDraw.Draw(mask).rectangle((10,8,23,31),fill=255)
     fake_rembg,fake_bg=ModuleType('rembg'),ModuleType('rembg.bg')
-    fake_rembg.new_session=lambda *a,**kw: object()
+    monkeypatch.setattr(delivery, '_segmenter', lambda model: object())
     fake_rembg.remove=lambda *a,**kw: ImageOps.expand(mask,border=3,fill=0)
     fake_bg.alpha_matting_cutout=lambda *a,**kw: pytest.fail('unverified backdrop must stop')
     monkeypatch.setitem(sys.modules,'rembg',fake_rembg)

@@ -173,7 +173,7 @@ def test_default_profile_accepts_light_neutral_t2i_backdrop(tmp_path, monkeypatc
     source = tmp_path / 'source.png'
     image.save(source)
     monkeypatch.setattr(delivery, 'preflight', lambda value: tmp_path / 'pinned.onnx')
-    monkeypatch.setattr(rembg, 'new_session', lambda *a, **kw: object())
+    monkeypatch.setattr(delivery, '_segmenter', lambda model: object())
     monkeypatch.setattr(rembg, 'remove', lambda padded, **kw: ImageOps.expand(mask, border=6, fill=0))
     value = {'operation': 'LOCAL_MASK_UNIFORM_CONTAIN', 'source': 'PIPELINE_DEFAULT'}
     if policy:

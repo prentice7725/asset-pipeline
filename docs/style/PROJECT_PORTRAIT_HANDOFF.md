@@ -43,10 +43,10 @@ The project-scoped policy preserves every project forbidden element and subject
 substitution in the positive prompt and an itemized NOT_REVIEWED checklist. Krea2
 still has no native negative support. Other projects retain native subject gates.
 
-Install the optional `portrait` dependencies. The configured local U2NetP model
+Install the optional `portrait` dependencies. The configured local isnet-anime model
 must be inside configured roots and match SHA256
-`309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8`.
-Official source: https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx
+`f15622d853e8260172812b657053460e20806f04b9e05147d49af7bed31a6e99`.
+Official source: https://github.com/danielgatis/rembg/releases/download/v0.0.0/isnet-anime.onnx (Apache-2.0)
 Production never downloads weights or falls back to another model.
 For this explicit local-alpha profile, the compiler renders an opaque, uniform
 white source backdrop and records the requested environment in `portrait_source`.

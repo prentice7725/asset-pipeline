@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — 머리카락 틈 누끼 개선, 2026-12-22
+
+- 로컬 누끼 모델을 `u2netp`에서 `isnet-anime`(Apache-2.0, `workspace/local_models/isnet-anime.onnx`, SHA-256 고정)로 바꿨다. 머리카락 사이와 광배 안쪽에 갇힌 흰 배경이 대부분 뚫린다. 자동 다운로드와 대체 모델은 없다.
+- 좁은 틈 가장자리에 남던 흰 점은 원본 색으로 알파를 다시 계산해 없앤다(`alpha_processing.json`의 `gap_edges`).
+
 ## Unreleased — 후보·채택·거절과 채택 장부, 2026-12-20
 
 - 결과 상태를 후보(CANDIDATE)·채택(ADOPTED)·거절(REJECTED)로 줄였다. 끝난 run은 Pixel Gate·해상도·루프·청취 결과와 상관없이 후보이고, 검사 결과는 `technical_qa`에 보인다. 무결성 차단은 그대로다.
