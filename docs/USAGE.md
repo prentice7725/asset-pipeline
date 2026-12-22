@@ -51,13 +51,14 @@ SFX 길이는 1–30초이며 기본값은 5초입니다. 현재 `audio_stable_a
 
 ## NONPIXEL 이미지 provider (ComfyUI · Codex CLI · Grok CLI)
 
-`NONPIXEL_IMAGE`는 세 가지 생성 provider를 같은 인터페이스로 지원합니다. 어느 쪽이든 같은 브리프·라우터 preflight, 같은 이미지 QA, 같은 `CANDIDATE_READY_REVIEW_REQUIRED` 검토 게이트를 통과해야 합니다. Pixel·SFX 경로는 바뀌지 않았습니다.
+`NONPIXEL_IMAGE`는 네 가지 생성 provider를 같은 인터페이스로 지원합니다. 어느 쪽이든 같은 브리프·라우터 preflight, 같은 이미지 QA, 같은 `CANDIDATE_READY_REVIEW_REQUIRED` 검토 게이트를 통과해야 합니다. Pixel·SFX 경로는 바뀌지 않았습니다.
 
 | provider | workflow ID | 사용 도구 | 상태 | 선택 방법 |
 | --- | --- | --- | --- | --- |
 | ComfyUI | `anima_base`, `krea2_base` 등 | JSON workflow | `ACTIVE` | 자동 라우팅 또는 ID 지정 |
 | Codex CLI | `codex_imagegen` | `codex exec` 내장 `image_gen` | `EXPERIMENTAL`, `explicit_only` | ID 지정 + `allow_experimental` |
 | Grok CLI | `grok_imagine` | Grok Build 내장 `image_gen` / `image_edit` | `EXPERIMENTAL`, `explicit_only` | ID 지정 + `allow_experimental` |
+| Gemini API (유료) | `nano_banana_3`, `nano_banana_3_edit` | `gemini-nano-banana-3` `generateContent` | `EXPERIMENTAL`, `explicit_only` | ID 지정 + `allow_experimental` |
 
 > **현재 검증 수준.** 단위 테스트(가짜 CLI 사용)와 실제 CLI 상태 진단까지만 확인했습니다. **실제 이미지 생성(E2E)은 아직 한 번도 검증하지 못했습니다.** 그래서 두 CLI provider는 `ACTIVE`로 올리지 않았고 자동 선택되지 않습니다. 근거는 [M1 상태 기록](m1/STATUS.json)과 [상세 설명](m1/PROVIDERS.md)을 보세요.
 
@@ -77,12 +78,34 @@ grok login                        # 브라우저가 없으면: grok login --devi
 
 실행 파일이 `PATH`에 없으면 [config/pipeline.yaml](../config/pipeline.yaml)의 `providers.codex_cli.executable` / `providers.grok_cli.executable`에 경로를 적습니다.
 
+### Gemini API (Nano Banana 3, 호출마다 과금)
+
+`nano_banana_3`은 글로 새 그림을 만들고, `nano_banana_3_edit`은 편집 원본 1장과 추가 참조를 합쳐 최대 14장을 받습니다.
+프롬프트와 참조 이미지는 Google로 전송되며, 결과에는 SynthID 워터마크가 들어갑니다. 무료 등급은 없으므로 에이전트는 돈을 쓰기 전에 사용자의 허락을 받아야 합니다.
+
+키는 채팅이나 저장소에 적지 않고 다음 중 한 곳에만 둡니다. 위에서부터 찾으며, 기록에는 키 값 없이 찾은 위치만 남습니다.
+
+1. MCP 서버나 터미널이 받은 `GEMINI_API_KEY` 환경변수
+2. Windows 사용자 환경변수 `GEMINI_API_KEY`(서버를 켠 뒤에 등록해도 읽습니다)
+3. `providers.gemini_api.env_file`이 가리키는 `.env` 파일의 `GEMINI_API_KEY=...` 줄(`.gitignore` 대상)
+
+출력 크기는 `constraints.resolution`의 픽셀 수를 덮는 가장 작은 단계로 정하고, 정확한 크기와 투명 배경은 로컬 납품 단계가 만듭니다.
+
+| 단계 | 장당 출력 요금(2026-12-22 확인) | 예 |
+| --- | --- | --- |
+| `1K` | $0.0336 | 크기 지정 없음, 1280×720 |
+| `2K` | $0.0504 | 1212×1300, 1920×1080 |
+| `4K` | $0.113 | 3840×2160 |
+
+입력 토큰 요금은 별도입니다. 예상 요금은 `generation.provider.cost_estimate`에 남으며 실제 청구액은 Google 쪽에서 확인합니다.
+요청은 실행당 1회이고 재시도하지 않습니다. 시간 초과나 연결 끊김 뒤에도 과금됐을 수 있습니다.
+
 ### 상태 진단
 
 진단은 과금 요청을 만들지 않습니다. provider마다 독립적으로 확인하며, 하나가 실패해도 다른 결과에 영향을 주지 않습니다.
 
 ```powershell
-assetpipe providers                       # 세 provider 모두
+assetpipe providers                       # 네 provider 모두
 assetpipe providers --provider codex_cli  # 하나만
 ```
 
@@ -91,7 +114,7 @@ MCP에서는 `asset_capabilities`의 `provider_readiness`로 같은 정보를 �
 | 상태 | 뜻 | 조치 |
 | --- | --- | --- |
 | `AVAILABLE` | 설치·로그인 확인됨. 생성 요청을 시도할 수 있음 | 실제 생성은 요청해 봐야 확정됨 |
-| `BLOCKED` | 설치는 됐지만 사용자 조치가 필요함(로그인 안 됨 등) | `codex login` / `grok login` |
+| `BLOCKED` | 설치는 됐지만 사용자 조치가 필요함(로그인 안 됨 등) | `codex login` / `grok login`, Gemini는 `GEMINI_API_KEY` 등록 |
 | `UNAVAILABLE` | 실행 파일이 없거나 실행할 수 없음, 이미지 기능이 꺼져 있음 | 설치 또는 경로 설정 |
 
 `AVAILABLE`은 "생성에 성공했다"는 뜻이 아닙니다. Codex는 `codex features list`로 `image_generation` 기능이 켜져 있는지 확인하지만, 진단의 `generation_probe`는 항상 `NOT_RUN`이며, Grok의 도구별 가용성(`image_gen`/`image_edit`)은 `NOT_PROBED`로 표시됩니다. 도구 목록을 과금 없이 조회할 방법이 없기 때문입니다.
@@ -122,7 +145,7 @@ PromptSpec은 provider별 프롬프트로 컴파일되며 `canonical_traits`, `v
 | 구분 | 의미 | 대상 |
 | --- | --- | --- |
 | 네이티브 negative prompt (`negative_prompt`) | 모델이 별도 입력으로 받아 억제함 | ComfyUI의 Anima 계열 |
-| 자연어 금지 지시 (`negative_prompt_instruction`) | "다음을 포함하지 마라"는 문장일 뿐 **보장되지 않음** | Codex CLI, Grok CLI |
+| 자연어 금지 지시 (`negative_prompt_instruction`) | "다음을 포함하지 마라"는 문장일 뿐 **보장되지 않음** | Codex CLI, Grok CLI, Gemini API |
 
 자연어 지시는 manifest에 `negative_prompt_mode: NATURAL_LANGUAGE_INSTRUCTION`으로 기록되고, QA 보고서의 `review_required`에 금지 요소와 정본 특징이 사람 검토 항목으로 남습니다. 자동으로 준수 여부를 판정하지 않습니다.
 
@@ -162,7 +185,7 @@ CLI provider는 아래를 보장하지 못합니다. 요청에 이런 조건이 
 | 오류 코드 | manifest 상태 | 의미와 조치 |
 | --- | --- | --- |
 | `EXECUTABLE_NOT_FOUND`, `CLI_NOT_RUNNABLE`, `IMAGE_FEATURE_DISABLED` | `UNAVAILABLE` | CLI 설치·경로 설정, Codex 이미지 기능 활성화 |
-| `AUTH_NOT_CONFIGURED` | `BLOCKED` | 로그인(`codex login` / `grok login`) 또는 API 키 환경변수 설정 |
+| `AUTH_NOT_CONFIGURED` | `BLOCKED` | 로그인(`codex login` / `grok login`) 또는 API 키 등록(Gemini는 `GEMINI_API_KEY`) |
 | `RECURSION_BLOCKED` | 없음(실행 폴더·manifest를 만들기 전에 거부) | 생성 CLI 안에서 assetpipe를 다시 호출함. 의도한 동작이 아니면 CLI의 플러그인·MCP 설정 확인 |
 | `ASPECT_RATIO_UNSUPPORTED` | `FAILED` | 요청 전에 중단됨. 브리프 조건 조정 |
 | `REFERENCE_UNSUPPORTED` | `BLOCKED` / `FAILED` | 참조 입력 미지원. Codex는 `exec --help`의 `--image` 지원 확인 필요 |
@@ -181,7 +204,7 @@ CLI provider는 아래를 보장하지 못합니다. 요청에 이런 조건이 
 
 실제 생성이 검증되지 않은 CLI provider는 registry에서 `ACTIVE`가 될 수 없고, 로더가 거부합니다. 다음을 모두 만족해야 합니다.
 
-1. 로그인한 환경에서 `python scripts/provider_e2e.py --provider codex_imagegen --confirm-paid-request` (또는 `grok_imagine`)를 실행해 `REAL_GENERATION_VERIFIED` 증거를 만든다. 계정 사용량이 소모됩니다.
+1. 로그인한 환경에서 `python scripts/provider_e2e.py --provider codex_imagegen --confirm-paid-request` (또는 `grok_imagine`, `nano_banana_3`)를 실행해 `REAL_GENERATION_VERIFIED` 증거를 만든다. 계정 사용량이 소모됩니다.
 2. 생성된 이미지를 사람이 직접 확인한다.
 3. 증거 JSON을 `docs/m1/`에 커밋하고 registry의 `validation.status`를 `REAL_GENERATION_VERIFIED`, `validation.evidence`를 그 경로로 바꾼다.
 
@@ -228,7 +251,7 @@ assetpipe reprocess --run <run 폴더> --clean-enclosed-hair-gaps
 지운 영역은 `alpha_processing.json`의 `enclosed_hair_gaps`에 있으니 미리보기로 확인합니다.
 
 불투명 참조 편집(`source.type: REFERENCE_IMAGE`, `transparency`가 `true`가 아님)에 `resolution`을 적으면,
-`exact_resolution`이 없는 편집 workflow(`codex_imagegen`, `grok_imagine`, `moss_image_edit`)는 편집 결과를
+`exact_resolution`이 없는 편집 workflow(`codex_imagegen`, `grok_imagine`, `nano_banana_3_edit`, `moss_image_edit`)는 편집 결과를
 같은 비율일 때만 요청 크기로 로컬 리사이즈합니다(`LOCAL_RESIZE_SAME_ASPECT`, 자르기·여백·늘리기 없음).
 편집 원본의 비율이 요청과 1% 넘게 다르면 과금 전에 라우터가 `DELIVERY_ASPECT_MISMATCH`로 차단합니다.
 편집기가 비율을 바꿔 돌려주면 한 번 호출한 뒤 같은 코드로 실패하고 원본 출력은 증거로 남습니다(재시도 없음).

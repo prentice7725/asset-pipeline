@@ -22,7 +22,7 @@ from assetpipe.registry import load_registry
 from assetpipe._ported.config import load_config
 
 ROOT = Path(__file__).resolve().parents[1]
-PROVIDERS = ('codex_imagegen', 'grok_imagine')
+PROVIDERS = ('codex_imagegen', 'grok_imagine', 'nano_banana_3')
 
 
 def sha256(path):

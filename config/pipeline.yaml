@@ -15,6 +15,10 @@ providers:
     executable: null
     pass_env: []
     job_root: null
+  # Gemini API(호출마다 과금). 키는 GEMINI_API_KEY 환경변수나 아래 .env 파일에만 둔다. 배포된 MCP 런타임도
+  # 같은 파일을 읽도록 절대 경로로 적는다.
+  gemini_api:
+    env_file: C:/workspace/asset-pipeline/.env
 # rfxgen 합성 SFX(sfx_rfxgen). executable: null이면 PATH에서 rfxgen을 찾는다.
 rfxgen:
   executable: C:/workspace/asset-pipeline/workspace/tools/rfxgen_v5.0/rfxgen_v5.0_win_x64/rfxgen.exe

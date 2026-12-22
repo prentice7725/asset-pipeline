@@ -21,7 +21,7 @@ approval or adoption record for them, and never report a failed check as passed.
 
 | Output | Path | Document |
 | --- | --- | --- |
-| NONPIXEL_IMAGE | Text to image (ComfyUI, Codex CLI, Grok CLI), reference edits, MOSS-Image multi-reference edits | [IDENTITY_VARIANT](docs/factory/IDENTITY_VARIANT.md), [MULTI_REFERENCE_EDIT](docs/factory/MULTI_REFERENCE_EDIT.md) |
+| NONPIXEL_IMAGE | Text to image (ComfyUI, Codex CLI, Grok CLI, paid Gemini API), reference edits, MOSS-Image multi-reference edits | [IDENTITY_VARIANT](docs/factory/IDENTITY_VARIANT.md), [MULTI_REFERENCE_EDIT](docs/factory/MULTI_REFERENCE_EDIT.md) |
 | PIXEL_STATIC | Krea2 64px, postprocessing, agent edits in Aseprite | [PIXEL64_PRODUCTION](docs/factory/PIXEL64_PRODUCTION.md), [PIXEL64_AGENT_EDIT](docs/factory/PIXEL64_AGENT_EDIT.md) |
 | PIXEL_ANIMATION | Pixel64 walk, idle, attack from one motion video (`pixel64-motion-*` CLI) | [PIXEL64_ANIMATION](docs/factory/PIXEL64_ANIMATION.md) |
 | SFX | Stable Audio, rfxgen | [SFX](docs/SFX.md), [SFX_RFXGEN](docs/SFX_RFXGEN.md) |

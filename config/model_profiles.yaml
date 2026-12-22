@@ -80,6 +80,13 @@ profiles:
     defaults: {}
     notes: Codex CLI 내장 image_gen 도구용 자연어 프롬프트. 네이티브 negative prompt와 seed는 없다.
 
+  gemini-nano-banana-3:
+    prompt_adapter: natural_language
+    defaults: {}
+    notes: Gemini API generateContent용 자연어 프롬프트. 네이티브 negative prompt는 없고 이미지 seed 적용은 문서로 확인되지 않았다.
+    sources:
+      - https://ai.google.dev/gemini-api/docs/image-generation
+
   grok-imagine:
     prompt_adapter: natural_language
     defaults: {}

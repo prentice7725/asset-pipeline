@@ -6,6 +6,10 @@ from .._ported.comfy_bridge.workflow_loader import load_workflow
 
 STATUSES = {'ACTIVE', 'VALIDATED', 'EXPERIMENTAL', 'REJECTED'}
 CLI_ENGINES = {'codex_cli', 'grok_cli'}
+# 호출마다 요금이 드는 HTTP API. 실행 파일이나 로그인 대신 환경변수 이름으로 키를 찾는다.
+API_ENGINES = {'gemini_api'}
+API_BACKEND_FIELDS = {'model', 'timeout_seconds', 'max_outputs', 'max_reference_images', 'auth'}
+MAX_API_REFERENCE_IMAGES = 14
 # 파라미터 파일을 렌더링하는 로컬 합성기. 모델 추론·네트워크 없이 같은 입력을 오프라인으로 변환한다.
 SYNTH_ENGINES = {'rfxgen'}
 RFXGEN_FORMATS = {'22050,16,1', '44100,16,1', '22050,16,2', '44100,16,2'}
@@ -84,6 +88,37 @@ def _normalize_cli_entry(key, item, root, registry_version):
     _require_real_evidence(key, item, root)
 
 
+def _normalize_api_entry(key, item, root, registry_version):
+    import re
+    if item.get('workflow_file') or item.get('workflow_name'):
+        raise ValueError(f'API provider entries must not declare a ComfyUI workflow: {key}')
+    if item['output_class'] != 'NONPIXEL_IMAGE':
+        raise ValueError(f'API provider entries support NONPIXEL_IMAGE only: {key}')
+    # 요금이 드는 경로는 라우터가 스스로 고르지 않는다.
+    if item.get('selection') != 'explicit_only':
+        raise ValueError(f'API provider entries must be explicit_only: {key}')
+    raw = item.get('backend')
+    if not isinstance(raw, dict) or set(raw) - API_BACKEND_FIELDS:
+        raise ValueError(f'API backend allows only {", ".join(sorted(API_BACKEND_FIELDS))}: {key}')
+    backend = {'timeout_seconds': 600, 'max_outputs': 1, 'max_reference_images': 0, **raw}
+    if not isinstance(backend.get('model'), str) or not re.fullmatch(r'[a-z0-9][a-z0-9.\-]*', backend['model']):
+        raise ValueError(f'backend.model must be a model id: {key}')
+    for field, low, high in (('timeout_seconds', 10, 3600), ('max_outputs', 1, 4),
+                             ('max_reference_images', 0, MAX_API_REFERENCE_IMAGES)):
+        if type(backend[field]) is not int or not low <= backend[field] <= high:
+            raise ValueError(f'backend.{field} must be an integer between {low} and {high}: {key}')
+    auth = backend.get('auth')
+    if (not isinstance(auth, dict) or set(auth) != {'mode', 'env'} or auth['mode'] != 'env_api_key'
+            or not isinstance(auth['env'], list) or not auth['env']
+            or any(not isinstance(n, str) or not re.fullmatch(ENV_NAME_PATTERN, n) for n in auth['env'])):
+        raise ValueError(f'backend.auth must be env_api_key with environment variable names only: {key}')
+    item['backend'] = backend
+    item.setdefault('models', {})
+    item['version'] = item.get('version') or registry_version
+    item['hash'] = hashlib.sha256(json.dumps({'engine': item['engine'], 'backend': backend, 'capabilities': item.get('capabilities', {})}, sort_keys=True).encode('utf-8')).hexdigest()
+    _require_real_evidence(key, item, root)
+
+
 def _require_real_evidence(key, item, root):
     # 실제 생성이 검증되지 않은 provider는 자동 라우팅 대상(ACTIVE)이 될 수 없다.
     if item['status'] == 'ACTIVE':
@@ -100,7 +135,7 @@ def _require_real_evidence(key, item, root):
             except ValueError:
                 verified = False
         if not verified:
-            raise ValueError(f'CLI provider cannot be ACTIVE without real-generation evidence: {key}')
+            raise ValueError(f'Provider cannot be ACTIVE without real-generation evidence: {key}')
 
 def _normalize_synth_entry(key, item, root, registry_version):
     """rfxgen: 명시한 .rfx 파라미터만 WAV로 렌더링한다. 프롬프트 해석이나 프리셋 무작위 생성은 하지 않는다."""
@@ -140,6 +175,10 @@ def load_registry(root):
             _normalize_cli_entry(key, item, root, value.get('registry_version'))
             # CLI providers attach only the first path; more than one image is not verified for them.
             item['max_reference_images'] = 1 if item.get('backend', {}).get('edit_tool') else 0
+            continue
+        if engine in API_ENGINES:
+            _normalize_api_entry(key, item, root, value.get('registry_version'))
+            item['max_reference_images'] = item['backend']['max_reference_images']
             continue
         if engine in SYNTH_ENGINES:
             _normalize_synth_entry(key, item, root, value.get('registry_version'))

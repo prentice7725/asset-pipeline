@@ -29,7 +29,8 @@ def _reference_edits(value):
         contracts = value['reference_edit_contracts']
     fields = {'workflow_id', 'model_profile', 'reference_input', 'source_background',
               'resolution', 'human_review_required'}
-    models = {'grok_imagine': 'grok-imagine', 'codex_imagegen': 'codex-imagegen'}
+    models = {'grok_imagine': 'grok-imagine', 'codex_imagegen': 'codex-imagegen',
+              'nano_banana_3_edit': 'gemini-nano-banana-3'}
     if not isinstance(contracts, dict) or not contracts:
         raise ValueError('PROJECT_REFERENCE_EDIT_CONTRACT_INVALID')
     for key, edit in contracts.items():

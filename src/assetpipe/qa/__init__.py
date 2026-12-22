@@ -1,4 +1,4 @@
-"""이미지 후보 공통 QA. 엔진(comfyui, codex_cli, grok_cli)과 무관하게 같은 기준을 적용한다.
+"""이미지 후보 공통 QA. 엔진(comfyui, codex_cli, grok_cli, gemini_api)과 무관하게 같은 기준을 적용한다.
 
 QA가 통과해도 후보는 자동 승인되지 않는다. 정본·금지 요소 준수는 사람이 확인해야 하며 보고서에 그 항목을 남긴다.
 """
@@ -34,7 +34,7 @@ def basic_image_qa(path, brief, *, external_engine=False):
             if abs(size[0] / size[1] - w / h) / (w / h) > ASPECT_TOLERANCE:
                 report['reasons'].append('Image aspect ratio differs from PromptSpec aspectRatio')
     if external_engine:
-        # 외부 CLI 결과는 해시와 사람 검토 항목까지 보고서에 남긴다.
+        # 외부 provider 결과는 해시와 사람 검토 항목까지 보고서에 남긴다.
         report['sha256'] = sha256_file(path)
         report['review_required'] = {'canonical_traits': list(brief['identity']['canonical_traits']),
             'forbidden_elements': list(brief['forbidden_elements']), 'note': 'Not machine-verifiable; human visual review is required'}

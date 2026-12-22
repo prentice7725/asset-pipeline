@@ -207,7 +207,7 @@ Pixel64 부분 수정은 [편집 절차](docs/factory/PIXEL64_AGENT_EDIT.md)에 
 | 하고 싶은 것 | 볼 곳 |
 | --- | --- |
 | 결과가 저장되는 위치를 프로젝트별로 나누기 | [프로젝트별 저장](docs/USAGE.md#프로젝트별-저장) |
-| Codex CLI·Grok CLI로 그림 만들기 | [이미지 provider](docs/USAGE.md#nonpixel-이미지-provider-comfyui--codex-cli--grok-cli) |
+| Codex CLI·Grok CLI·Gemini API(유료)로 그림 만들기 | [이미지 provider](docs/USAGE.md#nonpixel-이미지-provider-comfyui--codex-cli--grok-cli) |
 | 256×256, 투명 배경, 용량 제한에 맞춰 받기 | [규격으로 내보내기](docs/USAGE.md#크기투명용량-규격으로-내보내기) |
 | Brief 쓰기, 프롬프트 미리 보기 | [Asset Brief와 공통 프롬프트](docs/USAGE.md#asset-brief와-공통-프롬프트), [PromptSpec 안내](docs/PROMPT_SPEC.md) |
 | 같은 인물의 표정·포즈 바꾸기 | [동일 인물 변형](docs/factory/IDENTITY_VARIANT.md) |

@@ -12,4 +12,7 @@ CLI providers (codex_imagegen, grok_imagine) are EXPERIMENTAL and explicit_only:
 automatically. Use one only when the user names it, by workflow ID with allow_experimental=true. They cannot honor
 seed, exact resolution, transparency, or in-image text, so the router blocks briefs that need them. Native negative
 prompts are unavailable there; forbidden elements go in as natural-language instructions that are not guaranteed.
+Gemini API workflows (nano_banana_3 for text, nano_banana_3_edit for one edit source plus up to 13 references) follow the
+same rules and are charged per call. Tell the user the price from asset_capabilities and get their OK before spending.
+Never ask for the API key in chat; the user sets GEMINI_API_KEY on their own computer.
 A provider failure never falls back to another provider and is never retried automatically; report the error code.

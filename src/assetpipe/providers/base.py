@@ -1,6 +1,6 @@
 """NONPIXEL 이미지 생성 provider의 공통 계약.
 
-모든 provider(comfyui, codex_cli, grok_cli)는 같은 진단·실행 인터페이스를 따른다.
+모든 provider(comfyui, codex_cli, grok_cli, gemini_api)는 같은 진단·실행 인터페이스를 따른다.
 - 진단은 과금 요청 없이 수행하며, 실제 생성 가능 여부는 E2E 검증으로만 확정한다.
 - 실행 실패 시 다른 provider로 암묵적으로 넘어가지 않고 오류 코드와 함께 중단한다.
 """
@@ -41,6 +41,15 @@ class ProviderBlocked(ProviderError):
 
 class ProviderFailed(ProviderError):
     status = 'FAILED'
+
+
+def check_exact_reference(path: Path, exact: str, resolution: list[int]) -> None:
+    """프로젝트 참조 편집 계약(EXACT_RGBA/EXACT_RGB)이 정한 색상 모드와 크기인지 요청 전에 확인한다."""
+    from PIL import Image
+    mode = exact.removeprefix('EXACT_')
+    with Image.open(path) as image:
+        if image.mode != mode or list(image.size) != resolution:
+            raise ProviderFailed(f'REFERENCE_{mode}_REQUIRED', f'Project reference edit requires exact-size {mode} input')
 
 
 @dataclass

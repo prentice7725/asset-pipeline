@@ -93,6 +93,8 @@ def matrix(registry, *, environment=None, providers=None, runs=None):
         shared = {'registry_status': status, 'selection': entry.get('selection'),
                   'evidence': _evidence(entry, runs.get(workflow_id, 0)),
                   'environment': _environment(entry, tools['comfyui'], providers)}
+        if entry.get('billing') == 'PAID_PER_CALL':
+            requirements.append('PAID_PER_CALL')
         if entry.get('engine') == 'rfxgen':
             requirements.append('EXPLICIT_RFX_FILE')
         rows.append(_row(output_class, workflow_id, 'MCP', 'GENERATE', **shared, requirements=requirements))

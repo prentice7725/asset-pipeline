@@ -3,6 +3,8 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 workspace/
+.env
+.env.*
 route_decision.json
 *.pyc
 config/mcp_adapter.local.yaml

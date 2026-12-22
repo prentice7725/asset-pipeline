@@ -77,6 +77,7 @@ assetpipe factory variant-run --job workspace/jobs/fox_surprised.json --plan-sha
 | --- | --- |
 | `grok_imagine` (Grok CLI) | EXPERIMENTAL·명시 선택 전용. 이세계 초상화 계약의 실제 편집·로컬 RGBA 전달과 사용자 인물 보존 수용 근거가 있다. 일반 Provider 승격·최종 미술 승인은 별도다 |
 | `codex_imagegen` (Codex CLI) | 참조 복사본 1장을 `codex exec --image`로 첨부한다. 프로젝트 초상화의 실제 `image_gen` 참조 편집·로컬 RGBA 기술 검증 근거가 있다. EXPERIMENTAL·명시 선택 전용이며 인물 보존·최종 미술 승인은 결과별로 기록한다 |
+| `nano_banana_3_edit` (Gemini API) | EXPERIMENTAL·명시 선택 전용, 호출마다 과금. 이세계 프로젝트 편집 계약에 등록했지만 실제 생성 근거는 아직 없다 |
 | AGY 나노바나나 | 미등록. [P0 조사](https://github.com/prentice7725/asset-pipeline/blob/archive/pre-cleanup-20261220/docs/m1/ANTIGRAVITY_P0_INSPECTION_20261014.md)의 재시도 상한·출력 대응 문제를 먼저 해결해야 한다 |
 | ComfyUI 워크플로 | 현재 등록된 것은 참조 편집 기능이 없어 차단된다 |
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Gemini API 이미지 provider, 2026-12-22
+
+- 유료 `gemini_api` provider와 workflow `nano_banana_3`(글로 생성), `nano_banana_3_edit`(참조 최대 14장 편집)을 추가했다. `EXPERIMENTAL`·명시 선택 전용이며 실제 생성은 아직 검증하지 않았다.
+- 키는 `GEMINI_API_KEY` 환경변수나 git에서 제외한 `.env`에서만 읽고, 실행 기록에는 예상 요금과 키를 찾은 위치만 남긴다.
+- `isekai_examiner`의 벽·초상화 편집 계약에 `nano_banana_3_edit`을 등록했다.
+
 ## Unreleased — 배경 제거 재처리와 누끼 경고, 2026-12-22
 
 - MCP `asset_reprocess`와 CLI `assetpipe reprocess --run <run>`을 추가했다. 생성 없이 배경 제거만 다시 해서 새 run으로 남긴다.

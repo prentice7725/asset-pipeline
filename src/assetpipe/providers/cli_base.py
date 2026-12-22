@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from .base import (AVAILABLE, BLOCKED, UNAVAILABLE, Diagnosis, ImageProvider, ProviderBlocked, ProviderError,
-                   ProviderFailed, ProviderRun)
+                   ProviderFailed, ProviderRun, check_exact_reference)
 from .cli_runner import (MAX_LOG_CHARS, CliResult, JobDir, Redactor, assert_not_nested, build_env, find_first, is_within,
                          iter_json_values, now_iso, preserve_outputs, probe, resolve_executable, run_cli, sha256_file,
                          sha256_text, snapshot_images)
@@ -178,11 +178,7 @@ class CliImageProvider(ImageProvider):
                 record['reference'] = {'sha256': sha256_file(reference), 'copied_as': 'inputs/' + reference_name}
                 exact = compiled.get('delivery_profile', {}).get('reference_input')
                 if exact in {'EXACT_RGBA', 'EXACT_RGB'}:
-                    from PIL import Image
-                    mode = exact.removeprefix('EXACT_')
-                    with Image.open(job.inputs / reference_name) as image:
-                        if image.mode != mode or list(image.size) != brief['constraints']['resolution']:
-                            raise ProviderFailed(f'REFERENCE_{mode}_REQUIRED', f'Project reference edit requires exact-size {mode} input')
+                    check_exact_reference(job.inputs / reference_name, exact, brief['constraints']['resolution'])
                     if sha256_file(job.inputs / reference_name) != record['reference']['sha256']:
                         raise ProviderFailed('REFERENCE_CHANGED', 'Copied reference differs from selected input')
                     record['reference']['contract'] = exact + '_UNCHANGED'
