@@ -8,6 +8,7 @@
 5. Use `asset_route`; prefer ACTIVE workflows and honor compatible user-selected workflows.
 6. Call `asset_generate` only when required capabilities and production inputs are present.
 7. Poll `asset_inspect_run` after a long run; an accepted launch is not completion.
+   If a response warns `STALE_MCP_RUNTIME`, tell the user to restart the host session before generating.
 8. Never report a failed check as passed or convert BLOCKED or FAILED into PASS. Finished outputs are
    candidates; checks are shown in `result_v1.technical_qa`. The person adopts or rejects
    (`assetpipe adopt|reject FILE`); never record that for them.

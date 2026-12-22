@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — MCP 런타임 버전 경고, 2026-12-22
+
+- MCP 응답에 `runtime`을 넣었다. 재배포 뒤에도 켜져 있던 서버는 `STALE_MCP_RUNTIME` 경고를 낸다. 호출은 막지 않는다.
+
 ## Unreleased — rfxgen 5.0 설정, 2026-12-22
 
 - `rfxgen.executable`을 `workspace/tools/rfxgen_v5.0/`의 공식 5.0 Windows 빌드로 지정했다. 실제 실행과 두 번 렌더링한 WAV의 해시 일치를 확인했다.
