@@ -16,6 +16,10 @@ wrong types, unknown tools, and invalid briefs are rejected before execution.
 
 `asset_continue_animation` was removed on 2026-12-20 together with the animation paths.
 
+`runtime` in capabilities, generate and inspect responses compares the revision this server runs with the
+one deployed on disk. After a redeploy a server that is still open reports STALE and adds a `STALE_MCP_RUNTIME` entry to
+`warnings`; it keeps working with the old code until the host session restarts. It never blocks a call.
+
 Responses are structuredContent objects. Details remain in manifest/file references;
 logs and raw images are not embedded. REVIEW_REQUIRED retains raw engine_status.
 `result_v1.review` is CANDIDATE until a person records ADOPTED or REJECTED in the adoption ledger

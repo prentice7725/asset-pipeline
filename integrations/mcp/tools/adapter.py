@@ -65,8 +65,33 @@ class Adapter:
                     raise ValueError('Document note refers to an undeclared source')
         return brief
 
+    def runtime(self):
+        """Compare the revision this server runs with the one deployed on disk now.
+
+        A redeploy only affects servers started after it, so a session left open keeps generating with
+        the old code and configuration. Outside a deployed runtime there is nothing to compare."""
+        pointer = self.root.parent / 'revision.txt'
+        if not re.fullmatch('[a-f0-9]{40}', self.root.name) or not pointer.is_file():
+            return {'status': 'NOT_DEPLOYED', 'runtime_revision': None, 'disk_revision': None}
+        try:
+            disk = pointer.read_text(encoding='utf-8').strip()
+        except OSError:
+            disk = None
+        return {'status': 'UNKNOWN' if not disk else 'CURRENT' if disk == self.root.name else 'STALE',
+                'runtime_revision': self.root.name, 'disk_revision': disk or None}
+
+    def _with_runtime(self, response):
+        """Add the runtime revision, and a warning when it is stale. Never blocks the call."""
+        runtime = self.runtime()
+        response['runtime'] = runtime
+        if runtime['status'] == 'STALE':
+            response['warnings'] = [*response.get('warnings', []), {'code': 'STALE_MCP_RUNTIME', 'message':
+                f"This MCP server runs {runtime['runtime_revision'][:7]} but {runtime['disk_revision'][:7]} is deployed. "
+                'Restart the host session before generating; until then the old code, models and settings are used.'}]
+        return response
+
     def capabilities(self):
-        return api.capabilities(self.root, run_roots=[self.output])
+        return self._with_runtime(api.capabilities(self.root, run_roots=[self.output]))
 
     def build_brief(self, **kwargs):
         project_id = kwargs.pop('project_id', None)
@@ -105,7 +130,7 @@ class Adapter:
         value = self.secure_brief(load(self.source(brief_file)) if brief_file else brief)
         decision = api.route_brief(value, self.root, self.resolver)
         if decision['status'] == 'BLOCKED':
-            return {**decision, 'run_id': None, 'outputs': [], 'review_items': decision['missing_requirements']}
+            return self._with_runtime({**decision, 'run_id': None, 'outputs': [], 'review_items': decision['missing_requirements']})
         run_id = uuid4().hex
         project_id = value.get('project_id', 'default')
         project_root = self.output_path(self.output / project_id)
@@ -133,8 +158,8 @@ class Adapter:
             receipt.update({'status': 'FAILED', 'error': str(exc)})
             write(receipt_path, receipt)
             raise
-        return {'run_id': run_id, 'project_id': project_id, 'status': 'RUNNING', 'asset_id': value['asset_id'], 'output_class': value['output_class'],
-            'workflow_id': decision['selected_workflow'], 'manifest': receipt['manifest'], 'qa': [], 'outputs': [], 'review_items': []}
+        return self._with_runtime({'run_id': run_id, 'project_id': project_id, 'status': 'RUNNING', 'asset_id': value['asset_id'], 'output_class': value['output_class'],
+            'workflow_id': decision['selected_workflow'], 'manifest': receipt['manifest'], 'qa': [], 'outputs': [], 'review_items': []})
 
     MAX_WAIT_SECONDS = 45
 
@@ -151,7 +176,7 @@ class Adapter:
             result = self.inspect(run_id)
             remaining = deadline - clock()
             if result['result_v1']['execution'] != 'RUNNING' or remaining <= 0:
-                return result
+                return self._with_runtime(result)
             sleep(min(poll_seconds, remaining))
 
     def inspect(self, run_id):

@@ -23,7 +23,8 @@ def brief():
 
 def test_capabilities_delegate_to_core(adapter, monkeypatch):
     monkeypatch.setattr(api, 'capabilities', lambda root, run_roots: {'same_registry': str(root), 'runs': run_roots})
-    assert adapter.capabilities() == {'same_registry': str(ROOT), 'runs': [adapter.output]}
+    assert adapter.capabilities() == {'same_registry': str(ROOT), 'runs': [adapter.output],
+                                      'runtime': {'status': 'NOT_DEPLOYED', 'runtime_revision': None, 'disk_revision': None}}
 
 def test_path_rejection_includes_traversal_and_file_references(adapter, tmp_path):
     outside = tmp_path / 'private.json'
@@ -186,3 +187,24 @@ def test_synth_params_must_stay_inside_source_roots(adapter, tmp_path):
     value['synth'] = {'engine': 'rfxgen', 'params_path': str(outside), 'params_sha256': '0' * 64}
     with pytest.raises(ValueError, match='outside'):
         adapter.secure_brief(value)
+
+
+def test_stale_runtime_is_reported_on_every_run_response_and_never_blocks(adapter, tmp_path, monkeypatch):
+    old, new = 'a' * 40, 'b' * 40
+    assert adapter.runtime()['status'] == 'NOT_DEPLOYED'
+    home = tmp_path / 'mcp_runtime'
+    (home / old).mkdir(parents=True)
+    pointer = home / 'revision.txt'
+    pointer.write_text(old + '\n', encoding='utf-8')
+    adapter.root = home / old
+    monkeypatch.setattr(api, 'capabilities', lambda root, run_roots: {})
+    current = adapter.capabilities()
+    assert current == {'runtime': {'status': 'CURRENT', 'runtime_revision': old, 'disk_revision': old}}
+    pointer.write_text(new + '\n', encoding='utf-8')  # a redeploy while this server keeps running
+    stale = adapter.capabilities()
+    assert stale['runtime'] == {'status': 'STALE', 'runtime_revision': old, 'disk_revision': new}
+    assert [w['code'] for w in stale['warnings']] == ['STALE_MCP_RUNTIME']
+    monkeypatch.setattr(adapter, 'inspect', lambda run_id: {'result_v1': {'execution': 'COMPLETED'}})
+    assert adapter.inspect_wait('c' * 32)['warnings'] == stale['warnings']
+    pointer.write_text('', encoding='utf-8')
+    assert adapter.runtime()['status'] == 'UNKNOWN'
