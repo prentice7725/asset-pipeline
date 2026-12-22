@@ -67,9 +67,9 @@ def test_registry_status_and_real_evidence_are_reported_separately(offline):
     active = one(table, workflow_id='anima_base')
     assert (active['registry_status'], active['evidence']) == ('ACTIVE', 'UNKNOWN')  # ACTIVE is not proof by itself
     assert one(table, workflow_id='audio_stable_audio_3_medium')['evidence'] == 'REAL_VERIFIED'
-    for workflow in ('audio_yue2_bgm', 'sfx_rfxgen'):
+    for workflow, evidence in (('audio_yue2_bgm', 'CONTRACT_ONLY'), ('sfx_rfxgen', 'REAL_VERIFIED')):
         row = one(table, workflow_id=workflow)
-        assert (row['registry_status'], row['evidence']) == ('EXPERIMENTAL', 'CONTRACT_ONLY')
+        assert (row['registry_status'], row['evidence']) == ('EXPERIMENTAL', evidence)
         assert 'ALLOW_EXPERIMENTAL' in row['requirements'] and row['review_required'] == ['ADOPTION']
     assert 'EXPLICIT_RFX_FILE' in one(table, workflow_id='sfx_rfxgen')['requirements']
 

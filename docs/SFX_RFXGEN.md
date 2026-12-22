@@ -1,9 +1,9 @@
-# rfxgen 합성 SFX (오프라인 계약)
+# rfxgen 합성 SFX
 
 `SFX` 출력 유형 안에 [rFXGen](https://github.com/raysan5/rfxgen)으로 짧은 합성 효과음을 만드는
 선택지를 추가했습니다. 새 출력 유형이나 새 MCP 도구는 없습니다.
-상태: **OFFLINE_CONTRACT_PASS / GENERATION_NOT_RUN**. 실제 rfxgen 실행은 아직 하지 않았고,
-테스트는 가짜 rfxgen으로만 했습니다. workflow `sfx_rfxgen`은 `EXPERIMENTAL`·`explicit_only`입니다.
+상태: Windows에서 실제 rfxgen 5.0 렌더링과 오디오 QA 통과를 확인했습니다(2026-12-22). 자동 테스트는 가짜 rfxgen만 씁니다.
+workflow `sfx_rfxgen`은 `EXPERIMENTAL`·`explicit_only`입니다.
 
 ## 언제 쓰는가
 
@@ -38,6 +38,9 @@ MCP에서는 prepared brief에 같은 `synth` 객체와 `workflow_preferences.id
 
 - 실행 파일: `config/pipeline.yaml`의 `rfxgen.executable`, 비어 있으면 PATH의 `rfxgen`.
   찾지 못하면 `RFXGEN_UNAVAILABLE`로 출력 폴더를 만들기 전에 멈춥니다.
+- 설치: [공식 5.0 배포본](https://github.com/raysan5/rfxgen/releases/tag/5.0)의 `rfxgen_v5.0_win_x64.zip`
+  (SHA-256 `e634162b460fc7b6f893505842cce316812af2e9f8e7f570814a4a6e9b5cd28f`)을
+  `workspace/tools/rfxgen_v5.0/`에 풉니다. `workspace/`는 git에 없으므로 PC마다 한 번 필요합니다.
 - 한 번만 실행합니다(`--input params.rfx --output <clip>.wav --format 44100,16,1`). 재시도와
   다른 엔진으로의 대체는 없습니다. 출력 형식은 registry의 16-bit PCM 값만 허용합니다.
 - 파라미터와 WAV를 같은 폴더(`010_generation/`)에 두고 파일 이름만 넘깁니다. 긴 경로나 한글 경로를
@@ -58,8 +61,8 @@ MCP에서는 prepared brief에 같은 `synth` 객체와 `workflow_preferences.id
 ## 재생성 동일성
 
 `.rfx`에는 난수 시드가 저장되고 rfxgen은 렌더링할 때 그 시드로 난수를 초기화합니다(소스 확인).
-따라서 같은 `.rfx`와 같은 빌드면 같은 WAV가 나올 것으로 보지만, 실제로 두 번 렌더링해 해시를 비교하기
-전까지 `exact_reproduction: NOT_VERIFIED`로 기록합니다.
+5.0 Windows 빌드로 시험용 사각파와 잡음 `.rfx`를 두 번씩 렌더링했을 때 WAV 해시가 같았습니다.
+실행 기록은 그 실행에서 비교한 것이 아니므로 계속 `exact_reproduction: NOT_VERIFIED`로 남깁니다.
 
 ## 승인 프리셋 라이브러리
 
@@ -87,14 +90,11 @@ assetpipe sfx-library list
   파라미터를 고치려면 새 id로 등록합니다.
 - 승인은 "이 파라미터를 재사용해도 된다"는 뜻입니다. 승인된 프리셋을 새로 렌더링한 결과도
   `REVIEW_REQUIRED`, `game_ready: false`입니다. 실행 기록에는 렌더링 시점의 프리셋 상태가 남습니다.
-- 실제 rfxgen 실행 검증 전이므로 지금은 승인 기록을 만들 수 없습니다(가짜 rfxgen 결과로 승인하지 않습니다).
+- 가짜 rfxgen 결과로는 승인하지 않습니다.
 
 ## 남은 단계
 
-1. 실제 실행 검증(별도 요청): 사용자 PC의 rfxgen 바이너리로 같은 `.rfx`를 두 번 렌더링해 해시 비교,
-   Windows에서 창 없이 종료 코드가 정상인지 확인, 바이너리 해시·버전을 증거로 남깁니다.
-   그 전에는 ACTIVE로 올리지 않습니다(registry가 증거 없는 ACTIVE를 거부합니다).
-2. 프리셋 채우기: UI 확정·취소·경고, 레이저, 피격 `.rfx`를 GUI에서 만들어 위 절차로 등록·승인합니다.
+1. 프리셋 채우기: UI 확정·취소·경고, 레이저, 피격 `.rfx`를 GUI에서 만들어 위 절차로 등록·승인합니다.
    `.rfx`는 작아 git으로 관리할 수 있고, WAV는 `workspace/`에만 둡니다.
 
 라이선스: rFXGen은 zlib 라이선스입니다.

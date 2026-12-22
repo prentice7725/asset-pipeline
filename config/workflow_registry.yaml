@@ -611,7 +611,7 @@ workflows:
       negative_prompt: false
       audio_reference: false
     validation:
-      status: OFFLINE_CONTRACT_PASS_GENERATION_NOT_RUN
+      status: REAL_GENERATION_AND_AUDIO_QA_PASS
       evidence: docs/SFX_RFXGEN.md
   audio_yue2_bgm:
     output_class: BGM
