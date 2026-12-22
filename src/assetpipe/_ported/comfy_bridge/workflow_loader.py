@@ -28,6 +28,8 @@ class Workflow:
     defaults: dict[str, Any] | None = None
     # Optional extra reference images, in order. A slot left empty is removed from the graph.
     reference_slots: tuple[dict[str, Any], ...] = ()
+    # False when the graph takes images only; it then has no "prompt" binding.
+    prompt_input: bool = True
 
 
 def _reference_slots(value: Any, api_prompt: dict[str, Any], bindings: dict[str, dict[str, Any]]) -> tuple[dict[str, Any], ...]:
@@ -121,7 +123,10 @@ def load_workflow(name: str, workflows_dir: Path) -> Workflow:
     missing_outputs = [node_id for node_id in output_nodes if node_id not in api_prompt]
     if missing_outputs:
         raise ConfigurationError(f"Workflow refers to missing output node(s): {', '.join(missing_outputs)}.")
-    if "prompt" not in normalized_bindings:
+    prompt_input = value.get("prompt_input", True)
+    if not isinstance(prompt_input, bool) or prompt_input != ("prompt" in normalized_bindings):
+        if prompt_input is False:
+            raise ConfigurationError("A workflow with 'prompt_input': false must not define a 'prompt' binding.")
         raise ConfigurationError("Workflow must define a 'prompt' binding.")
     version = value.get("workflow_version")
     models = value.get("models", {})
@@ -141,4 +146,5 @@ def load_workflow(name: str, workflows_dir: Path) -> Workflow:
         models=copy.deepcopy(models),
         defaults=copy.deepcopy(defaults),
         reference_slots=_reference_slots(value.get("reference_slots"), api_prompt, normalized_bindings),
+        prompt_input=prompt_input,
     )

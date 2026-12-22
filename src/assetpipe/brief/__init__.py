@@ -6,7 +6,7 @@ from ..prompts import SCHEMA as PROMPT_SPEC_SCHEMA
 from ..art_direction import SCHEMA as ART_DIRECTION_SCHEMA
 from ..styles.overrides import DOMAINS, OVERRIDE_FIELDS
 
-OUTPUT_CLASSES = ['PIXEL_STATIC', 'NONPIXEL_IMAGE', 'SFX', 'BGM']
+OUTPUT_CLASSES = ['PIXEL_STATIC', 'NONPIXEL_IMAGE', 'SFX', 'BGM', 'MODEL_3D']
 STRINGS = {'type': 'array', 'items': {'type': 'string'}}
 def obj(properties, required=()):
     return {'type': 'object', 'properties': properties, 'required': list(required), 'additionalProperties': False}
@@ -49,6 +49,14 @@ SCHEMA = obj({
     'bgm': obj({'duration_seconds': {'type': 'number', 'minimum': 10, 'maximum': 300}, 'instrumental': {'type': 'boolean'},
                 'lyrics': {'type': 'string'}, 'tempo_bpm': {'type': 'integer', 'minimum': 40, 'maximum': 240},
                 'mood': {'type': 'string', 'minLength': 1}, 'loop': {'type': 'boolean'}}, ['duration_seconds']),
+    # MODEL_3D: source.paths holds the front image; reference_views names source.references in order.
+    # left is the view from the character's own left side.
+    'model_3d': obj({'reference_views': {'type': 'array', 'items': {'enum': ['left', 'back', 'right']}, 'uniqueItems': True},
+                     'target_triangles': {'type': 'integer', 'minimum': 500, 'maximum': 100000},
+                     'texture_size': {'enum': [256, 512, 1024, 2048]},
+                     'max_silhouette_difference_percent': {'type': 'number', 'exclusiveMinimum': 0, 'maximum': 10},
+                     'texture_focus': obj({'box': {'type': 'array', 'items': {'type': 'number', 'minimum': 0, 'maximum': 1}, 'minItems': 4, 'maxItems': 4},
+                                           'density': {'type': 'number', 'minimum': 1, 'maximum': 4}}, ['box'])}),
 }, ['asset_id', 'asset_type', 'output_class', 'purpose', 'source', 'identity', 'constraints', 'workflow_preferences', 'forbidden_elements', 'unspecified_elements', 'source_notes'])
 SCHEMA['$schema'] = 'https://json-schema.org/draft/2020-12/schema'
 
@@ -67,6 +75,11 @@ def validate(brief):
             raise ValueError('Explicit override requires override_mode and user approval')
     if 'bgm' in brief and brief['output_class'] != 'BGM':
         raise ValueError('bgm settings are only supported for BGM')
+    if 'model_3d' in brief and brief['output_class'] != 'MODEL_3D':
+        raise ValueError('model_3d settings are only supported for MODEL_3D')
+    if brief['output_class'] == 'MODEL_3D':
+        from ..model3d import validate_brief
+        validate_brief(brief)
     if brief['output_class'] == 'BGM':
         if 'audio' in brief:
             raise ValueError('BGM uses bgm settings, not the SFX audio contract')

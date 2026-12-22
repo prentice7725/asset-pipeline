@@ -40,6 +40,11 @@ def capabilities(root, run_roots=()):
             aseprite = {'ready': True, 'version': get_version(executable, timeout=5)}
     except Exception as exc:
         aseprite['reason'] = str(exc)
+    from .model3d.blender import find_blender
+    try:
+        blender = {'ready': True, 'path': str(find_blender(config))}
+    except Exception as exc:
+        blender = {'ready': False, 'reason': str(exc)}
     from .providers import EXTERNAL_ENGINES, diagnose_providers
     from .providers.comfyui import connection_diagnosis
     # A second /system_stats probe could time out while the first one answered (busy ComfyUI),
@@ -50,7 +55,7 @@ def capabilities(root, run_roots=()):
             **({'billing': v['billing'], 'pricing': v.get('pricing')} if v.get('billing') else {})}
         for k, v in registry.items() if v.get('engine', 'comfyui') != 'comfyui'}
     from .results.capabilities import completed_runs, matrix
-    environment = {'comfyui': comfy, 'aseprite': aseprite, 'ffmpeg': {'ready': bool(shutil.which('ffmpeg'))}}
+    environment = {'comfyui': comfy, 'aseprite': aseprite, 'ffmpeg': {'ready': bool(shutil.which('ffmpeg'))}, 'blender': blender}
     # capabilities_v1: 인터페이스별 실제 지원 범위. 실행 권한을 주지 않으며 기존 필드는 그대로 둔다.
     runs = completed_runs(run_roots) if run_roots else None
     return {'capabilities_v1': matrix(registry, environment=environment, providers=readiness, runs=runs),
@@ -63,7 +68,7 @@ def capabilities(root, run_roots=()):
         'providers': ['comfyui', 'aseprite', 'codex_cli', 'grok_cli', 'gemini_api'], 'provider_readiness': readiness, 'external_cli_workflows': external,
         'optional_recovery': {'pixel_art_fixer': 'OPTIONAL_RECOVERY_NOT_AUTO_DISPATCHED'},
         'environment_readiness': environment,
-        'limitations': ['gemini_api (nano_banana_3, nano_banana_3_edit) is EXPERIMENTAL and charged per call: get the user\'s OK before spending, then request it by workflow id with allow_experimental. Prompts and reference images are sent to Google; the output size tier follows constraints.resolution and the estimated price is recorded in the run', 'codex_cli/grok_cli are EXPERIMENTAL, NONPIXEL_IMAGE only; request them by workflow id with allow_experimental. Seed and native negative prompts are unsupported; exact size and transparency come from local delivery after generation; no automatic fallback between providers', 'krea2_pixel64 (VALIDATED, PIXEL_STATIC 64x64) needs the repository DoRA node installed in ComfyUI and is requested by workflow id; the opaque master and its transparent copy are candidates', 'Every finished output is a candidate whatever its checks say (they are reported in technical_qa); a person adopts or rejects files with `assetpipe adopt|reject FILE --reason ...`, and result_v1.review shows the decision', 'moss_image_edit: expression-only edits often change the face and the clothing, hair or skin color (13 recorded runs, 2026-12-16); compare every result with its source', 'BGM (audio_yue2_bgm) is EXPERIMENTAL; request it by workflow id with allow_experimental. Instrumental by default', 'SFX synth (sfx_rfxgen) is EXPERIMENTAL; it renders an explicit hash-pinned rfxgen .rfx (brief synth object, workflow id, allow_experimental) and never interprets prompts']}
+        'limitations': ['MODEL_3D (model_3d_pixal3d) is EXPERIMENTAL; request it by workflow id with allow_experimental. It needs a front image (left, back and right are optional), Blender, and most of the free RAM and VRAM; no rig or animation', 'gemini_api (nano_banana_3, nano_banana_3_edit) is EXPERIMENTAL and charged per call: get the user\'s OK before spending, then request it by workflow id with allow_experimental. Prompts and reference images are sent to Google; the output size tier follows constraints.resolution and the estimated price is recorded in the run', 'codex_cli/grok_cli are EXPERIMENTAL, NONPIXEL_IMAGE only; request them by workflow id with allow_experimental. Seed and native negative prompts are unsupported; exact size and transparency come from local delivery after generation; no automatic fallback between providers', 'krea2_pixel64 (VALIDATED, PIXEL_STATIC 64x64) needs the repository DoRA node installed in ComfyUI and is requested by workflow id; the opaque master and its transparent copy are candidates', 'Every finished output is a candidate whatever its checks say (they are reported in technical_qa); a person adopts or rejects files with `assetpipe adopt|reject FILE --reason ...`, and result_v1.review shows the decision', 'moss_image_edit: expression-only edits often change the face and the clothing, hair or skin color (13 recorded runs, 2026-12-16); compare every result with its source', 'BGM (audio_yue2_bgm) is EXPERIMENTAL; request it by workflow id with allow_experimental. Instrumental by default', 'SFX synth (sfx_rfxgen) is EXPERIMENTAL; it renders an explicit hash-pinned rfxgen .rfx (brief synth object, workflow id, allow_experimental) and never interprets prompts']}
 
 def build_brief(*, request_text, output_class, asset_id='asset', source_documents=(), reference_image=None, prepared_brief=None, workflow_id=None):
     if prepared_brief is not None:
@@ -148,6 +153,8 @@ def inspect_manifest(path, resolver=None):
             'EXPORT_READY_REVIEW_REQUIRED': ['open 060_aseprite/master.aseprite in Aseprite',
                                              'assetpipe approve-static --run <run> --reviewed-by <name> --reason <text> --aseprite-reviewed [--transparent <transparent.png>]'],
         }.get(raw_status, [])
+    if manifest.get('model_receipt_path'):
+        result['model_receipt'] = str(resolve_path(manifest['model_receipt_path'], resolver, strict=False))
     if manifest.get('audio_clip_receipt_path'):
         receipt = resolve_path(manifest['audio_clip_receipt_path'],resolver,strict=False)
         if not receipt.is_relative_to(path.parent):

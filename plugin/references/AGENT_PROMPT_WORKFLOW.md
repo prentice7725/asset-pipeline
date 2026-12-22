@@ -3,7 +3,7 @@
 This contract applies to `NONPIXEL_IMAGE`. It adds no MCP tool or PromptSpec
 field. Codex and Claude author a source-grounded `PromptSpec`; the existing
 `assetpipe` compiler, router, provider, manifest and QA gates remain authoritative.
-Pixel, SFX and BGM production continue through their existing contracts.
+Pixel, SFX, BGM and MODEL_3D production continue through their existing contracts.
 
 ## Source-grounded art direction
 

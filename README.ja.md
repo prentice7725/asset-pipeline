@@ -28,6 +28,7 @@
 | `SFX` | Stable Audio 3 Mediumによる生成、FLAC・WAVの保存、オーディオQA | 利用可能。試聴レビューが必要 |
 | `SFX`（合成） | 人が作成したrfxgen `.rfx`のレンダリング（[rfxgen案内](docs/SFX_RFXGEN.md)、韓国語） | オフライン契約のみ。実行は未検証 |
 | `BGM` | ACE Music V1 Flash・YuE2による生成、ループ継ぎ目・ラウドネスQA（[BGM案内](docs/BGM.md)、韓国語） | EXPERIMENTAL。実生成を確認済み、ループQAと試聴レビューが必要 |
+| `MODEL_3D` | 複数方向の画像からPixal3Dで生成し、Blenderで軽いGLBに縮小、レビュー用シートを作成（[MODEL_3D案内](docs/MODEL_3D.md)、韓国語） | EXPERIMENTAL。実生成を1回確認、Blenderと目視レビューが必要 |
 | `PIXEL_STATIC` | ピクセル候補 → 分析 → アルファ処理 → Pixel Gate → 解像度レビュー → Aseprite → 明示的な承認 | 保存（研究凍結） |
 
 テスト件数は環境によって異なるため、READMEには固定しません。インストール後に`python -m pytest`で確認してください。

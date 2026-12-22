@@ -48,18 +48,6 @@
       "default": null,
       "title": "Reference Image"
     },
-    "action": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Action"
-    },
     "prepared_brief": {
       "anyOf": [
         {
@@ -108,6 +96,19 @@
       ],
       "default": null,
       "title": "Duration Seconds"
+    },
+    "model_3d": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Model 3D"
     }
   },
   "required": [

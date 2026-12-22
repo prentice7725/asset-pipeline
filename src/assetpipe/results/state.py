@@ -19,11 +19,11 @@ TECHNICAL_QA = ('PASS', 'FAIL', 'NEEDS_REVIEW', 'NOT_RUN', 'UNKNOWN')
 DISPATCH = ('NOT_SENT', 'ATTEMPTED', 'CONFIRMED', 'UNKNOWN', 'NOT_APPLICABLE')
 NEXT_ACTIONS = ('INSPECT_EVIDENCE', 'RECONCILE_ONLY', 'POLL', 'FIX_INPUT', 'CHECK_ENVIRONMENT',
                 'INSPECT_FAILURE', 'DECIDE', 'USE')
-OUTPUT_CLASSES = ('PIXEL_STATIC', 'PIXEL_ANIMATION', 'NONPIXEL_IMAGE', 'SFX', 'BGM')  # PIXEL_ANIMATION: Pixel64 builds
+OUTPUT_CLASSES = ('PIXEL_STATIC', 'PIXEL_ANIMATION', 'NONPIXEL_IMAGE', 'SFX', 'BGM', 'MODEL_3D')  # PIXEL_ANIMATION: Pixel64 builds
 AUDIO_CLASSES = ('SFX', 'BGM')
 USAGES = ('DIAGNOSTIC', 'CANDIDATE', 'ADOPTED')
 ROLES = ('SOURCE', 'PREVIEW', 'OPAQUE_MASTER', 'TRANSPARENT_DELIVERY', 'IMAGE', 'AUDIO_ORIGINAL',
-         'AUDIO_WAV', 'FRAME', 'SHEET', 'TIMING', 'GODOT', 'PHASER', 'REPORT')
+         'AUDIO_WAV', 'FRAME', 'SHEET', 'TIMING', 'GODOT', 'PHASER', 'REPORT', 'MODEL_SOURCE', 'MODEL_GLB')
 RESULT_KEYS = ('version', 'execution', 'engine_status', 'technical_qa', 'review', 'dispatch',
                'artifacts', 'blocked_reason', 'next_actions', 'game_ready')
 ARTIFACT_KEYS = ('id', 'role', 'path', 'sha256', 'bytes', 'usage', 'bundle_id')

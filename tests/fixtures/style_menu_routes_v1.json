@@ -69,7 +69,8 @@
         "grok_imagine": "requested model_profile mismatch",
         "nano_banana_3": "requested model_profile mismatch",
         "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
-        "moss_image_edit": "required capabilities unavailable: text_to_image"
+        "moss_image_edit": "required capabilities unavailable: text_to_image",
+        "model_3d_pixal3d": "output_class mismatch"
       },
       "execution_mode": "GENERATE",
       "required_capabilities": [
@@ -197,7 +198,8 @@
         "grok_imagine": "requested model_profile mismatch",
         "nano_banana_3": "requested model_profile mismatch",
         "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
-        "moss_image_edit": "required capabilities unavailable: text_to_image"
+        "moss_image_edit": "required capabilities unavailable: text_to_image",
+        "model_3d_pixal3d": "output_class mismatch"
       },
       "execution_mode": "GENERATE",
       "required_capabilities": [
@@ -325,7 +327,8 @@
         "grok_imagine": "requested model_profile mismatch",
         "nano_banana_3": "requested model_profile mismatch",
         "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
-        "moss_image_edit": "required capabilities unavailable: text_to_image"
+        "moss_image_edit": "required capabilities unavailable: text_to_image",
+        "model_3d_pixal3d": "output_class mismatch"
       },
       "execution_mode": "GENERATE",
       "required_capabilities": [
@@ -455,7 +458,8 @@
         "grok_imagine": "requested model_profile mismatch",
         "nano_banana_3": "requested model_profile mismatch",
         "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
-        "moss_image_edit": "required capabilities unavailable: text_to_image"
+        "moss_image_edit": "required capabilities unavailable: text_to_image",
+        "model_3d_pixal3d": "output_class mismatch"
       },
       "execution_mode": "GENERATE",
       "required_capabilities": [
@@ -583,7 +587,8 @@
         "grok_imagine": "requested model_profile mismatch",
         "nano_banana_3": "requested model_profile mismatch",
         "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
-        "moss_image_edit": "required capabilities unavailable: text_to_image"
+        "moss_image_edit": "required capabilities unavailable: text_to_image",
+        "model_3d_pixal3d": "output_class mismatch"
       },
       "execution_mode": "GENERATE",
       "required_capabilities": [
@@ -713,7 +718,8 @@
         "grok_imagine": "requested model_profile mismatch",
         "nano_banana_3": "requested model_profile mismatch",
         "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
-        "moss_image_edit": "required capabilities unavailable: text_to_image"
+        "moss_image_edit": "required capabilities unavailable: text_to_image",
+        "model_3d_pixal3d": "output_class mismatch"
       },
       "execution_mode": "GENERATE",
       "required_capabilities": [
@@ -845,7 +851,8 @@
         "grok_imagine": "requested model_profile mismatch",
         "nano_banana_3": "requested model_profile mismatch",
         "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
-        "moss_image_edit": "required capabilities unavailable: text_to_image"
+        "moss_image_edit": "required capabilities unavailable: text_to_image",
+        "model_3d_pixal3d": "output_class mismatch"
       },
       "execution_mode": "GENERATE",
       "required_capabilities": [
@@ -977,7 +984,8 @@
         "grok_imagine": "requested model_profile mismatch",
         "nano_banana_3": "requested model_profile mismatch",
         "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
-        "moss_image_edit": "required capabilities unavailable: text_to_image"
+        "moss_image_edit": "required capabilities unavailable: text_to_image",
+        "model_3d_pixal3d": "output_class mismatch"
       },
       "execution_mode": "GENERATE",
       "required_capabilities": [
@@ -1107,7 +1115,8 @@
         "grok_imagine": "requested model_profile mismatch",
         "nano_banana_3": "requested model_profile mismatch",
         "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
-        "moss_image_edit": "required capabilities unavailable: text_to_image"
+        "moss_image_edit": "required capabilities unavailable: text_to_image",
+        "model_3d_pixal3d": "output_class mismatch"
       },
       "execution_mode": "GENERATE",
       "required_capabilities": [
@@ -1238,7 +1247,8 @@
         "grok_imagine": "requested model_profile mismatch",
         "nano_banana_3": "requested model_profile mismatch",
         "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
-        "moss_image_edit": "required capabilities unavailable: text_to_image"
+        "moss_image_edit": "required capabilities unavailable: text_to_image",
+        "model_3d_pixal3d": "output_class mismatch"
       },
       "execution_mode": "GENERATE",
       "required_capabilities": [
@@ -1368,7 +1378,8 @@
         "grok_imagine": "requested model_profile mismatch",
         "nano_banana_3": "requested model_profile mismatch",
         "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
-        "moss_image_edit": "required capabilities unavailable: text_to_image"
+        "moss_image_edit": "required capabilities unavailable: text_to_image",
+        "model_3d_pixal3d": "output_class mismatch"
       },
       "execution_mode": "GENERATE",
       "required_capabilities": [
@@ -1498,7 +1509,8 @@
         "grok_imagine": "requested model_profile mismatch",
         "nano_banana_3": "requested model_profile mismatch",
         "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
-        "moss_image_edit": "required capabilities unavailable: text_to_image"
+        "moss_image_edit": "required capabilities unavailable: text_to_image",
+        "model_3d_pixal3d": "output_class mismatch"
       },
       "execution_mode": "GENERATE",
       "required_capabilities": [
@@ -1628,7 +1640,8 @@
         "grok_imagine": "requested model_profile mismatch",
         "nano_banana_3": "requested model_profile mismatch",
         "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
-        "moss_image_edit": "required capabilities unavailable: text_to_image"
+        "moss_image_edit": "required capabilities unavailable: text_to_image",
+        "model_3d_pixal3d": "output_class mismatch"
       },
       "execution_mode": "GENERATE",
       "required_capabilities": [
@@ -1756,7 +1769,8 @@
         "grok_imagine": "requested model_profile mismatch",
         "nano_banana_3": "requested model_profile mismatch",
         "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
-        "moss_image_edit": "required capabilities unavailable: text_to_image"
+        "moss_image_edit": "required capabilities unavailable: text_to_image",
+        "model_3d_pixal3d": "output_class mismatch"
       },
       "execution_mode": "GENERATE",
       "required_capabilities": [
@@ -1884,7 +1898,8 @@
         "grok_imagine": "requested model_profile mismatch",
         "nano_banana_3": "requested model_profile mismatch",
         "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
-        "moss_image_edit": "required capabilities unavailable: text_to_image"
+        "moss_image_edit": "required capabilities unavailable: text_to_image",
+        "model_3d_pixal3d": "output_class mismatch"
       },
       "execution_mode": "GENERATE",
       "required_capabilities": [
@@ -2014,7 +2029,8 @@
         "grok_imagine": "requested model_profile mismatch",
         "nano_banana_3": "requested model_profile mismatch",
         "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
-        "moss_image_edit": "required capabilities unavailable: text_to_image"
+        "moss_image_edit": "required capabilities unavailable: text_to_image",
+        "model_3d_pixal3d": "output_class mismatch"
       },
       "execution_mode": "GENERATE",
       "required_capabilities": [
@@ -2145,7 +2161,8 @@
         "grok_imagine": "requested model_profile mismatch",
         "nano_banana_3": "requested model_profile mismatch",
         "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
-        "moss_image_edit": "required capabilities unavailable: text_to_image"
+        "moss_image_edit": "required capabilities unavailable: text_to_image",
+        "model_3d_pixal3d": "output_class mismatch"
       },
       "execution_mode": "GENERATE",
       "required_capabilities": [
@@ -2276,7 +2293,8 @@
         "grok_imagine": "requested model_profile mismatch",
         "nano_banana_3": "requested model_profile mismatch",
         "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
-        "moss_image_edit": "required capabilities unavailable: text_to_image"
+        "moss_image_edit": "required capabilities unavailable: text_to_image",
+        "model_3d_pixal3d": "output_class mismatch"
       },
       "execution_mode": "GENERATE",
       "required_capabilities": [
@@ -2406,7 +2424,8 @@
         "grok_imagine": "requested model_profile mismatch",
         "nano_banana_3": "requested model_profile mismatch",
         "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
-        "moss_image_edit": "required capabilities unavailable: text_to_image"
+        "moss_image_edit": "required capabilities unavailable: text_to_image",
+        "model_3d_pixal3d": "output_class mismatch"
       },
       "execution_mode": "GENERATE",
       "required_capabilities": [
@@ -2537,7 +2556,8 @@
         "grok_imagine": "requested model_profile mismatch",
         "nano_banana_3": "requested model_profile mismatch",
         "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
-        "moss_image_edit": "required capabilities unavailable: text_to_image"
+        "moss_image_edit": "required capabilities unavailable: text_to_image",
+        "model_3d_pixal3d": "output_class mismatch"
       },
       "execution_mode": "GENERATE",
       "required_capabilities": [
@@ -2667,7 +2687,8 @@
         "grok_imagine": "requested model_profile mismatch",
         "nano_banana_3": "requested model_profile mismatch",
         "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
-        "moss_image_edit": "required capabilities unavailable: text_to_image"
+        "moss_image_edit": "required capabilities unavailable: text_to_image",
+        "model_3d_pixal3d": "output_class mismatch"
       },
       "execution_mode": "GENERATE",
       "required_capabilities": [
@@ -2798,7 +2819,8 @@
         "grok_imagine": "requested model_profile mismatch",
         "nano_banana_3": "requested model_profile mismatch",
         "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
-        "moss_image_edit": "required capabilities unavailable: text_to_image"
+        "moss_image_edit": "required capabilities unavailable: text_to_image",
+        "model_3d_pixal3d": "output_class mismatch"
       },
       "execution_mode": "GENERATE",
       "required_capabilities": [
@@ -2926,7 +2948,8 @@
         "grok_imagine": "requested model_profile mismatch",
         "nano_banana_3": "requested model_profile mismatch",
         "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
-        "moss_image_edit": "required capabilities unavailable: text_to_image"
+        "moss_image_edit": "required capabilities unavailable: text_to_image",
+        "model_3d_pixal3d": "output_class mismatch"
       },
       "execution_mode": "GENERATE",
       "required_capabilities": [
@@ -3056,7 +3079,8 @@
         "grok_imagine": "requested model_profile mismatch",
         "nano_banana_3": "requested model_profile mismatch",
         "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
-        "moss_image_edit": "required capabilities unavailable: text_to_image"
+        "moss_image_edit": "required capabilities unavailable: text_to_image",
+        "model_3d_pixal3d": "output_class mismatch"
       },
       "execution_mode": "GENERATE",
       "required_capabilities": [
@@ -3184,7 +3208,8 @@
         "grok_imagine": "requested model_profile mismatch",
         "nano_banana_3": "requested model_profile mismatch",
         "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
-        "moss_image_edit": "required capabilities unavailable: text_to_image"
+        "moss_image_edit": "required capabilities unavailable: text_to_image",
+        "model_3d_pixal3d": "output_class mismatch"
       },
       "execution_mode": "GENERATE",
       "required_capabilities": [

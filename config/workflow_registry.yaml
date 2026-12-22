@@ -660,6 +660,39 @@ workflows:
     validation:
       status: OFFLINE_CONTRACT_PASS_GENERATION_NOT_RUN
       evidence: tests/fixtures/comfy_object_info_ace_music_flash_bgm.json
+  model_3d_pixal3d:
+    output_class: MODEL_3D
+    engine: comfyui
+    workflow_file: config/workflows/model_3d_pixal3d_multiview.json
+    workflow_name: model_3d_pixal3d_multiview
+    status: EXPERIMENTAL
+    selection: explicit_only
+    priority: 100
+    tags:
+    - model
+    - 3d
+    - glb
+    models:
+      diffusion_models:
+      - pixal3d_multiview_int8_convrot.safetensors
+      clip_vision:
+      - dino_v3_L_naf_fp32.safetensors
+      vae:
+      - trellis_2_shape_vae_bf16.safetensors
+      - trellis_2_texture_vae_bf16.safetensors
+      background_removal:
+      - birefnet.safetensors
+      loras: []
+    capabilities:
+      multi_view_to_3d: true
+      negative_prompt: false
+    source_workflow: 3d_pixal3d_multi_views.json
+    source_workflow_sha256: b4810926f7c2e0acfa1f13ff97888a257ad1c0990e76f4bd887679268de1d7d0
+    validation:
+      status: REAL_GENERATION_RUN_FULL_PASS_PENDING
+      evidence: tests/fixtures/comfy_object_info_model_3d.json
+      real_generation: ONE_RUN_20261222_FAILED_OPEN_EDGES_THEN_SAME_SOURCE_PASSED_AFTER_REDUCER_FIX
+      notes: Pixal3D and TRELLIS.2 are MIT; the DINOv3 encoder has Meta's own license (commercial use allowed, military and some other uses are not).
   codex_imagegen:
     model_profile: codex-imagegen
     output_class: NONPIXEL_IMAGE

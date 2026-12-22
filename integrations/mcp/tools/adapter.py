@@ -96,6 +96,7 @@ class Adapter:
     def build_brief(self, **kwargs):
         project_id = kwargs.pop('project_id', None)
         duration_seconds = kwargs.pop('duration_seconds', None)
+        model_3d = kwargs.pop('model_3d', None)
         if not kwargs['request_text'].strip():
             raise ValueError('request_text must not be empty')
         if kwargs.get('output_class') is None:
@@ -117,6 +118,11 @@ class Adapter:
                 brief['audio'] = {'duration_seconds': duration_seconds}
             else:
                 raise ValueError('duration_seconds is only supported for SFX and BGM')
+        if model_3d is not None:
+            from assetpipe.model3d import VIEWS, apply
+            views = {view: str(self.source(model_3d[f'{view}_image'])) for view in VIEWS if model_3d.get(f'{view}_image')}
+            settings = {k: v for k, v in model_3d.items() if k not in {f'{view}_image' for view in VIEWS}}
+            brief = apply(brief, views=views, **settings)
         return {'status': 'BRIEF_READY', 'brief': self.secure_brief(brief), 'review_items': brief['unspecified_elements']}
 
     def route(self, brief):
@@ -267,7 +273,7 @@ class Adapter:
         from assetpipe.results import blocked, classify, readers
         from assetpipe.results.state import IN_FLIGHT
         raw, output_class = result.get('engine_status'), result.get('output_class')
-        kind = {'NONPIXEL_IMAGE': 'STATIC_RUN', 'PIXEL_STATIC': 'STATIC_RUN', 'SFX': 'AUDIO_RUN', 'BGM': 'AUDIO_RUN'}.get(output_class)
+        kind = {'NONPIXEL_IMAGE': 'STATIC_RUN', 'PIXEL_STATIC': 'STATIC_RUN', 'SFX': 'AUDIO_RUN', 'BGM': 'AUDIO_RUN', 'MODEL_3D': 'MODEL_RUN'}.get(output_class)
         if kind is not None:
             from assetpipe import adoption
             summary = readers.summarize(manifest, kind=kind, resolver=self.resolver,

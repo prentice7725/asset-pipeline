@@ -9,7 +9,7 @@ wrong types, unknown tools, and invalid briefs are rejected before execution.
 | Tool | Inputs | Result |
 | --- | --- | --- |
 | asset_capabilities | none | Output/input classes, ACTIVE workflows, providers, actions, recovery policy, actual environment readiness, per-provider `provider_readiness` (AVAILABLE/BLOCKED/UNAVAILABLE, no paid request) and `external_cli_workflows`. |
-| asset_build_brief | request_text; optional requested_output_type, asset_id, source_document_paths, reference_image, prepared_brief, workflow_id, project_id, duration_seconds | Validated brief, BRIEF_READY, unresolved review items; BLOCKED if output type is unknown. |
+| asset_build_brief | request_text; optional requested_output_type, asset_id, source_document_paths, reference_image, prepared_brief, workflow_id, project_id, duration_seconds, model_3d (MODEL_3D only: left_image, back_image, right_image and the settings in [MODEL_3D](../MODEL_3D.md); reference_image is the front) | Validated brief, BRIEF_READY, unresolved review items; BLOCKED if output type is unknown. |
 | asset_route | brief | Pipeline/workflow, reason, required capabilities, missing requirements, fallbacks; ROUTED or BLOCKED. |
 | asset_generate | Exactly one of brief / brief_file; optional seed | Core CLI launch with run_id, RUNNING, manifest reference; missing requirements return BLOCKED without launch. |
 | asset_reprocess | run_id; optional clean_enclosed_hair_gaps (default false) | Redoes only the local background removal of a finished NONPIXEL_IMAGE run from its kept source image, with the current model and settings, as a new run (`reprocess_of`). No generation; the earlier run is not changed. Refusals are tool errors with a `REPROCESS_*` code. |

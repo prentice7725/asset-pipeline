@@ -1,7 +1,7 @@
 # Asset Pipeline — agent instructions
 
 This repository makes game asset candidates (images, 64px pixel sprites and animations, sound effects,
-music) that a person then adopts or rejects. Production must not be held up by process. If a gate,
+music, 3D models) that a person then adopts or rejects. Production must not be held up by process. If a gate,
 state or approval step stops work without protecting one of the three safeguards below, say so and
 propose removing it instead of working around it.
 
@@ -26,6 +26,7 @@ approval or adoption record for them, and never report a failed check as passed.
 | PIXEL_ANIMATION | Pixel64 walk, idle, attack from one motion video (`pixel64-motion-*` CLI) | [PIXEL64_ANIMATION](docs/factory/PIXEL64_ANIMATION.md) |
 | SFX | Stable Audio, rfxgen | [SFX](docs/SFX.md), [SFX_RFXGEN](docs/SFX_RFXGEN.md) |
 | BGM | YuE2, ACE Music | [BGM](docs/BGM.md) |
+| MODEL_3D | Multi-view images to a light GLB (Pixal3D in ComfyUI, reduced in Blender); no rig | [MODEL_3D](docs/MODEL_3D.md) |
 
 Not built: nonpixel motion sprites and 32px pixel art. Nonpixel motion will be designed again from
 scratch; do not revive the archived code. Animation draws frames from a motion video, because frames
