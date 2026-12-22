@@ -236,7 +236,7 @@ class GeminiApiProvider(ImageProvider):
             'prompt_sha256': sha256_text(prompt), 'prompt_file': str(log_dir / 'prompt.txt'),
             'negative_prompt_mode': compiled.get('negative_mode'), 'request_file': str(log_dir / 'request.json'),
             'image_config': image_config,
-            'cost_estimate': {'usd': price, 'basis': 'one output image; input tokens not included',
+            'cost_estimate': {'usd': price, 'basis': 'one output image; input and thinking tokens not included',
                               'price_checked': (entry.get('pricing') or {}).get('checked')},
             'status': 'RUNNING', 'started': now_iso()})
         timeout = backend['timeout_seconds']

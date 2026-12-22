@@ -97,7 +97,7 @@ grok login                        # 브라우저가 없으면: grok login --devi
 | `2K` | $0.0504 | 1212×1300, 1920×1080 |
 | `4K` | $0.113 | 3840×2160 |
 
-입력 토큰 요금은 별도입니다. 예상 요금은 `generation.provider.cost_estimate`에 남으며 실제 청구액은 Google 쪽에서 확인합니다.
+입력 토큰과 생각 토큰 요금은 별도입니다. 예상 요금은 `generation.provider.cost_estimate`에 남으며 실제 청구액은 Google 쪽에서 확인합니다.
 요청은 실행당 1회이고 재시도하지 않습니다. 시간 초과나 연결 끊김 뒤에도 과금됐을 수 있습니다.
 
 ### 상태 진단
