@@ -32,7 +32,7 @@ nonpixel_delivery:
   human_review_required: true
   # Light near-gray backdrops pass when 99% of background pixels sit within 10 levels of their median.
   source_background_policy: UNIFORM_NEUTRAL
-  model_path: C:/workspace/asset-pipeline/workspace/local_models/u2netp.onnx
+  model_path: C:/workspace/asset-pipeline/workspace/local_models/isnet-anime.onnx
   model_roots:
   - C:/workspace/asset-pipeline/workspace/local_models
 pixel:

@@ -202,7 +202,7 @@ Codex·Grok은 npm으로 설치하면 `.cmd` 실행 파일이 생깁니다. 이 
 `resolution`과 `transparency: true`가 함께 있고 workflow가 투명 출력을 지원하지 않으면, NONPIXEL_IMAGE는
 흰 배경 원본을 workflow 기본 크기(krea2_base는 1024px) 이상으로 생성한 뒤 로컬에서 배경을 제거하고
 비율을 유지한 채 정확한 캔버스에 가운데 맞춥니다(잘라내지 않음). 설정은 `config/pipeline.yaml`의
-`nonpixel_delivery`이며 프로젝트 초상화와 같은 `u2netp.onnx` 모델과 `rembg==2.0.69`(`pip install -e ".[portrait]"`)를 씁니다.
+`nonpixel_delivery`이며 프로젝트 초상화와 같은 `isnet-anime.onnx` 모델과 `rembg==2.0.69`(`pip install -e ".[portrait]"`)를 씁니다.
 모델이 없거나 해시가 다르면 과금 전에 라우터가 차단합니다. `max_file_kb`를 넘는 결과는 QA가 실패 처리합니다.
 프로젝트 Visual SOT가 있는 프로젝트는 SOT의 `delivery_profile`만 따르고 이 기본값을 쓰지 않습니다.
 결과는 여전히 `CANDIDATE_READY_REVIEW_REQUIRED`, `game_ready: false`이며 사람이 고릅니다.
