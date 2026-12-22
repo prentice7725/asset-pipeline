@@ -15,7 +15,7 @@ async def main():
             init = await session.initialize()
             report['server'] = init.serverInfo.model_dump()
             names = sorted(t.name for t in (await session.list_tools()).tools)
-            assert names == sorted(['asset_capabilities', 'asset_build_brief', 'asset_route', 'asset_generate', 'asset_continue_animation', 'asset_inspect_run'])
+            assert names == sorted(['asset_capabilities', 'asset_build_brief', 'asset_route', 'asset_generate', 'asset_reprocess', 'asset_inspect_run'])
             report['tools'] = names
             async def call(name, args):
                 result = await session.call_tool(name, args)

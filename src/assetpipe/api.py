@@ -62,7 +62,7 @@ def capabilities(root, run_roots=()):
         'providers': ['comfyui', 'aseprite', 'codex_cli', 'grok_cli'], 'provider_readiness': readiness, 'external_cli_workflows': external,
         'optional_recovery': {'pixel_art_fixer': 'OPTIONAL_RECOVERY_NOT_AUTO_DISPATCHED'},
         'environment_readiness': environment,
-        'limitations': ['codex_cli/grok_cli are EXPERIMENTAL, NONPIXEL_IMAGE only; request them by workflow id with allow_experimental. Seed and native negative prompts are unsupported; exact size and transparency come from local delivery after generation; no automatic fallback between providers', 'krea2_pixel64 (VALIDATED, PIXEL_STATIC 64x64) needs the repository DoRA node installed in ComfyUI and is requested by workflow id; the opaque master and its transparent copy are candidates', 'Every finished output is a candidate whatever its checks say (they are reported in technical_qa); a person adopts or rejects files with `assetpipe adopt|reject FILE --reason ...`, and result_v1.review shows the decision', 'BGM (audio_yue2_bgm) is EXPERIMENTAL; request it by workflow id with allow_experimental. Instrumental by default', 'SFX synth (sfx_rfxgen) is EXPERIMENTAL; it renders an explicit hash-pinned rfxgen .rfx (brief synth object, workflow id, allow_experimental) and never interprets prompts']}
+        'limitations': ['codex_cli/grok_cli are EXPERIMENTAL, NONPIXEL_IMAGE only; request them by workflow id with allow_experimental. Seed and native negative prompts are unsupported; exact size and transparency come from local delivery after generation; no automatic fallback between providers', 'krea2_pixel64 (VALIDATED, PIXEL_STATIC 64x64) needs the repository DoRA node installed in ComfyUI and is requested by workflow id; the opaque master and its transparent copy are candidates', 'Every finished output is a candidate whatever its checks say (they are reported in technical_qa); a person adopts or rejects files with `assetpipe adopt|reject FILE --reason ...`, and result_v1.review shows the decision', 'moss_image_edit: expression-only edits often change the face and the clothing, hair or skin color (13 recorded runs, 2026-12-16); compare every result with its source', 'BGM (audio_yue2_bgm) is EXPERIMENTAL; request it by workflow id with allow_experimental. Instrumental by default', 'SFX synth (sfx_rfxgen) is EXPERIMENTAL; it renders an explicit hash-pinned rfxgen .rfx (brief synth object, workflow id, allow_experimental) and never interprets prompts']}
 
 def build_brief(*, request_text, output_class, asset_id='asset', source_documents=(), reference_image=None, prepared_brief=None, workflow_id=None):
     if prepared_brief is not None:
@@ -120,12 +120,16 @@ def inspect_manifest(path, resolver=None):
         status = raw_status
     route_path = resolve_path(path.parent / 'route_decision.json', resolver, strict=False)
     review = [raw_status] if status == 'REVIEW_REQUIRED' else []
-    qa = [{'status': r.get('status'), 'step': r.get('step', 'pixel_gate' if 'alpha' in r else 'aseprite' if 'pixel_integrity' in r else 'qa')} for r in manifest.get('qa_results', [])]
+    qa = [{'status': r.get('status'), 'step': r.get('step', 'pixel_gate' if 'alpha' in r else 'aseprite' if 'pixel_integrity' in r else 'qa'),
+           **({'warnings': r['warnings']} if r.get('warnings') else {})} for r in manifest.get('qa_results', [])]
     result = {'status': status, 'engine_status': raw_status, 'asset_id': manifest['asset_id'], 'output_class': manifest['output_class'],
         'workflow_id': manifest.get('workflow', {}).get('id'), 'workflow': manifest.get('workflow', {}),
         'manifest': str(path), 'qa': qa, 'outputs': manifest.get('outputs', []), 'review_items': review,
         'route': json.loads(route_path.read_text(encoding='utf-8')) if route_path.exists() else None,
         'error': manifest.get('error'), 'error_code': manifest.get('error_code'), 'provider': provider_summary(manifest), 'game_ready': manifest.get('game_ready', False)}
+    previews = [r['preview']['path'] for r in manifest.get('portrait_delivery') or [] if r.get('preview')]
+    if previews:
+        result['delivery_previews'] = [str(resolve_path(p, resolver, strict=False)) for p in previews]
     delivery = transparent_summary(manifest, resolver)
     if delivery is not None:
         result['transparent_delivery'] = delivery

@@ -1,0 +1,19 @@
+{
+  "properties": {
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "clean_enclosed_hair_gaps": {
+      "default": false,
+      "title": "Clean Enclosed Hair Gaps",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "run_id"
+  ],
+  "title": "asset_reprocessArguments",
+  "type": "object",
+  "additionalProperties": false
+}

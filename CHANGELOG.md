@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — 배경 제거 재처리와 누끼 경고, 2026-12-22
+
+- MCP `asset_reprocess`와 CLI `assetpipe reprocess --run <run>`을 추가했다. 생성 없이 배경 제거만 다시 해서 새 run으로 남긴다.
+- 재처리 옵션 `clean_enclosed_hair_gaps`(기본 꺼짐)는 윤곽 가까이의 머리카락 사이에 갇힌 흰 배경을 지우고, 지운 영역을 기록한다.
+- 투명 납품마다 어두운 체크무늬 미리보기(`preview_dark_checker.png`)를 저장하고, 반투명 비율, 안쪽 반투명, 안쪽 구멍을 QA 경고로 알린다.
+- `moss_image_edit`의 표정 편집은 인상과 색을 바꾸기 쉽다고 능력표와 문서에 적었다.
+
 ## Unreleased — MCP 런타임 버전 경고, 2026-12-22
 
 - MCP 응답에 `runtime`을 넣었다. 재배포 뒤에도 켜져 있던 서버는 `STALE_MCP_RUNTIME` 경고를 낸다. 호출은 막지 않는다.

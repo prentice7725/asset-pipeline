@@ -52,7 +52,7 @@ def preflight_reference(brief, workflow=None):
 
 
 def run(brief, workflow, config, directory, manifest, seed):
-    from ...portrait_delivery import profile, preflight, process
+    from ...portrait_delivery import profile, preflight
     references = reference_inputs(brief, workflow)
     if references:
         # Order, role and hash of every image the provider receives, recorded before it is called.
@@ -84,6 +84,12 @@ def run(brief, workflow, config, directory, manifest, seed):
             manifest['exclusion_review'] = compiled['exclusion_review']
     elif delivery:
         raise ValueError('Portrait delivery requires preserved compiled prompt evidence')
+    return deliver(paths, brief, delivery, directory, manifest, external_engine=external)
+
+
+def deliver(paths, brief, delivery, directory, manifest, *, external_engine=False):
+    """Local delivery and QA of finished source images. Shared by a new generation and a reprocess run."""
+    from ...portrait_delivery import process
     if delivery:
         manifest['generation']['raw_outputs'] = [str(path) for path in paths]
         limit = brief['constraints'].get('max_file_kb')
@@ -93,7 +99,11 @@ def run(brief, workflow, config, directory, manifest, seed):
         paths = [row[0] for row in processed]
         manifest['portrait_delivery'] = [row[1] for row in processed]
         manifest['delivery_ready'] = False
-    reports = [basic_image_qa(path, brief, external_engine=external) for path in paths]
+    reports = [basic_image_qa(path, brief, external_engine=external_engine) for path in paths]
+    for report, record in zip(reports, manifest.get('portrait_delivery', [])):
+        if record.get('alpha_checks'):
+            # Warnings are reported beside the result; they never turn a candidate into a failure.
+            report.update(record['alpha_checks'])
     manifest['qa_results'].extend(reports)
     failed = [reason for report in reports for reason in report['reasons']]
     if failed:

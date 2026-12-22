@@ -598,3 +598,83 @@ def test_ambiguous_or_invalid_reference_contract_declarations_fail_closed(failur
         scope.pop('reference_edit_contracts'); scope['reference_edit_contract']=None
     with pytest.raises(ValueError,match='PROJECT_REFERENCE_EDIT_CONTRACT'):
         _reference_edits(scope)
+
+
+def _gap_scene():
+    """Dark hair on white: one gap behind a thin outer strand, an eye white, and a white shoulder tip."""
+    np = pytest.importorskip('numpy')
+    pytest.importorskip('scipy')
+    rgb = np.full((400,400,3), 255, np.uint8)
+    rgb[40:380,100:300] = 40
+    rgb[100:140,293:297] = 255           # gap: 3 px of hair between it and the background
+    rgb[100:120,190:210] = 255           # eye white, far from the outline
+    rgb[150:154,104:110] = 255           # white clothing the model is certain about
+    rgb[300:340,293:297] = 255           # same shape as the gap but in the lower half
+    mask = np.where((rgb == 40).all(axis=2), 255, 0).astype(np.uint8)
+    mask[100:140,293:297] = 245
+    mask[300:340,293:297] = 245
+    mask[100:120,190:210] = 245
+    mask[150:154,104:110] = 254
+    background = np.ones((400,400), bool)
+    background[40:380,100:300] = False
+    return np, rgb, mask, background
+
+
+def test_enclosed_hair_gap_cleanup_spares_eyes_clothing_and_the_lower_half():
+    from PIL import Image
+    from assetpipe.portrait_delivery import _enclosed_hair_gaps
+    np, rgb, mask, background = _gap_scene()
+    cleaned, report = _enclosed_hair_gaps(Image.fromarray(rgb), Image.fromarray(mask), Image.fromarray(background))
+    added = np.asarray(cleaned).astype(bool) & ~background
+    expected = np.zeros_like(added)
+    expected[100:140,293:297] = True
+    assert (added == expected).all()
+    assert [(r['box'], r['area'], r['model_score_median']) for r in report['regions']] == [([293,100,297,140], 160, 245)]
+
+
+def test_enclosed_hair_gap_cleanup_runs_only_when_asked(tmp_path, monkeypatch):
+    np, rgb, mask, _ = _gap_scene()
+    pytest.importorskip('rembg')
+    from PIL import Image, ImageOps
+    import rembg
+    import assetpipe.portrait_delivery as delivery
+    source = tmp_path/'source.png'
+    Image.fromarray(rgb).save(source)
+    monkeypatch.setattr(delivery, 'preflight', lambda value: tmp_path/'model')
+    monkeypatch.setattr(delivery, '_segmenter', lambda model: object())
+    monkeypatch.setattr(rembg, 'remove', lambda image, **k: ImageOps.expand(Image.fromarray(mask), border=40, fill=0))
+    value = {'operation': delivery.MASK}
+    _, plain = delivery.process(source, [400,400], value, tmp_path/'plain')
+    _, asked = delivery.process(source, [400,400], {**value, delivery.ENCLOSED_GAP_OPTION: True}, tmp_path/'asked')
+    alpha = [np.asarray(Image.open(tmp_path/name/'portrait.png').getchannel('A')) for name in ('plain','asked')]
+    assert alpha[0][110:130,294:296].min() > 200 and alpha[1][110:130,294:296].max() == 0
+    assert alpha[1][105:115,195:205].min() == 255, 'the eye white stays'
+    assert 'enclosed_hair_gaps' not in plain['alpha_processing']
+    assert len(asked['alpha_processing']['enclosed_hair_gaps']['regions']) == 1
+    preview = Path(asked['preview']['path'])
+    assert preview.name == delivery.PREVIEW and Image.open(preview).mode == 'RGB'
+    assert max(Image.open(preview).getpixel((2,2))) <= 100, 'transparent areas show the dark board'
+
+
+def test_alpha_checks_warn_about_see_through_clothing_and_holes_a_white_viewer_hides():
+    np = pytest.importorskip('numpy')
+    pytest.importorskip('scipy')
+    from PIL import Image
+    from assetpipe.portrait_delivery import alpha_checks
+    def check(edit=None):
+        rgba = np.full((400,400,4), 255, np.uint8)
+        rgba[...,3] = 0
+        rgba[50:350,50:350,3] = 255
+        rgba[50:350,[50,349],3] = 128    # ordinary antialiased outline
+        if edit:
+            edit(rgba[...,3])
+        return alpha_checks(Image.fromarray(rgba))
+    assert check()['warnings'] == []
+    def shoulder(a): a[200:215,200:220] = 120
+    assert check(shoulder)['warnings'] == ['INTERIOR_TRANSLUCENCY'], 'found although far below 6 % of the canvas'
+    def eroded(a): a[200:340,200:340] = 120
+    assert check(eroded)['warnings'] == ['SEMI_TRANSPARENT_RATIO_HIGH', 'INTERIOR_TRANSLUCENCY']
+    def eye(a): a[150:160,150:160] = 0
+    assert check(eye)['warnings'] == ['INTERIOR_HOLES'] and check(eye)['interior_holes'] == 1
+    def strand_gap(a): a[100:140,343:347] = 0
+    assert check(strand_gap)['warnings'] == [], 'a gap beside the outline is normal hair'
