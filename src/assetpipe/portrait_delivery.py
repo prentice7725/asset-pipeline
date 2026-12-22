@@ -39,6 +39,22 @@ SOURCE_WHITE_TOLERANCE = 10
 SOURCE_WHITE_MINIMUM_FRACTION = 0.99
 GAP_EDGE_PIXELS = 2
 GAP_MINIMUM_CONTRAST = 40
+# Opt-in cleanup of enclosed backdrop. In the 2026-12-22 portraits the hair gaps lay within 10 px of the
+# outer background at 1024 px and eye whites, which have the same color, 76 px or more away. A white uniform
+# shoulder also lay close, but with a saturated model score; the gaps scored 253 or less.
+ENCLOSED_GAP_OPTION = 'clean_enclosed_hair_gaps'
+ENCLOSED_GAP_MAX_DISTANCE = 0.012
+ENCLOSED_GAP_MAX_AREA = 0.002
+ENCLOSED_GAP_SUBJECT_HEIGHT = 0.5
+ENCLOSED_GAP_CERTAIN_SCORE = 254
+PREVIEW = 'preview_dark_checker.png'
+# Alpha warnings, reported and never enforced. In the same portraits an eroded shoulder reached 9.7 % translucent
+# pixels, but two others showed only as translucency deep inside the outline (0.7 % against 0.01 % when clean).
+SEMI_TRANSPARENT_WARNING = 0.06
+INTERIOR_DEPTH = 0.01
+INTERIOR_TRANSLUCENT_WARNING = 0.001
+INTERIOR_HOLE_DISTANCE = 0.02
+INTERIOR_HOLE_MINIMUM_PIXELS = 16
 MASK = 'LOCAL_MASK_UNIFORM_CONTAIN'
 RESIZE = 'LOCAL_RESIZE_SAME_ASPECT'
 ASPECT_TOLERANCE = 0.01
@@ -70,6 +86,80 @@ def _source_background(image, mask, background_rgb=(255,255,255)):
         'minimum_background_fraction': SOURCE_WHITE_MINIMUM_FRACTION,
         'background_pixels': int(background.sum()),
         'changed_mask_pixels': int((refined != values).sum())}
+
+
+def _enclosed_hair_gaps(image, mask, source_background, background_rgb=(255,255,255)):
+    """Find backdrop-colored regions that a thin strand separates from the outer background.
+
+    Opt-in: a small white detail beside the outline (an ear highlight, a collar tip) can look the same,
+    so every removed region is listed for review. A region the model is certain about stays.
+    """
+    import numpy as np
+    from scipy.ndimage import distance_transform_edt, find_objects, label
+    background, values = np.asarray(source_background).astype(bool), np.asarray(mask)
+    report = {'operation': 'ENCLOSED_BACKDROP_NEAR_OUTER_BACKGROUND', 'regions': [],
+              'max_distance_pixels': max(1.0, ENCLOSED_GAP_MAX_DISTANCE * min(image.size)),
+              'max_area_pixels': int(ENCLOSED_GAP_MAX_AREA * background.size),
+              'subject_height_fraction': ENCLOSED_GAP_SUBJECT_HEIGHT, 'score_below': ENCLOSED_GAP_CERTAIN_SCORE}
+    subject = np.flatnonzero((~background & (values >= 128)).any(axis=1))
+    if not background.any() or not len(subject):
+        return source_background, report
+    limit = subject[0] + ENCLOSED_GAP_SUBJECT_HEIGHT * (subject[-1] - subject[0])
+    color = np.max(np.abs(np.asarray(image).astype(np.int16) - np.asarray(background_rgb)), axis=2) <= SOURCE_WHITE_TOLERANCE
+    distance = distance_transform_edt(~background)
+    labels, _ = label(color & ~background)
+    cleaned = background.copy()
+    for index, box in enumerate(find_objects(labels), 1):
+        region = labels[box] == index
+        area, nearest = int(region.sum()), float(distance[box][region].min())
+        score = int(np.median(values[box][region]))
+        if (area > report['max_area_pixels'] or nearest > report['max_distance_pixels']
+                or score >= ENCLOSED_GAP_CERTAIN_SCORE or (box[0].start + box[0].stop) / 2 > limit):
+            continue
+        cleaned[box] |= region
+        report['regions'].append({'box': [box[1].start, box[0].start, box[1].stop, box[0].stop], 'area': area,
+                                  'distance': round(nearest, 1), 'model_score_median': score})
+    return Image.fromarray(cleaned), report
+
+
+def alpha_checks(rgba):
+    """Measure translucency and holes that a white viewer hides. Warnings only; a person decides."""
+    import numpy as np
+    from scipy.ndimage import binary_propagation, distance_transform_edt, label
+    alpha = np.asarray(rgba.getchannel('A'))
+    side, clear = min(alpha.shape), alpha < 10
+    if not clear.any():
+        return {'semi_transparent_ratio': round(float(((alpha > 0) & (alpha < 255)).mean()), 4),
+                'interior_translucent_ratio': 0.0, 'interior_holes': 0, 'warnings': []}
+    border = np.zeros_like(clear)
+    border[0] = border[-1] = border[:, 0] = border[:, -1] = True
+    outer = binary_propagation(clear & border, mask=clear)
+    soft = (alpha >= 10) & (alpha <= 245)
+    semi = float(((alpha > 0) & (alpha < 255)).mean())
+    interior = float((soft & (distance_transform_edt(~clear) > INTERIOR_DEPTH * side)).mean())
+    labels, count = label(clear & ~outer)
+    holes = 0
+    if count and outer.any():
+        areas = np.bincount(labels.ravel(), minlength=count + 1)[1:]
+        nearest = np.full(count + 1, np.inf)
+        np.minimum.at(nearest, labels.ravel(), distance_transform_edt(~outer).ravel())
+        holes = int(((areas >= INTERIOR_HOLE_MINIMUM_PIXELS) & (nearest[1:] > INTERIOR_HOLE_DISTANCE * side)).sum())
+    warnings = [code for code, hit in (('SEMI_TRANSPARENT_RATIO_HIGH', semi > SEMI_TRANSPARENT_WARNING),
+                                       ('INTERIOR_TRANSLUCENCY', interior > INTERIOR_TRANSLUCENT_WARNING),
+                                       ('INTERIOR_HOLES', holes > 0)) if hit]
+    return {'semi_transparent_ratio': round(semi, 4), 'interior_translucent_ratio': round(interior, 5),
+            'interior_holes': holes, 'warnings': warnings}
+
+
+def _dark_checker_preview(rgba, output, square=16):
+    """Composite on a dark checkerboard: white fringes and see-through clothing vanish on white viewers."""
+    import numpy as np
+    y, x = np.indices((rgba.height, rgba.width))
+    tone = np.where((x // square + y // square) % 2, 60, 100).astype(np.uint8)
+    board = Image.fromarray(np.stack([tone] * 3, axis=2)).convert('RGBA')
+    board.alpha_composite(rgba)
+    board.convert('RGB').save(output, optimize=True)
+    return {'path': str(output), 'sha256': hashlib.sha256(Path(output).read_bytes()).hexdigest()}
 
 
 def _segmenter(model):
@@ -287,6 +377,10 @@ def process(source, resolution, value, directory, max_file_kb=None):
         refined_mask, source_background, refinement = _source_background(image, mask, background_rgb)
     else:
         refined_mask, source_background, refinement = _source_background(image, mask)
+    enclosed = None
+    if value.get(ENCLOSED_GAP_OPTION) is True:
+        source_background, enclosed = _enclosed_hair_gaps(image, mask, source_background, background_rgb)
+        refined_mask.paste(0, mask=source_background)
     refined_mask.save(directory / 'matting_input_mask.png')
     source_background.save(directory / 'source_background_mask.png')
     audit = {'operation': 'REMBG_CLOSED_FORM_MATTING', 'status': 'RUNNING',
@@ -294,6 +388,7 @@ def process(source, resolution, value, directory, max_file_kb=None):
              'rgb_policy': 'PRESERVE_OPAQUE_RGB_UNMATTE_WHITE_EDGES' if background_rgb == (255,255,255)
                            else 'PRESERVE_OPAQUE_RGB_UNMATTE_NEUTRAL_EDGES',
              'source_background_refinement': refinement,
+             **({'enclosed_hair_gaps': enclosed} if enclosed is not None else {}),
              'segmentation_context': {'fraction': MASK_CONTEXT_FRACTION, 'border_pixels': border,
                                       'fill': 'WHITE', 'input_size': list(mask_input.size),
                                       'mask_source_box': [border, border, border + image.width, border + image.height]},
@@ -338,11 +433,14 @@ def process(source, resolution, value, directory, max_file_kb=None):
     write(directory / 'alpha_processing.json', audit)
     rgba.save(directory / 'masked_original.png')
     output, placement = contain(rgba, resolution, directory / 'portrait.png', max_file_kb)
+    with Image.open(output) as delivered:
+        checks = alpha_checks(delivered.convert('RGBA'))
+        preview = _dark_checker_preview(delivered.convert('RGBA'), directory / PREVIEW)
     record = {'operation': value['operation'], 'source': str(source),
               'source_sha256': hashlib.sha256(Path(source).read_bytes()).hexdigest(),
               'model_sha256': MODEL_SHA256, 'rembg_version': '2.0.69',
               'alpha_processing': audit, 'profile_source': value.get('source', 'PROJECT_SOT'),
-              'source_size': list(image.size), **placement,
+              'source_size': list(image.size), **placement, 'preview': preview, 'alpha_checks': checks,
               'crop': False, 'output_sha256': hashlib.sha256(output.read_bytes()).hexdigest(),
               'human_review': 'REVIEW_REQUIRED', 'approval_effect': 'NONE',
               'checks': {key: 'NOT_REVIEWED' for key in

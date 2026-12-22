@@ -177,6 +177,7 @@ MCP 도구는 5개입니다.
 | `asset_build_brief` | 요청을 Brief로 정리 |
 | `asset_route` | Brief에 맞는 workflow 고르기(생성 안 함) |
 | `asset_generate` | 후보 생성 |
+| `asset_reprocess` | 생성 없이 배경 제거만 다시 하기 |
 | `asset_inspect_run` | 실행 결과와 남은 검토 단계 확인 |
 
 스킬까지 함께 쓰는 Claude Code 플러그인 설치, 상세 설정은 [로컬 설치 안내](docs/plugin/LOCAL_SETUP.md)와

@@ -9,7 +9,7 @@ from assetpipe.manifests import write
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / 'plugin'
-TOOLS = {'asset_capabilities', 'asset_build_brief', 'asset_route', 'asset_generate', 'asset_continue_animation', 'asset_inspect_run'}
+TOOLS = {'asset_capabilities', 'asset_build_brief', 'asset_route', 'asset_generate', 'asset_reprocess', 'asset_inspect_run'}
 # 호스트별 매니페스트. 두 호스트 모두 같은 skills/와 .mcp.json을 공유한다.
 MANIFESTS = {'codex': '.codex-plugin/plugin.json', 'claude_code': '.claude-plugin/plugin.json'}
 MARKETPLACE = ROOT / '.claude-plugin/marketplace.json'

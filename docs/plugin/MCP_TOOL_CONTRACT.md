@@ -1,6 +1,6 @@
 # MCP tool contract
 
-Five tools are advertised; tools and schemas may change when work needs it (AGENTS.md,
+Six tools are advertised; tools and schemas may change when work needs it (AGENTS.md,
 2026-12-15), with integrations/mcp/tests/fixtures/tool_schemas.json updated in the same PR.
 Generated request schemas live under
 integrations/mcp/schemas and match the server's advertised schemas. Unknown fields,
@@ -12,13 +12,15 @@ wrong types, unknown tools, and invalid briefs are rejected before execution.
 | asset_build_brief | request_text; optional requested_output_type, asset_id, source_document_paths, reference_image, prepared_brief, workflow_id, project_id, duration_seconds | Validated brief, BRIEF_READY, unresolved review items; BLOCKED if output type is unknown. |
 | asset_route | brief | Pipeline/workflow, reason, required capabilities, missing requirements, fallbacks; ROUTED or BLOCKED. |
 | asset_generate | Exactly one of brief / brief_file; optional seed | Core CLI launch with run_id, RUNNING, manifest reference; missing requirements return BLOCKED without launch. |
+| asset_reprocess | run_id; optional clean_enclosed_hair_gaps (default false) | Redoes only the local background removal of a finished NONPIXEL_IMAGE run from its kept source image, with the current model and settings, as a new run (`reprocess_of`). No generation; the earlier run is not changed. Refusals are tool errors with a `REPROCESS_*` code. |
 | asset_inspect_run | run_id; optional wait_seconds (0-45) | Read-only status, engine_status, route, workflow, manifest reference, QA summary, produced files, reviews, `error_code` and a `provider` summary for CLI-provider runs. With wait_seconds it re-reads while `result_v1.execution` is RUNNING and returns as soon as it is not, or the last reading at the deadline. |
 
 `asset_continue_animation` was removed on 2026-12-20 together with the animation paths.
 
-`runtime` in capabilities, generate and inspect responses compares the revision this server runs with the
+`runtime` in capabilities, generate, reprocess and inspect responses compares the revision this server runs with the
 one deployed on disk. After a redeploy a server that is still open reports STALE and adds a `STALE_MCP_RUNTIME` entry to
-`warnings`; it keeps working with the old code until the host session restarts. It never blocks a call.
+`warnings`; it keeps working with the old code until the host session restarts. `qa[].warnings` lists alpha warnings of
+a transparent delivery and `delivery_previews` its dark checkerboard previews. Neither blocks a candidate.
 
 Responses are structuredContent objects. Details remain in manifest/file references;
 logs and raw images are not embedded. REVIEW_REQUIRED retains raw engine_status.

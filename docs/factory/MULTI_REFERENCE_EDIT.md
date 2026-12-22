@@ -89,6 +89,12 @@ CLI `assetpipe create --brief`로 원본 1장과 기준 1장을 넣어 실행했
 `Subject:` 접두어는 붙이지 않는다. 공식 템플릿 문형은 `Change only the X to Y. Keep the character, face, hair,
 pose, background and composition unchanged.`이다.
 
+## 표정만 바꾸는 편집 (2026-12-16 실행 13건)
+
+인물 3명으로 표정만 바꾸게 한 13건을 원본과 비교했다. 구도와 머리 모양은 유지됐지만 인상이 달라진 결과가 많았고,
+8건에서는 옷, 머리, 피부 색까지 바뀌었다. 같은 얼굴이 꼭 필요한 표정 세트에는 권하지 않는다. 쓴다면 결과마다
+원본과 나란히 확인한다.
+
 ## 남은 확인
 
 - 편집 LoRA(chinoll/Moss-Image-Edit)는 가중치 라이선스가 적혀 있지 않습니다. 상업 이용 전 원 저작자

@@ -183,6 +183,11 @@ def main(argv=None):
     prompt_parser = commands.add_parser('compile-prompt', help='Compile canonical PromptSpec for the selected workflow without generating')
     prompt_parser.add_argument('--brief', required=True, type=Path)
     prompt_parser.add_argument('--output', required=True, type=Path)
+    again = commands.add_parser('reprocess', help='Redo only the background removal of a finished image run, as a new run; no generation')
+    again.add_argument('--run', required=True, type=Path, help='Finished run folder or its run_manifest.json')
+    again.add_argument('--output', type=Path, help='New run folder (default: next to the earlier run)')
+    again.add_argument('--clean-enclosed-hair-gaps', action='store_true',
+                       help='Also remove backdrop enclosed between hair strands near the outline; review the listed regions')
     run = commands.add_parser('create', help='Create one candidate (image/SFX/BGM)')
     run.add_argument('--brief', type=Path)
     run.add_argument('--type', choices=['pixel-static', 'nonpixel-image', 'sfx', 'bgm'])
@@ -457,6 +462,12 @@ def main(argv=None):
             decision = route(load(args.brief), load_registry(args.root))
             write(args.output, decision)
             print(json.dumps(decision, indent=2))
+        elif args.command == 'reprocess':
+            from uuid import uuid4
+            from ..pipelines.nonpixel_image.reprocess import reprocess_run
+            manifest = args.run / 'run_manifest.json' if args.run.is_dir() else args.run
+            print(reprocess_run(manifest, args.root, args.output or manifest.resolve().parent.parent / uuid4().hex[:12],
+                                clean_enclosed_hair_gaps=args.clean_enclosed_hair_gaps))
         elif args.command == 'approve-static':
             from ..pipelines.pixel_static.approval import approve_static
             print(approve_static(args.run, reviewed_by=args.reviewed_by, reason=args.reason, aseprite_reviewed=args.aseprite_reviewed,

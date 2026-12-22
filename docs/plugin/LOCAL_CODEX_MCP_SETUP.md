@@ -19,7 +19,7 @@ Operator scripts are in `scripts/local_mcp/windows`, outside the distributable
 - Dirty primary checkout and research artifacts are preserved.
 
 Six tools: asset_capabilities, asset_build_brief, asset_route, asset_generate,
-asset_continue_animation, asset_inspect_run. Compile occurs through the existing
+asset_reprocess, asset_inspect_run. Compile occurs through the existing
 pipeline; there is no separate compile MCP tool. Read the pinned runtime's
 `docs/style_menu/AGENT_RECIPE_SELECTION_GUIDE_v1.md` and style menu before choosing
 a model. Preserve explicit choices, generation budgets and human review gates.

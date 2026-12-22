@@ -207,6 +207,26 @@ Codex·Grok은 npm으로 설치하면 `.cmd` 실행 파일이 생깁니다. 이 
 프로젝트 Visual SOT가 있는 프로젝트는 SOT의 `delivery_profile`만 따르고 이 기본값을 쓰지 않습니다.
 결과는 여전히 `CANDIDATE_READY_REVIEW_REQUIRED`, `game_ready: false`이며 사람이 고릅니다.
 
+투명 결과 옆에는 어두운 체크무늬에 올린 `preview_dark_checker.png`가 함께 저장됩니다. 흰 배경에서는 안 보이는
+흰 테두리와 비치는 옷을 여기서 확인합니다. QA는 아래 경우에 경고를 남기지만 후보를 탈락시키지 않습니다.
+
+| 경고 | 뜻 |
+| --- | --- |
+| `SEMI_TRANSPARENT_RATIO_HIGH` | 반투명 픽셀이 캔버스의 6%를 넘음 |
+| `INTERIOR_TRANSLUCENCY` | 윤곽에서 떨어진 안쪽에 반투명 픽셀이 캔버스의 0.1%를 넘음(옷이나 몸이 비침) |
+| `INTERIOR_HOLES` | 윤곽에서 떨어진 안쪽에 구멍이 있음(눈이나 옷이 뚫렸을 수 있음) |
+
+배경 제거만 다시 하려면 끝난 run을 재처리합니다. 이미지를 새로 생성하지 않고, 남아 있는 원본을 현재 모델과
+설정으로 변환해 새 run으로 남깁니다. 앞선 run은 바뀌지 않습니다. MCP에서는 `asset_reprocess`입니다.
+
+```powershell
+assetpipe reprocess --run <run 폴더> --clean-enclosed-hair-gaps
+```
+
+`--clean-enclosed-hair-gaps`는 머리카락 사이에 갇힌 흰 배경도 지웁니다. 인물 위쪽 절반에서 바깥 배경과 아주 가까운
+작은 영역만 대상입니다. 귀 가장자리처럼 윤곽에 붙은 흰 부분이 함께 지워질 수 있어 기본은 꺼져 있습니다.
+지운 영역은 `alpha_processing.json`의 `enclosed_hair_gaps`에 있으니 미리보기로 확인합니다.
+
 불투명 참조 편집(`source.type: REFERENCE_IMAGE`, `transparency`가 `true`가 아님)에 `resolution`을 적으면,
 `exact_resolution`이 없는 편집 workflow(`codex_imagegen`, `grok_imagine`, `moss_image_edit`)는 편집 결과를
 같은 비율일 때만 요청 크기로 로컬 리사이즈합니다(`LOCAL_RESIZE_SAME_ASPECT`, 자르기·여백·늘리기 없음).

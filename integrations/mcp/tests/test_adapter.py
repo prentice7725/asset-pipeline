@@ -172,7 +172,7 @@ def test_tool_set_and_strict_arguments(adapter):
     config = adapter.output.parent / 'adapter.yaml'
     server = create_server(config)
     tools = asyncio.run(server.list_tools())
-    assert {tool.name for tool in tools} == {'asset_capabilities', 'asset_build_brief', 'asset_route', 'asset_generate', 'asset_inspect_run'}
+    assert {tool.name for tool in tools} == {'asset_capabilities', 'asset_build_brief', 'asset_route', 'asset_generate', 'asset_reprocess', 'asset_inspect_run'}
     assert all(tool.inputSchema['additionalProperties'] is False for tool in tools)
     with pytest.raises(Exception):
         asyncio.run(server.call_tool('asset_generate', {'command': 'arbitrary shell'}))
@@ -208,3 +208,30 @@ def test_stale_runtime_is_reported_on_every_run_response_and_never_blocks(adapte
     assert adapter.inspect_wait('c' * 32)['warnings'] == stale['warnings']
     pointer.write_text('', encoding='utf-8')
     assert adapter.runtime()['status'] == 'UNKNOWN'
+
+
+def test_reprocess_launches_a_new_run_from_a_finished_one(adapter, monkeypatch):
+    from assetpipe.pipelines.nonpixel_image import reprocess
+    run = 'd' * 32
+    manifest = adapter.output / 'default/runs/test' / run / 'run_manifest.json'
+    manifest.parent.mkdir(parents=True)
+    manifest.write_text('{}', encoding='utf-8')
+    receipt = adapter.output / 'default/requests' / f'{run}.json'
+    receipt.parent.mkdir(parents=True)
+    receipt.write_text(json.dumps({'run_id': run, 'manifest': str(manifest), 'status': 'STARTING'}), encoding='utf-8')
+    asked, commands = [], []
+    def plan(path, root, *, clean_enclosed_hair_gaps, resolver):
+        asked.append((path, clean_enclosed_hair_gaps))
+        return {'brief': brief(), 'parent': {'workflow': {'id': 'krea2_base'}}}
+    monkeypatch.setattr(reprocess, 'plan', plan)
+    monkeypatch.setattr(subprocess, 'Popen', lambda command, **k: commands.append(command) or type('P', (), {'pid': 1})())
+    result = adapter.reprocess(run, clean_enclosed_hair_gaps=True)
+    assert result['status'] == 'RUNNING' and result['reprocess_of'] == run and result['run_id'] != run
+    assert asked == [(manifest, True)]
+    command = commands[0]
+    assert command[command.index('reprocess'):] == ['reprocess', '--run', str(manifest), '--output',
+                                                    str(Path(result['manifest']).parent), '--clean-enclosed-hair-gaps']
+    with pytest.raises(ValueError, match='Unknown run_id'):
+        adapter.reprocess('e' * 32)
+    with pytest.raises(ValueError, match='boolean'):
+        adapter.reprocess(run, clean_enclosed_hair_gaps='yes')

@@ -86,7 +86,7 @@ output_root: ../workspace/plugin_runs
 >
 > game-aプロジェクトに、剣がぶつかる効果音を3秒で作って。音楽と声はなしで。
 
-MCPは既存のコアを呼び出す5つのツールを提供します：`asset_capabilities`、`asset_build_brief`、`asset_route`、`asset_generate`、`asset_inspect_run`
+MCPは既存のコアを呼び出す6つのツールを提供します：`asset_capabilities`、`asset_build_brief`、`asset_route`、`asset_generate`、`asset_reprocess`、`asset_inspect_run`
 サーバーはCodexが起動し、画像・オーディオの生成時にはComfyUIが起動している必要があります。
 
 [ローカルインストール案内](docs/plugin/LOCAL_SETUP.md)と[ツール契約](docs/plugin/MCP_TOOL_CONTRACT.md)を参照してください。プラグインパッケージは作成済みですが、公式Plugin Creatorでの検証と、実際のプラグインホストへのインストールはまだ完了していません。ローカルMCP SDKでの検証とは区別しており、公開プラグインの配布やリモートサービスは含みません。

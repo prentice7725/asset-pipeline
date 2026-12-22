@@ -86,7 +86,7 @@ def test_read_only_flow_over_stdio(host):
         return tools, capabilities, brief, routed, blocked, inspected
     tools, capabilities, brief, routed, blocked, inspected = walk(config, steps)
     hints = {tool.name: tool.annotations.readOnlyHint for tool in tools.tools}
-    assert len(hints) == 5 and {name for name, read in hints.items() if read} == READ_TOOLS
+    assert len(hints) == 6 and {name for name, read in hints.items() if read} == READ_TOOLS
     validate_matrix(payload(capabilities)['capabilities_v1'])
     assert payload(brief)['status'] == 'BRIEF_READY'
     assert payload(routed)['status'] in ('ROUTED', 'BLOCKED')  # routing is a check, never a permission

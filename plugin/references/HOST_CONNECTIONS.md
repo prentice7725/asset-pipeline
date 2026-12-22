@@ -16,8 +16,8 @@ confirm them in the linked page for your installed version before copying a samp
   launcher from [Local host setup](LOCAL_HOST_SETUP.md)).
 - An explicit `--config`. The YAML names `core_root`, `source_roots` and `output_root`.
 - A read-only profile exposes only the four read tools: `asset_capabilities`,
-  `asset_build_brief`, `asset_route`, `asset_inspect_run`. `asset_generate` starts work and
-  belongs only in a profile the user chose for that.
+  `asset_build_brief`, `asset_route`, `asset_inspect_run`. `asset_generate` and `asset_reprocess` start work and
+  belong only in a profile the user chose for that.
 - Web chat and cloud runtimes cannot be assumed to reach a stdio server or files on the
   user's PC.
 
