@@ -25,7 +25,7 @@ def main(argv=None):
         prog='assetpipe', description='Workflow-driven game asset production; review gates are mandatory',
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=('Recommended entry points:\n'
-                '  create            still image / SFX / BGM\n'
+                '  create            still image / SFX / BGM / 3D model\n'
                 '  factory           plans, still/audio execution and reference edits (variant-plan, variant-run)'))
     parser.add_argument('--root', type=Path, default=Path.cwd(), help='Repository/config root')
     commands = parser.add_subparsers(dest='command', required=True)
@@ -188,9 +188,9 @@ def main(argv=None):
     again.add_argument('--output', type=Path, help='New run folder (default: next to the earlier run)')
     again.add_argument('--clean-enclosed-hair-gaps', action='store_true',
                        help='Also remove backdrop enclosed between hair strands near the outline; review the listed regions')
-    run = commands.add_parser('create', help='Create one candidate (image/SFX/BGM)')
+    run = commands.add_parser('create', help='Create one candidate (image/SFX/BGM/3D model)')
     run.add_argument('--brief', type=Path)
-    run.add_argument('--type', choices=['pixel-static', 'nonpixel-image', 'sfx', 'bgm'])
+    run.add_argument('--type', choices=['pixel-static', 'nonpixel-image', 'sfx', 'bgm', 'model-3d'])
     run.add_argument('--duration', type=float, help='SFX duration in seconds (1–30; default 5) or BGM maximum duration (10–300; default 60)')
     run.add_argument('--rfx-preset', help='SFX only: render a registered sfx-library entry (CANDIDATE or APPROVED) with sfx_rfxgen')
     run.add_argument('--rfx', type=Path, help='SFX only: render this rfxgen .rfx with the explicit sfx_rfxgen workflow; length comes from the file')
@@ -198,6 +198,11 @@ def main(argv=None):
     run.add_argument('--tempo-bpm', type=int, help='BGM only: tempo hint (40–240)')
     run.add_argument('--mood', help='BGM only: intended mood hint')
     run.add_argument('--no-loop', action='store_true', help='BGM only: one-shot cue; skips loop seam QA (looping is the default)')
+    for view in ('left', 'back', 'right'):
+        run.add_argument(f'--view-{view}', type=Path, help=f"MODEL_3D only: the {view} view; --reference is the front"
+                         + (" (left is the character's own left side)" if view == 'left' else ''))
+    run.add_argument('--triangles', type=int, help='MODEL_3D only: target triangle count (500–100000; default 5000)')
+    run.add_argument('--texture-size', type=int, choices=[256, 512, 1024, 2048], help='MODEL_3D only: base color texture size (default 1024)')
     run.add_argument('--prompt', default='')
     run.add_argument('--reference', type=Path)
     run.add_argument('--asset-id')
@@ -520,6 +525,11 @@ def main(argv=None):
                     brief['audio'] = {'duration_seconds': args.duration}
                 else:
                     raise ValueError('--duration is only supported for SFX and BGM')
+            views = {v: str(p.resolve()) for v in ('left', 'back', 'right') if (p := getattr(args, f'view_{v}')) is not None}
+            model = {k: v for k, v in {'target_triangles': args.triangles, 'texture_size': args.texture_size}.items() if v is not None}
+            if views or model:
+                from ..model3d import apply
+                apply(brief, views=views, **model)
             if args.rfx is not None or args.rfx_preset is not None:
                 if brief['output_class'] != 'SFX' or args.duration is not None or (args.rfx and args.rfx_preset):
                     raise ValueError('--rfx/--rfx-preset are SFX-only, exclusive, and cannot be combined with --duration')

@@ -98,7 +98,7 @@ def test_cli_only_paths_are_not_offered_as_mcp_calls(offline):
     for operation in ('AGENT_EDIT', 'REFERENCE_EDIT', 'ADOPT'):
         assert {row['interface'] for row in rows(table, operation=operation)} == {'CLI_ONLY'}
     assert {row['output_class'] for row in rows(table, operation='ADOPT')} == {
-        'NONPIXEL_IMAGE', 'PIXEL_STATIC', 'PIXEL_ANIMATION', 'SFX', 'BGM'}
+        'NONPIXEL_IMAGE', 'PIXEL_STATIC', 'PIXEL_ANIMATION', 'SFX', 'BGM', 'MODEL_3D'}
     assert not rows(table, operation='STATIC_APPROVAL') and not rows(table, operation='LISTENING_REVIEW')
 
 

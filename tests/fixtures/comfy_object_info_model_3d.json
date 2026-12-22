@@ -1,0 +1,914 @@
+{
+ "captured": "2026-12-22",
+ "comfyui_version": "0.49.1",
+ "nodes": {
+  "ApplyTextureToMesh": {
+   "deprecated": false,
+   "inputs": {
+    "base_color": {
+     "section": "required",
+     "type": "IMAGE"
+    },
+    "mesh": {
+     "section": "required",
+     "type": "MESH"
+    },
+    "metallic": {
+     "section": "optional",
+     "type": "IMAGE"
+    },
+    "normal_map": {
+     "section": "optional",
+     "type": "IMAGE"
+    },
+    "occlusion": {
+     "section": "optional",
+     "type": "IMAGE"
+    },
+    "roughness": {
+     "section": "optional",
+     "type": "IMAGE"
+    }
+   },
+   "output": [
+    "MESH"
+   ]
+  },
+  "BakeAmbientOcclusion": {
+   "deprecated": false,
+   "inputs": {
+    "bias": {
+     "max": 0.2,
+     "min": 0.0001,
+     "section": "required",
+     "type": "FLOAT"
+    },
+    "high_poly": {
+     "section": "required",
+     "type": "MESH"
+    },
+    "low_poly": {
+     "section": "required",
+     "type": "MESH"
+    },
+    "max_distance": {
+     "max": 2.0,
+     "min": 0.01,
+     "section": "required",
+     "type": "FLOAT"
+    },
+    "resolution": {
+     "max": 8192,
+     "min": 64,
+     "section": "required",
+     "type": "INT"
+    },
+    "samples": {
+     "max": 1024,
+     "min": 4,
+     "section": "required",
+     "type": "INT"
+    },
+    "strength": {
+     "max": 2.0,
+     "min": 0.0,
+     "section": "required",
+     "type": "FLOAT"
+    }
+   },
+   "output": [
+    "IMAGE"
+   ]
+  },
+  "BakeNormalMapFromMesh": {
+   "deprecated": false,
+   "inputs": {
+    "cage_distance": {
+     "max": 0.5,
+     "min": 0.001,
+     "section": "required",
+     "type": "FLOAT"
+    },
+    "high_poly": {
+     "section": "required",
+     "type": "MESH"
+    },
+    "ignore_backfaces": {
+     "section": "required",
+     "type": "BOOLEAN"
+    },
+    "low_poly": {
+     "section": "required",
+     "type": "MESH"
+    },
+    "resolution": {
+     "max": 8192,
+     "min": 64,
+     "section": "required",
+     "type": "INT"
+    }
+   },
+   "output": [
+    "IMAGE"
+   ]
+  },
+  "BakeTextureFromVoxel": {
+   "deprecated": false,
+   "inputs": {
+    "mesh": {
+     "section": "required",
+     "type": "MESH"
+    },
+    "reference_mesh": {
+     "section": "optional",
+     "type": "MESH"
+    },
+    "texture_size": {
+     "max": 8192,
+     "min": 64,
+     "section": "required",
+     "type": "INT"
+    },
+    "voxel_colors": {
+     "section": "required",
+     "type": "VOXEL"
+    }
+   },
+   "output": [
+    "IMAGE",
+    "IMAGE",
+    "IMAGE"
+   ]
+  },
+  "CFGOverride": {
+   "deprecated": false,
+   "inputs": {
+    "cfg": {
+     "max": 100.0,
+     "min": 0.0,
+     "section": "required",
+     "type": "FLOAT"
+    },
+    "end_percent": {
+     "max": 1.0,
+     "min": 0.0,
+     "section": "required",
+     "type": "FLOAT"
+    },
+    "model": {
+     "section": "required",
+     "type": "MODEL"
+    },
+    "start_percent": {
+     "max": 1.0,
+     "min": 0.0,
+     "section": "required",
+     "type": "FLOAT"
+    }
+   },
+   "output": [
+    "MODEL"
+   ]
+  },
+  "CLIPVisionLoader": {
+   "deprecated": false,
+   "inputs": {
+    "clip_name": {
+     "options": [
+      "dino_v3_L_naf_fp32.safetensors"
+     ],
+     "section": "required",
+     "type": "COMBO"
+    }
+   },
+   "output": [
+    "CLIP_VISION"
+   ]
+  },
+  "DecimateMesh": {
+   "deprecated": false,
+   "inputs": {
+    "mesh": {
+     "section": "required",
+     "type": "MESH"
+    },
+    "placement_mode": {
+     "dynamic_options": {
+      "midpoint": {},
+      "qem": {
+       "clamp_v_to_edge": {
+        "type": "BOOLEAN"
+       },
+       "feature_edge_min_dihedral_deg": {
+        "max": 180.0,
+        "min": 0.0,
+        "type": "FLOAT"
+       },
+       "feature_edge_quadric_weight": {
+        "max": 1000.0,
+        "min": 0.0,
+        "type": "FLOAT"
+       },
+       "line_quadric_weight": {
+        "max": 100.0,
+        "min": 0.0,
+        "type": "FLOAT"
+       }
+      }
+     },
+     "options": [
+      "midpoint",
+      "qem"
+     ],
+     "section": "required",
+     "type": "COMFY_DYNAMICCOMBO_V3"
+    },
+    "target_face_count": {
+     "max": 50000000,
+     "min": 0,
+     "section": "required",
+     "type": "INT"
+    }
+   },
+   "output": [
+    "MESH"
+   ]
+  },
+  "EmptyTrellis2LatentStructure": {
+   "deprecated": false,
+   "inputs": {
+    "batch_size": {
+     "max": 4096,
+     "min": 1,
+     "section": "required",
+     "type": "INT"
+    }
+   },
+   "output": [
+    "LATENT"
+   ]
+  },
+  "ImageCropToMask": {
+   "deprecated": false,
+   "inputs": {
+    "background": {
+     "section": "required",
+     "type": "COLOR"
+    },
+    "grow_mask": {
+     "max": 32,
+     "min": -32,
+     "section": "required",
+     "type": "INT"
+    },
+    "height": {
+     "max": 4096,
+     "min": 64,
+     "section": "required",
+     "type": "INT"
+    },
+    "images": {
+     "section": "required",
+     "type": "IMAGE"
+    },
+    "masks": {
+     "section": "required",
+     "type": "MASK"
+    },
+    "pad_factor": {
+     "max": 2.0,
+     "min": 1.0,
+     "section": "required",
+     "type": "FLOAT"
+    },
+    "width": {
+     "max": 4096,
+     "min": 64,
+     "section": "required",
+     "type": "INT"
+    }
+   },
+   "output": [
+    "IMAGE"
+   ]
+  },
+  "KSampler": {
+   "deprecated": false,
+   "inputs": {
+    "cfg": {
+     "max": 100.0,
+     "min": 0.0,
+     "section": "required",
+     "type": "FLOAT"
+    },
+    "denoise": {
+     "max": 1.0,
+     "min": 0.0,
+     "section": "required",
+     "type": "FLOAT"
+    },
+    "latent_image": {
+     "section": "required",
+     "type": "LATENT"
+    },
+    "model": {
+     "section": "required",
+     "type": "MODEL"
+    },
+    "negative": {
+     "section": "required",
+     "type": "CONDITIONING"
+    },
+    "positive": {
+     "section": "required",
+     "type": "CONDITIONING"
+    },
+    "sampler_name": {
+     "options": [
+      "euler",
+      "euler_cfg_pp",
+      "euler_ancestral",
+      "euler_ancestral_cfg_pp",
+      "heun",
+      "heunpp2",
+      "exp_heun_2_x0",
+      "exp_heun_2_x0_sde",
+      "dpm_2",
+      "dpm_2_ancestral",
+      "lms",
+      "ab3",
+      "dpm_fast",
+      "dpm_adaptive",
+      "dpmpp_2s_ancestral",
+      "dpmpp_2s_ancestral_cfg_pp",
+      "dpmpp_sde",
+      "dpmpp_sde_gpu",
+      "dpmpp_2m",
+      "dpmpp_2m_cfg_pp",
+      "dpmpp_2m_sde",
+      "dpmpp_2m_sde_gpu",
+      "dpmpp_2m_sde_heun",
+      "dpmpp_2m_sde_heun_gpu",
+      "dpmpp_3m_sde",
+      "dpmpp_3m_sde_gpu",
+      "ddpm",
+      "lcm",
+      "ipndm",
+      "ipndm_v",
+      "deis",
+      "cfgpp_ud10_ab",
+      "res_multistep",
+      "res_multistep_cfg_pp",
+      "res_multistep_ancestral",
+      "res_multistep_ancestral_cfg_pp",
+      "gradient_estimation",
+      "gradient_estimation_cfg_pp",
+      "er_sde",
+      "seeds_2",
+      "seeds_3",
+      "sa_solver",
+      "sa_solver_pece",
+      "ddim",
+      "uni_pc",
+      "uni_pc_bh2"
+     ],
+     "section": "required",
+     "type": "COMBO"
+    },
+    "scheduler": {
+     "options": [
+      "simple",
+      "sgm_uniform",
+      "karras",
+      "exponential",
+      "ddim_uniform",
+      "beta",
+      "normal",
+      "linear_quadratic",
+      "kl_optimal"
+     ],
+     "section": "required",
+     "type": "COMBO"
+    },
+    "seed": {
+     "max": 18446744073709551615,
+     "min": 0,
+     "section": "required",
+     "type": "INT"
+    },
+    "steps": {
+     "max": 10000,
+     "min": 1,
+     "section": "required",
+     "type": "INT"
+    }
+   },
+   "output": [
+    "LATENT"
+   ]
+  },
+  "LoadBackgroundRemovalModel": {
+   "deprecated": false,
+   "inputs": {
+    "bg_removal_name": {
+     "options": [
+      "birefnet.safetensors"
+     ],
+     "section": "required",
+     "type": "COMBO"
+    }
+   },
+   "output": [
+    "BACKGROUND_REMOVAL"
+   ]
+  },
+  "LoadImage": {
+   "deprecated": false,
+   "inputs": {
+    "image": {
+     "section": "required",
+     "type": "COMBO"
+    }
+   },
+   "output": [
+    "IMAGE",
+    "MASK"
+   ]
+  },
+  "MeshSmoothNormals": {
+   "deprecated": false,
+   "inputs": {
+    "crease_angle": {
+     "max": 180.0,
+     "min": 0.0,
+     "section": "required",
+     "type": "FLOAT"
+    },
+    "mesh": {
+     "section": "required",
+     "type": "MESH"
+    }
+   },
+   "output": [
+    "MESH"
+   ]
+  },
+  "MeshToFile3D": {
+   "deprecated": false,
+   "inputs": {
+    "mesh": {
+     "section": "required",
+     "type": "MESH"
+    }
+   },
+   "output": [
+    "FILE_3D_GLB"
+   ]
+  },
+  "ModelSamplingSD3": {
+   "deprecated": false,
+   "inputs": {
+    "model": {
+     "section": "required",
+     "type": "MODEL"
+    },
+    "shift": {
+     "max": 100.0,
+     "min": 0.0,
+     "section": "required",
+     "type": "FLOAT"
+    }
+   },
+   "output": [
+    "MODEL"
+   ]
+  },
+  "Pixal3DMultiViewConditioning": {
+   "deprecated": false,
+   "inputs": {
+    "back": {
+     "section": "optional",
+     "type": "IMAGE"
+    },
+    "clip_vision_model": {
+     "section": "required",
+     "type": "CLIP_VISION"
+    },
+    "fov": {
+     "max": 170.0,
+     "min": 1.0,
+     "section": "required",
+     "type": "FLOAT"
+    },
+    "front": {
+     "section": "optional",
+     "type": "IMAGE"
+    },
+    "left": {
+     "section": "optional",
+     "type": "IMAGE"
+    },
+    "right": {
+     "section": "optional",
+     "type": "IMAGE"
+    }
+   },
+   "output": [
+    "CONDITIONING",
+    "CONDITIONING"
+   ]
+  },
+  "PrimitiveInt": {
+   "deprecated": false,
+   "inputs": {
+    "value": {
+     "max": 9223372036854775807,
+     "min": -9223372036854775807,
+     "section": "required",
+     "type": "INT"
+    }
+   },
+   "output": [
+    "INT"
+   ]
+  },
+  "RemeshMesh": {
+   "deprecated": false,
+   "inputs": {
+    "band": {
+     "max": 4.0,
+     "min": 0.5,
+     "section": "required",
+     "type": "FLOAT"
+    },
+    "drop_small_components": {
+     "max": 0.5,
+     "min": 0.0,
+     "section": "required",
+     "type": "FLOAT"
+    },
+    "fix_poles": {
+     "section": "required",
+     "type": "BOOLEAN"
+    },
+    "mesh": {
+     "section": "required",
+     "type": "MESH"
+    },
+    "precluster_max_verts": {
+     "max": 100000000,
+     "min": 0,
+     "section": "required",
+     "type": "INT"
+    },
+    "project_back": {
+     "max": 1.0,
+     "min": 0.0,
+     "section": "required",
+     "type": "FLOAT"
+    },
+    "resolution": {
+     "max": 2048,
+     "min": 32,
+     "section": "required",
+     "type": "INT"
+    },
+    "sign_mode": {
+     "dynamic_options": {
+      "sdf": {
+       "manifold": {
+        "type": "BOOLEAN"
+       },
+       "qef": {
+        "type": "BOOLEAN"
+       }
+      },
+      "solid": {
+       "fill": {
+        "max": 1000.0,
+        "min": 0.0,
+        "type": "FLOAT"
+       },
+       "qef": {
+        "type": "BOOLEAN"
+       }
+      },
+      "udf": {
+       "drop_enclosed_components": {
+        "type": "BOOLEAN"
+       },
+       "drop_inverted_components": {
+        "type": "BOOLEAN"
+       },
+       "qef": {
+        "type": "BOOLEAN"
+       }
+      }
+     },
+     "options": [
+      "udf",
+      "sdf",
+      "solid"
+     ],
+     "section": "required",
+     "type": "COMFY_DYNAMICCOMBO_V3"
+    },
+    "smooth_iters": {
+     "max": 20,
+     "min": 0,
+     "section": "required",
+     "type": "INT"
+    }
+   },
+   "output": [
+    "MESH"
+   ]
+  },
+  "RemoveBackground": {
+   "deprecated": false,
+   "inputs": {
+    "bg_removal_model": {
+     "section": "required",
+     "type": "BACKGROUND_REMOVAL"
+    },
+    "image": {
+     "section": "required",
+     "type": "IMAGE"
+    },
+    "resolution": {
+     "max": 4096,
+     "min": 256,
+     "section": "optional",
+     "type": "INT"
+    }
+   },
+   "output": [
+    "MASK"
+   ]
+  },
+  "RescaleCFG": {
+   "deprecated": false,
+   "inputs": {
+    "model": {
+     "section": "required",
+     "type": "MODEL"
+    },
+    "multiplier": {
+     "max": 1.0,
+     "min": 0.0,
+     "section": "required",
+     "type": "FLOAT"
+    }
+   },
+   "output": [
+    "MODEL"
+   ]
+  },
+  "SaveGLB": {
+   "deprecated": false,
+   "inputs": {
+    "filename_prefix": {
+     "section": "required",
+     "type": "STRING"
+    },
+    "mesh": {
+     "section": "required",
+     "type": "MESH,FILE_3D_GLB,FILE_3D_GLTF,FILE_3D_OBJ,FILE_3D_FBX,FILE_3D_STL,FILE_3D_USDZ,FILE_3D_PLY,FILE_3D_SPLAT,FILE_3D_SPZ,FILE_3D_KSPLAT,FILE_3D_SPLAT_ANY,FILE_3D_POINT_CLOUD_ANY,FILE_3D"
+    }
+   },
+   "output": []
+  },
+  "SaveImage": {
+   "deprecated": false,
+   "inputs": {
+    "filename_prefix": {
+     "section": "required",
+     "type": "STRING"
+    },
+    "images": {
+     "section": "required",
+     "type": "IMAGE"
+    }
+   },
+   "output": [
+    "IMAGE"
+   ]
+  },
+  "Trellis2ShapeStage": {
+   "deprecated": false,
+   "inputs": {
+    "negative": {
+     "section": "required",
+     "type": "CONDITIONING"
+    },
+    "positive": {
+     "section": "required",
+     "type": "CONDITIONING"
+    },
+    "voxel": {
+     "section": "required",
+     "type": "VOXEL"
+    }
+   },
+   "output": [
+    "CONDITIONING",
+    "CONDITIONING",
+    "LATENT"
+   ]
+  },
+  "Trellis2TextureStage": {
+   "deprecated": false,
+   "inputs": {
+    "negative": {
+     "section": "required",
+     "type": "CONDITIONING"
+    },
+    "positive": {
+     "section": "required",
+     "type": "CONDITIONING"
+    },
+    "shape_latent": {
+     "section": "required",
+     "type": "LATENT"
+    }
+   },
+   "output": [
+    "CONDITIONING",
+    "CONDITIONING",
+    "LATENT"
+   ]
+  },
+  "Trellis2UpsampleStage": {
+   "deprecated": false,
+   "inputs": {
+    "negative": {
+     "section": "required",
+     "type": "CONDITIONING"
+    },
+    "positive": {
+     "section": "required",
+     "type": "CONDITIONING"
+    },
+    "shape_latent": {
+     "section": "required",
+     "type": "LATENT"
+    },
+    "target_resolution": {
+     "max": 2048,
+     "min": 1024,
+     "section": "required",
+     "type": "INT"
+    },
+    "vae": {
+     "section": "required",
+     "type": "VAE"
+    }
+   },
+   "output": [
+    "CONDITIONING",
+    "CONDITIONING",
+    "LATENT"
+   ]
+  },
+  "UNETLoader": {
+   "deprecated": false,
+   "inputs": {
+    "unet_name": {
+     "options": [
+      "pixal3d_multiview_int8_convrot.safetensors"
+     ],
+     "section": "required",
+     "type": "COMBO"
+    },
+    "weight_dtype": {
+     "options": [
+      "default",
+      "fp8_e4m3fn",
+      "fp8_e4m3fn_fast",
+      "fp8_e5m2"
+     ],
+     "section": "required",
+     "type": "COMBO"
+    }
+   },
+   "output": [
+    "MODEL"
+   ]
+  },
+  "UnwrapMesh": {
+   "deprecated": false,
+   "inputs": {
+    "mesh": {
+     "section": "required",
+     "type": "MESH"
+    },
+    "padding": {
+     "max": 16,
+     "min": 0,
+     "section": "required",
+     "type": "INT"
+    },
+    "resolution": {
+     "max": 8192,
+     "min": 0,
+     "section": "required",
+     "type": "INT"
+    },
+    "segmenter": {
+     "options": [
+      "pec",
+      "adaptive"
+     ],
+     "section": "required",
+     "type": "COMBO"
+    },
+    "weld_distance": {
+     "max": 1.0,
+     "min": 0.0,
+     "section": "required",
+     "type": "FLOAT"
+    }
+   },
+   "output": [
+    "MESH"
+   ]
+  },
+  "VAELoader": {
+   "deprecated": false,
+   "inputs": {
+    "vae_name": {
+     "options": [
+      "trellis_2_shape_vae_bf16.safetensors",
+      "trellis_2_texture_vae_bf16.safetensors"
+     ],
+     "section": "required",
+     "type": "COMBO"
+    }
+   },
+   "output": [
+    "VAE"
+   ]
+  },
+  "VaeDecodeShapeTrellis": {
+   "deprecated": false,
+   "inputs": {
+    "samples": {
+     "section": "required",
+     "type": "LATENT"
+    },
+    "vae": {
+     "section": "required",
+     "type": "VAE"
+    }
+   },
+   "output": [
+    "MESH",
+    "SHAPE_SUBDIVIDES"
+   ]
+  },
+  "VaeDecodeStructureTrellis2": {
+   "deprecated": false,
+   "inputs": {
+    "resolution": {
+     "options": [
+      "32",
+      "64"
+     ],
+     "section": "required",
+     "type": "COMBO"
+    },
+    "samples": {
+     "section": "required",
+     "type": "LATENT"
+    },
+    "vae": {
+     "section": "required",
+     "type": "VAE"
+    }
+   },
+   "output": [
+    "VOXEL"
+   ]
+  },
+  "VaeDecodeTextureTrellis": {
+   "deprecated": false,
+   "inputs": {
+    "samples": {
+     "section": "required",
+     "type": "LATENT"
+    },
+    "shape_subdivides": {
+     "section": "required",
+     "type": "SHAPE_SUBDIVIDES"
+    },
+    "vae": {
+     "section": "required",
+     "type": "VAE"
+    }
+   },
+   "output": [
+    "VOXEL"
+   ]
+  }
+ }
+}

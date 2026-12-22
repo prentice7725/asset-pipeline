@@ -19,6 +19,7 @@ ComfyUI 같은 생성 도구를 부르고, 결과를 자동으로 검사한 뒤,
 | 효과음 | `SFX` | 사용 가능 |
 | 효과음(rfxgen 합성) | `SFX` | 실험 단계. 직접 만든 `.rfx`를 지정할 때만 사용 |
 | 배경음악 | `BGM` | EXPERIMENTAL (ACE Music V1 Flash·YuE2), 실제 생성 확인, 루프 QA·청취 검토 필요 |
+| 여러 방향 그림으로 만드는 3D 모델(GLB) | `MODEL_3D` | EXPERIMENTAL (Pixal3D), 실제 생성 1회 확인, Blender 필요, 검수표 확인 필요 |
 
 일반 그림(넌픽셀) 모션과 예전 blue-tunic 걷기 경로는 2026-12-20에 뺐습니다. 넌픽셀 모션 스프라이트는 나중에 새로 만듭니다.
 
@@ -216,6 +217,7 @@ Pixel64 부분 수정은 [편집 절차](docs/factory/PIXEL64_AGENT_EDIT.md)에 
 | 64px 픽셀 캐릭터 걷기·대기·공격 | [64px 픽셀 애니메이션](docs/USAGE.md#64px-픽셀-애니메이션-walkidleattack) |
 | 효과음 | [SFX 안내](docs/SFX.md), [rfxgen 합성](docs/SFX_RFXGEN.md) |
 | 배경음악 | [BGM 안내](docs/BGM.md) |
+| 3D 모델 | [MODEL_3D 안내](docs/MODEL_3D.md) |
 | 화풍 고르기 | [STYLE MENU v1](docs/style_menu/v1/STYLE_MENU_v1.md) |
 
 ## 개발

@@ -292,6 +292,10 @@ def inspect(snapshot: dict, model_id: str | None = None, style_id: str | None = 
     return result
 
 
+# Folders of a ComfyUI models directory that a registered workflow may read.
+_WEIGHT_FOLDERS = ("checkpoints", "diffusion_models", "text_encoders", "vae", "loras", "clip_vision", "background_removal")
+
+
 def scan_expected_weights(repository_root: str | Path, comfy_models_root: str | Path,
                           hash_files: bool = False, discover_unregistered: bool = False) -> dict:
     """Read-only file-presence inventory. No ComfyUI calls and no new downloads.
@@ -307,9 +311,7 @@ def scan_expected_weights(repository_root: str | Path, comfy_models_root: str | 
     expected: dict[tuple[str, str], set[str]] = {}
     for workflow_id, workflow in registry.items():
         for folder, filenames in (workflow.get("models") or {}).items():
-            if not isinstance(folder, str) or folder not in {
-                "checkpoints", "diffusion_models", "text_encoders", "vae", "loras"
-            } or not isinstance(filenames, list):
+            if not isinstance(folder, str) or folder not in _WEIGHT_FOLDERS or not isinstance(filenames, list):
                 raise KnowledgeError(f"Unsafe model inventory declarations: {workflow_id}")
             for filename in filenames:
                 if not isinstance(filename, str) or not filename or filename in {".", ".."} or (
@@ -351,7 +353,7 @@ def scan_expected_weights(repository_root: str | Path, comfy_models_root: str | 
     if discover_unregistered:
         # Names only. Do not read or hash unknown model files.
         discovered_count = 0
-        for folder in ("checkpoints", "diffusion_models", "text_encoders", "vae", "loras"):
+        for folder in _WEIGHT_FOLDERS:
             base = models_root / folder
             if not base.is_dir():
                 continue

@@ -42,6 +42,18 @@ def _prepare_upload_image(path: Path, upload_dir: Path, slot_name: str) -> tuple
     return dest, hashlib.sha256(dest.read_bytes()).hexdigest()
 
 
+def _slot_images(workflow: Workflow, images: Sequence[Any] | Mapping[str, Any]) -> dict[str, Any]:
+    """Map extra reference images to the workflow's slots: a list fills them in order, a mapping by slot name."""
+    names = [slot["binding"] for slot in workflow.reference_slots]
+    if len(images) > len(names):
+        raise ConfigurationError(f"Workflow '{workflow.name}' accepts at most {len(names)} extra reference image(s).")
+    if not isinstance(images, Mapping):
+        return dict(zip(names, images))
+    if set(images) - set(names):
+        raise ConfigurationError(f"Workflow '{workflow.name}' has no reference slot named {sorted(set(images) - set(names))}.")
+    return {name: images[name] for name in names if name in images}
+
+
 def patch_workflow(
     workflow: Workflow,
     *,
@@ -52,18 +64,15 @@ def patch_workflow(
     filename_prefix: str | None = None,
     lora_strength: float | None = None,
     workflow_inputs: Mapping[str, Any] | None = None,
-    reference_images: Sequence[str] = (),
+    reference_images: Sequence[str] | Mapping[str, str] = (),
 ) -> dict[str, Any]:
     graph = copy.deepcopy(workflow.api_prompt)
-    if len(reference_images) > len(workflow.reference_slots):
-        raise ConfigurationError(
-            f"Workflow '{workflow.name}' accepts at most {len(workflow.reference_slots)} extra reference image(s)."
-        )
+    filled = _slot_images(workflow, reference_images)
     slot_names = {slot["binding"] for slot in workflow.reference_slots}
     if slot_names & set(workflow_inputs or {}):
         raise ConfigurationError("Reference slots are filled only from reference_images.")
     values: dict[str, Any] = {
-        "prompt": prompt,
+        "prompt": prompt if workflow.prompt_input else None,
         "negative_prompt": negative_prompt,
         "seed": seed,
         "input_image": input_image,
@@ -72,8 +81,7 @@ def patch_workflow(
     }
     override_names = set(workflow_inputs or {})
     values.update(workflow_inputs or {})
-    for slot, image in zip(workflow.reference_slots, reference_images):
-        values[slot["binding"]] = image
+    values.update(filled)
     for name, value in values.items():
         binding = workflow.bindings.get(name)
         if value is None:
@@ -101,7 +109,9 @@ def patch_workflow(
         if binding.get("required") and name not in values:
             raise ConfigurationError(f"Workflow '{workflow.name}' requires a value for '{name}'.")
     # Empty slots leave the graph; the loader checked that nothing else still links into them.
-    for slot in workflow.reference_slots[len(reference_images):]:
+    for slot in workflow.reference_slots:
+        if slot["binding"] in filled:
+            continue
         for node_id in slot["nodes"]:
             graph.pop(node_id, None)
         for target in slot["detach"]:
@@ -131,15 +141,15 @@ def run_workflow(
     filename_prefix: str | None = None,
     lora_strength: float | None = None,
     workflow_inputs: Mapping[str, Any] | None = None,
-    reference_images: Sequence[Path] = (),
+    reference_images: Sequence[Path] | Mapping[str, Path] = (),
 ) -> list[Path]:
-    if not prompt.strip():
-        raise ConfigurationError("Prompt must not be empty.")
     chosen_seed = secrets.randbits(32) if seed is None else seed
     if chosen_seed < 0 or chosen_seed > 18_446_744_073_709_551_615:
         raise ConfigurationError("Seed must be an unsigned 64-bit integer.")
 
     workflow = load_workflow(workflow_name, config.root / "config" / "workflows")
+    if workflow.prompt_input and not prompt.strip():
+        raise ConfigurationError("Prompt must not be empty.")
     client = ComfyClient(
         str(_setting(config, "base_url", "http://127.0.0.1:8188")),
         request_timeout=float(_setting(config, "request_timeout_seconds", 30)),
@@ -160,20 +170,17 @@ def run_workflow(
         input_image_sha256 = hashlib.sha256(input_image.read_bytes()).hexdigest() if input_image else None
         if reference_images and input_image is None:
             raise ConfigurationError("Extra reference images need an input image to edit.")
-        if len(reference_images) > len(workflow.reference_slots):
-            raise ConfigurationError(
-                f"Workflow '{workflow.name}' accepts at most {len(workflow.reference_slots)} extra reference image(s)."
-            )
-        references = [{"order": index, "role": "reference", "path": str(Path(path).resolve()),
+        slot_images = _slot_images(workflow, reference_images)
+        references = [{"order": index, "role": "reference", "slot": slot, "path": str(Path(path).resolve()),
                        "sha256": hashlib.sha256(Path(path).read_bytes()).hexdigest()}
-                      for index, path in enumerate(reference_images, start=1)]
+                      for index, (slot, path) in enumerate(slot_images.items(), start=1)]
         input_flattened_sha256 = None
         if input_image:
             prepared_input, input_flattened_sha256 = _prepare_upload_image(Path(input_image), upload_dir, "source")
             uploaded_image = client.upload_image(prepared_input)
         else:
             uploaded_image = None
-        for row, path in zip(references, reference_images):
+        for row, path in zip(references, slot_images.values()):
             prepared_ref, ref_flattened_sha256 = _prepare_upload_image(Path(path), upload_dir, f"ref{row['order']}")
             row["uploaded"] = client.upload_image(prepared_ref)
             if ref_flattened_sha256:
@@ -188,7 +195,7 @@ def run_workflow(
             filename_prefix=filename_prefix or f"pixelpipe/{workflow_name}",
             lora_strength=lora_strength,
             workflow_inputs=workflow_inputs,
-            reference_images=[row["uploaded"] for row in references],
+            reference_images={row["slot"]: row["uploaded"] for row in references},
         )
         client_id = str(uuid4())
         prompt_id = client.queue_prompt(api_prompt, client_id)

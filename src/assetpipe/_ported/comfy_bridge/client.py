@@ -156,7 +156,7 @@ class ComfyClient:
                         node_output = outputs.get(node_id, {}) if isinstance(outputs, dict) else {}
                         if not isinstance(node_output, dict):
                             continue
-                        for output_key in ("images", "gifs", "videos", "audio"):
+                        for output_key in ("images", "gifs", "videos", "audio", "3d"):
                             assets = node_output.get(output_key, [])
                             for asset in assets if isinstance(assets, list) else []:
                                 if isinstance(asset, dict) and isinstance(asset.get("filename"), str):
@@ -189,6 +189,28 @@ class ComfyClient:
                     return True
         return False
 
+    def release_models(self, *, settle_seconds: float = 2.0) -> dict[str, Any]:
+        """Ask an idle ComfyUI to drop loaded models and cached results from VRAM and RAM.
+
+        Nothing is sent while any job runs or waits: another user's work is never disturbed. The
+        server applies the request between prompts, so give it a moment before queueing the next one."""
+        queue = self._json("/queue")
+        if not isinstance(queue, dict):
+            raise ExternalServiceError(f"ComfyUI returned an unexpected queue state: {queue}")
+        counts = {key: len(queue.get(key) or []) for key in ("queue_running", "queue_pending")}
+        if any(counts.values()):
+            return {"status": "SKIPPED_QUEUE_BUSY", **counts}
+        before = self._free_memory(self.check_connection())
+        body = json.dumps({"unload_models": True, "free_memory": True}).encode("utf-8")
+        self._request("/free", method="POST", payload=body, content_type="application/json")
+        time.sleep(settle_seconds)
+        return {"status": "RELEASED", "free_bytes_before": before, "free_bytes_after": self._free_memory(self.check_connection())}
+
+    @staticmethod
+    def _free_memory(stats: dict[str, Any]) -> dict[str, Any]:
+        devices = stats.get("devices") or [{}]
+        return {"ram": stats["system"].get("ram_free"), "vram": devices[0].get("vram_free")}
+
     def download_image(self, image: dict[str, Any], destination: Path) -> None:
         self.download_asset(image, destination)
         if not destination.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"):
@@ -210,5 +232,7 @@ class ComfyClient:
             raise ExternalServiceError(f"ComfyUI output '{asset['filename']}' was not a PNG image.")
         if suffix == ".mp4" and b"ftyp" not in data[:32]:
             raise ExternalServiceError(f"ComfyUI output '{asset['filename']}' did not contain an MP4 file signature.")
+        if suffix == ".glb" and not data.startswith(b"glTF"):
+            raise ExternalServiceError(f"ComfyUI output '{asset['filename']}' was not a GLB file.")
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_bytes(data)

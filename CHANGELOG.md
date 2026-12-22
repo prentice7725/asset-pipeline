@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — 3D 모델 출력 유형, 2026-12-22
+
+- `MODEL_3D` 출력 유형과 workflow `model_3d_pixal3d`를 추가했다. 앞 그림(필수)과 왼쪽·뒤·오른쪽 그림으로 GLB를 만들고, Blender로 줄여 검사와 검수표까지 남긴다. `EXPERIMENTAL`·명시 선택 전용이며 뼈대와 동작은 만들지 않는다.
+- CLI에 `--type model-3d`, `--view-left|back|right`, `--triangles`, `--texture-size`를, MCP `asset_build_brief`에 선택 인자 `model_3d`를 추가했다. 결과 종류는 `MODEL_RUN`이다.
+- Blender는 `ASSETPIPE_BLENDER`, `blender.executable`, `PATH` 순으로 찾는다.
+- 실제 생성은 1회 돌렸다. 원본에 매달린 삼각형 1개 때문에 열린 모서리 검사에서 실패했고, 줄이기 단계가 그런 삼각형을 지우게 고친 뒤 같은 원본이 모든 검사를 통과했다.
+
 ## Unreleased — Gemini API 이미지 provider, 2026-12-22
 
 - 유료 `gemini_api` provider와 workflow `nano_banana_3`(글로 생성), `nano_banana_3_edit`(참조 최대 14장 편집)을 추가했다. `EXPERIMENTAL`·명시 선택 전용이다. 실제 생성은 초상화 표정 편집 1장(1212×1300)으로만 확인했다.

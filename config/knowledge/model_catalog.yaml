@@ -154,6 +154,17 @@ models:
     source_kind: MODEL_AUTHOR
     author_claims: []
     art_quality: UNKNOWN
+  pixal3d-multiview:
+    family: Pixal3D
+    variant: Multi-view int8 convrot with TRELLIS.2 VAEs, image to 3D model
+    workflows: [model_3d_pixal3d]
+    status: EXPERIMENTAL
+    local_installation: NOT_PROBED_THIS_SESSION
+    license_review: REQUIRED
+    source: https://github.com/prentice7725/asset-pipeline
+    source_kind: LOCAL_CONFIG
+    author_claims: []
+    art_quality: UNKNOWN
   grok-imagine:
     family: Grok Imagine
     variant: CLI provider unspecified model

@@ -23,6 +23,19 @@
      "default": null,
      "title": "Duration Seconds"
     },
+    "model_3d": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Model 3D"
+    },
     "prepared_brief": {
      "anyOf": [
       {

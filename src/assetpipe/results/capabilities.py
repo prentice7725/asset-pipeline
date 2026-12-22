@@ -18,10 +18,11 @@ ROW_KEYS = ('output_class', 'workflow_id', 'interface', 'operation', 'registry_s
 # Recorded validation states, matched exactly. Anything else is UNKNOWN, including older notes
 # this table cannot re-check.
 _EVIDENCE = {'REAL_GENERATION_VERIFIED': 'REAL_VERIFIED', 'REAL_GENERATION_AND_AUDIO_QA_PASS': 'REAL_VERIFIED',
+             'REAL_GENERATION_RUN_FULL_PASS_PENDING': 'OFFLINE_TESTED',
              'OFFLINE_CONTRACT_PASS_GENERATION_NOT_RUN': 'CONTRACT_ONLY', 'NOT_VERIFIED': 'CONTRACT_ONLY',
              'CONFIGURED_OFFICIAL_BASELINE_NOT_GENERATION_VERIFIED': 'CONTRACT_ONLY',
              'CONFIGURED_OFFICIAL_TURBO_NOT_GENERATION_VERIFIED': 'CONTRACT_ONLY'}
-OUTPUT_CLASSES = ('NONPIXEL_IMAGE', 'PIXEL_STATIC', 'PIXEL_ANIMATION', 'SFX', 'BGM')
+OUTPUT_CLASSES = ('NONPIXEL_IMAGE', 'PIXEL_STATIC', 'PIXEL_ANIMATION', 'SFX', 'BGM', 'MODEL_3D')
 _COMPLETED = set(VISUAL_REVIEW + AUDIO_REVIEW)
 
 
@@ -81,7 +82,7 @@ def matrix(registry, *, environment=None, providers=None, runs=None):
     leave rows UNKNOWN.
     """
     environment, providers, runs = environment or {}, providers or {}, runs or {}
-    tools = {name: (environment.get(name) or {}).get('ready') for name in ('comfyui', 'aseprite', 'ffmpeg')}
+    tools = {name: (environment.get(name) or {}).get('ready') for name in ('comfyui', 'aseprite', 'ffmpeg', 'blender')}
     rows = []
     for workflow_id, entry in registry.items():
         output_class, status = entry['output_class'], entry['status']
@@ -95,6 +96,10 @@ def matrix(registry, *, environment=None, providers=None, runs=None):
                   'environment': _environment(entry, tools['comfyui'], providers)}
         if entry.get('billing') == 'PAID_PER_CALL':
             requirements.append('PAID_PER_CALL')
+        if output_class == 'MODEL_3D':
+            requirements += ['FRONT_IMAGE', 'BLENDER']
+            if tools['blender'] is False:
+                shared['environment'] = 'BLOCKED'
         if entry.get('engine') == 'rfxgen':
             requirements.append('EXPLICIT_RFX_FILE')
         rows.append(_row(output_class, workflow_id, 'MCP', 'GENERATE', **shared, requirements=requirements))

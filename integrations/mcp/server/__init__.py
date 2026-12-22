@@ -35,9 +35,12 @@ def create_server(config):
         return await asyncio.to_thread(adapter.capabilities)
 
     @server.tool(annotations=read)
-    def asset_build_brief(request_text: str, requested_output_type: str | None = None, asset_id: str = 'asset', source_document_paths: list[str] | None = None, reference_image: str | None = None, prepared_brief: dict | None = None, workflow_id: str | None = None, project_id: str | None = None, duration_seconds: float | None = None) -> dict:
-        """Validate a brief; project canon must come from explicit source extraction, never inference."""
-        return adapter.build_brief(request_text=request_text, output_class=requested_output_type, asset_id=asset_id, source_documents=source_document_paths or [], reference_image=reference_image, prepared_brief=prepared_brief, workflow_id=workflow_id, project_id=project_id, duration_seconds=duration_seconds)
+    def asset_build_brief(request_text: str, requested_output_type: str | None = None, asset_id: str = 'asset', source_document_paths: list[str] | None = None, reference_image: str | None = None, prepared_brief: dict | None = None, workflow_id: str | None = None, project_id: str | None = None, duration_seconds: float | None = None, model_3d: dict | None = None) -> dict:
+        """Validate a brief; project canon must come from explicit source extraction, never inference.
+
+        MODEL_3D: reference_image is the front view; model_3d takes left_image, back_image, right_image (left is
+        the character's own left side), target_triangles, texture_size, max_silhouette_difference_percent and texture_focus."""
+        return adapter.build_brief(request_text=request_text, output_class=requested_output_type, asset_id=asset_id, source_documents=source_document_paths or [], reference_image=reference_image, prepared_brief=prepared_brief, workflow_id=workflow_id, project_id=project_id, duration_seconds=duration_seconds, model_3d=model_3d)
 
     @server.tool(annotations=read)
     def asset_route(brief: dict) -> dict:

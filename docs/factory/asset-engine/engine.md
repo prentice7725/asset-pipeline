@@ -23,7 +23,7 @@
 
 새 Python 모듈 `src/assetpipe/results/`에 읽기 전용 함수를 둔다. 경로는 이하 src/assetpipe 기준이다. 원본 manifest·기존 승인·예산의 스키마나 해시를 바꾸지 않는다. 아래는 **새 내부 반환값 v1**이다. 외부 노출은 2단계에서만 한다.
 
-- `summarize_run(path, *, kind, resolver, expected_sha256=None)`은 형식별 검증기에 위임한다. kind는 STATIC_RUN, FACTORY_RECEIPT, MOTION_JOB, PIXEL64_BUILD, VARIANT, AUDIO_RUN 중 하나다. 파일명만 보고 추측하지 않는다. 기존의 더 강한 검증 인자(예: motion job의 계획과 영수증 해시, allowed_roots)는 호출자가 반드시 전달한다. 증거를 제공할 수 없으면 미검증으로 반환한다.
+- `summarize_run(path, *, kind, resolver, expected_sha256=None)`은 형식별 검증기에 위임한다. kind는 STATIC_RUN, FACTORY_RECEIPT, MOTION_JOB, PIXEL64_BUILD, VARIANT, AUDIO_RUN, MODEL_RUN 중 하나다. 파일명만 보고 추측하지 않는다. 기존의 더 강한 검증 인자(예: motion job의 계획과 영수증 해시, allowed_roots)는 호출자가 반드시 전달한다. 증거를 제공할 수 없으면 미검증으로 반환한다.
 - `classify(raw_status, output_class, evidence)`는 부작용 없는 상태 변환이다. `select_artifacts(items, requested_role)`는 검증된 역할 하나 또는 명시한 묶음만 반환한다. 디렉터리 정렬이나 확장자 우선순위는 사용하지 않는다.
 - `result_v1` 필수 키와 타입은 아래 예시를 따른다. execution은 실행 종료 여부다. review는 CANDIDATE, ADOPTED, REJECTED 또는 NOT_ELIGIBLE이다. game_ready는 review가 ADOPTED일 때만 true다.
 
@@ -58,7 +58,7 @@
 
 **판정 규칙**. 무결성(변조, 루트 이탈, 손상)과 불명 판정이 채택보다 우선한다. 검사(Pixel Gate, 해상도, 루프 규칙, 청취 메모)는 technical_qa에 그대로 보이고 후보를 숨기지 않는다. 고르는 것은 사람이다. 채택은 `assetpipe adopt FILE --reason …`이 쓰는 장부(`workspace/adoptions.jsonl`, MCP는 output_root 옆 `adoptions.jsonl`) 한 곳에서 SHA-256으로 판정하며, 바이트가 바뀌면 다시 후보다. 투명 납품만 막히면 불투명 마스터 상태는 유지하되 투명 요청에는 BLOCKED를 반환한다.
 
-산출물 항목은 `{id,role,path,sha256,bytes,usage,bundle_id}`. id는 run 내 고유 문자열, path는 허용 루트에서 검증한 실제 파일, sha256은 소문자 64자리, bytes는 정수, bundle_id는 없으면 null. usage는 DIAGNOSTIC, CANDIDATE, ADOPTED. 역할은 SOURCE, PREVIEW, OPAQUE_MASTER, TRANSPARENT_DELIVERY, IMAGE, AUDIO_ORIGINAL, AUDIO_WAV, FRAME, SHEET, TIMING, GODOT, PHASER, REPORT. 승인 범위는 관련 기록의 경로·해시·대상 해시로 검증한다. 승인되지 않은 경로에 새 승인 제도를 임의로 만들지 않는다. 증거가 없는 해시는 현재 측정값으로만 기록하고 과거 일치로 표시하지 않는다.
+산출물 항목은 `{id,role,path,sha256,bytes,usage,bundle_id}`. id는 run 내 고유 문자열, path는 허용 루트에서 검증한 실제 파일, sha256은 소문자 64자리, bytes는 정수, bundle_id는 없으면 null. usage는 DIAGNOSTIC, CANDIDATE, ADOPTED. 역할은 SOURCE, PREVIEW, OPAQUE_MASTER, TRANSPARENT_DELIVERY, IMAGE, AUDIO_ORIGINAL, AUDIO_WAV, FRAME, SHEET, TIMING, GODOT, PHASER, REPORT, MODEL_GLB, MODEL_SOURCE. 승인 범위는 관련 기록의 경로·해시·대상 해시로 검증한다. 승인되지 않은 경로에 새 승인 제도를 임의로 만들지 않는다. 증거가 없는 해시는 현재 측정값으로만 기록하고 과거 일치로 표시하지 않는다.
 
 ## 3. 작업 카드
 

@@ -128,6 +128,9 @@ def create(brief, root, output=None, seed=None, *, resolver=None, clip=None, exp
         elif kind == 'BGM':
             from .bgm import run
             run(brief, workflow, config, directory, manifest, chosen_seed)
+        elif kind == 'MODEL_3D':
+            from .model_3d import run
+            run(brief, workflow, config, directory, manifest, chosen_seed)
         elif kind == 'PIXEL_STATIC':
             pixel_static.run(brief, workflow, config, directory, manifest, chosen_seed)
         else:
@@ -210,11 +213,13 @@ def _merge_sidecars(directory, brief, manifest):
             if audio:
                 merged.pop('resolution')
                 merged['duration_seconds'] = generated['generation_parameters']['duration_seconds']
+            elif brief['output_class'] == 'MODEL_3D':
+                merged.pop('resolution')
         except (OSError, ValueError, LookupError, TypeError, AttributeError):
             secondary.append('GENERATION_RECORD_UNREADABLE')
         else:
             manifest['generation'].update(merged)
-            if audio:
+            if 'resolution' not in merged:
                 manifest['generation'].pop('resolution', None)
     if manifest.get('override'):
         try:

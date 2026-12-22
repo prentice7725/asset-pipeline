@@ -22,6 +22,11 @@ providers:
 # rfxgen 합성 SFX(sfx_rfxgen). executable: null이면 PATH에서 rfxgen을 찾는다.
 rfxgen:
   executable: C:/workspace/asset-pipeline/workspace/tools/rfxgen_v5.0/rfxgen_v5.0_win_x64/rfxgen.exe
+# Blender for MODEL_3D (reduction and review renders). The ASSETPIPE_BLENDER environment variable wins over
+# executable; null looks on PATH. A location that is set but missing is an error, not a reason to try the next.
+blender:
+  executable: C:/Program Files/Blender Foundation/Blender 5.3/blender.exe
+  timeout_seconds: 900
 workspace:
   input: workspace/input
   intermediate: workspace/intermediate
