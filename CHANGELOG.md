@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — rfxgen 5.0 설정, 2026-12-22
+
+- `rfxgen.executable`을 `workspace/tools/rfxgen_v5.0/`의 공식 5.0 Windows 빌드로 지정했다. 실제 실행과 두 번 렌더링한 WAV의 해시 일치를 확인했다.
+
 ## Unreleased — rfxgen 버전 확인 제한, 2026-12-22
 
 - rfxgen 버전 확인 제한을 10초에서 다른 CLI와 같은 45초로 늘렸다. PC가 바쁠 때 버전이 빈 값으로 기록되던 문제를 줄인다.
