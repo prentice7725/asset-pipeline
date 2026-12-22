@@ -4,8 +4,9 @@ from concurrent.futures import ThreadPoolExecutor
 from .base import (AVAILABLE, BLOCKED, UNAVAILABLE, Diagnosis, ImageProvider, ProviderBlocked, ProviderError,
                    ProviderFailed, ProviderRun, ProviderUnavailable)
 
-ENGINES = ('comfyui', 'codex_cli', 'grok_cli')
-CLI_ENGINES = ('codex_cli', 'grok_cli')
+ENGINES = ('comfyui', 'codex_cli', 'grok_cli', 'gemini_api')
+# ComfyUI 밖에서 이미지를 만드는 엔진. 같은 실행 기록과 QA 경로를 쓴다.
+EXTERNAL_ENGINES = ('codex_cli', 'grok_cli', 'gemini_api')
 
 
 def create_provider(engine, config):
@@ -18,6 +19,9 @@ def create_provider(engine, config):
     if engine == 'grok_cli':
         from .grok_cli import GrokCliProvider
         return GrokCliProvider(config)
+    if engine == 'gemini_api':
+        from .gemini_api import GeminiApiProvider
+        return GeminiApiProvider(config)
     raise ValueError(f'Unknown provider engine: {engine}')
 
 

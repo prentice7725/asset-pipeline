@@ -18,7 +18,7 @@ from assetpipe import api
 from assetpipe.brief import make
 from assetpipe.pipelines import create
 from assetpipe.prompts import compile_prompt
-from assetpipe.providers import CLI_ENGINES, cli_base, diagnose_providers
+from assetpipe.providers import EXTERNAL_ENGINES, cli_base, diagnose_providers
 from assetpipe.providers.base import AVAILABLE, BLOCKED, UNAVAILABLE, ProviderBlocked
 from assetpipe.providers.cli_runner import DEPTH_ENV, MAX_LOG_CHARS, SAFE_ENV_NAMES, Redactor, assert_not_nested, build_env, canonical_path, image_paths_in, iter_json_values
 from assetpipe.providers import codex_cli as codex_cli_module, grok_cli as grok_cli_module
@@ -326,7 +326,7 @@ def test_grok_diagnosis_states_including_api_key_mode(box, monkeypatch):
 def test_provider_diagnoses_are_independent(box):
     box.codex(logged_in=False)
     report = diagnose_providers(box.config())
-    assert set(report) == {'comfyui', 'codex_cli', 'grok_cli'}
+    assert set(report) == {'comfyui', 'codex_cli', 'grok_cli', 'gemini_api'}
     assert report['codex_cli']['status'] == BLOCKED and report['grok_cli']['status'] == AVAILABLE
     box.providers['grok_cli']['executable'] = str(box.tmp / 'nope')
     box.save()
@@ -695,7 +695,7 @@ def test_capabilities_report_all_provider_states_and_list_cli_workflows_as_exper
     assert {k: v for k, v in result['provider_readiness'].items() if k != 'comfyui'} == fake
     assert result['provider_readiness']['comfyui']['status'] == UNAVAILABLE
     assert 'codex_imagegen' not in result['active_workflows'] and result['external_cli_workflows']['grok_imagine']['status'] == 'EXPERIMENTAL'
-    assert set(CLI_ENGINES) == {'codex_cli', 'grok_cli'} and result['environment_readiness']['comfyui'] is not None
+    assert set(EXTERNAL_ENGINES) == {'codex_cli', 'grok_cli', 'gemini_api'} and result['environment_readiness']['comfyui'] is not None
 
 
 def test_inspect_manifest_exposes_provider_summary_without_prompt_or_logs(box, tmp_path):

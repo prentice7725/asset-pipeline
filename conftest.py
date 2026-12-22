@@ -40,3 +40,9 @@ def _remove(path):
     if os.name == 'nt':
         target = '\\\\?\\' + target
     shutil.rmtree(target, ignore_errors=True)
+
+
+@pytest.fixture(autouse=True)
+def _no_real_gemini_key(monkeypatch):
+    """Tests never read the user's Gemini key, so none of them can reach the paid API by accident."""
+    monkeypatch.setattr('assetpipe.providers.gemini_api.find_key', lambda names, env_file: None)

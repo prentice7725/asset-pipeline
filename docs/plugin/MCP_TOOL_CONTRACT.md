@@ -33,3 +33,7 @@ M1 adds fields to existing results only. CLI-provider runs
 (codex_imagegen, grok_imagine) are EXPERIMENTAL and explicit_only. A run can end BLOCKED or UNAVAILABLE (provider not
 signed in or not installed) in addition to FAILED and REVIEW_REQUIRED. `assetpipe-mcp` refuses to start inside a
 provider CLI job (`ASSETPIPE_PROVIDER_DEPTH`) to stop recursive invocation.
+
+Gemini API runs (`nano_banana_3`, `nano_banana_3_edit`) follow the same rules and are charged per call. Their capability
+rows carry the `PAID_PER_CALL` requirement and `external_cli_workflows` lists the price per image. The run result's
+`provider.cost_estimate` is an estimate for the output image only. No tool argument accepts an API key.

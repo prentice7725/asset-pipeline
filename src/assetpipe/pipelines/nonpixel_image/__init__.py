@@ -1,4 +1,4 @@
-from ...providers import CLI_ENGINES, ProviderError, create_provider
+from ...providers import EXTERNAL_ENGINES, ProviderError, create_provider
 from ...providers.comfyui import ComfyUIProvider
 from ...qa import basic_image_qa
 
@@ -61,7 +61,7 @@ def run(brief, workflow, config, directory, manifest, seed):
     if delivery:
         preflight(delivery)
     engine = workflow.get('engine', 'comfyui')
-    external = engine in CLI_ENGINES
+    external = engine in EXTERNAL_ENGINES
     if not external:
         paths = ComfyUIProvider(config).generate(brief, workflow, directory / '010_generation', seed)
     else:

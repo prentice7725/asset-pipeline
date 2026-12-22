@@ -67,6 +67,8 @@
         "sfx_rfxgen": "output_class mismatch",
         "codex_imagegen": "requested model_profile mismatch",
         "grok_imagine": "requested model_profile mismatch",
+        "nano_banana_3": "requested model_profile mismatch",
+        "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
         "moss_image_edit": "required capabilities unavailable: text_to_image"
       },
       "execution_mode": "GENERATE",
@@ -193,6 +195,8 @@
         "sfx_rfxgen": "output_class mismatch",
         "codex_imagegen": "requested model_profile mismatch",
         "grok_imagine": "requested model_profile mismatch",
+        "nano_banana_3": "requested model_profile mismatch",
+        "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
         "moss_image_edit": "required capabilities unavailable: text_to_image"
       },
       "execution_mode": "GENERATE",
@@ -319,6 +323,8 @@
         "sfx_rfxgen": "output_class mismatch",
         "codex_imagegen": "requested model_profile mismatch",
         "grok_imagine": "requested model_profile mismatch",
+        "nano_banana_3": "requested model_profile mismatch",
+        "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
         "moss_image_edit": "required capabilities unavailable: text_to_image"
       },
       "execution_mode": "GENERATE",
@@ -447,6 +453,8 @@
         "sfx_rfxgen": "output_class mismatch",
         "codex_imagegen": "requested model_profile mismatch",
         "grok_imagine": "requested model_profile mismatch",
+        "nano_banana_3": "requested model_profile mismatch",
+        "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
         "moss_image_edit": "required capabilities unavailable: text_to_image"
       },
       "execution_mode": "GENERATE",
@@ -573,6 +581,8 @@
         "sfx_rfxgen": "output_class mismatch",
         "codex_imagegen": "requested model_profile mismatch",
         "grok_imagine": "requested model_profile mismatch",
+        "nano_banana_3": "requested model_profile mismatch",
+        "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
         "moss_image_edit": "required capabilities unavailable: text_to_image"
       },
       "execution_mode": "GENERATE",
@@ -701,6 +711,8 @@
         "sfx_rfxgen": "output_class mismatch",
         "codex_imagegen": "requested model_profile mismatch",
         "grok_imagine": "requested model_profile mismatch",
+        "nano_banana_3": "requested model_profile mismatch",
+        "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
         "moss_image_edit": "required capabilities unavailable: text_to_image"
       },
       "execution_mode": "GENERATE",
@@ -831,6 +843,8 @@
         "sfx_rfxgen": "output_class mismatch",
         "codex_imagegen": "requested model_profile mismatch",
         "grok_imagine": "requested model_profile mismatch",
+        "nano_banana_3": "requested model_profile mismatch",
+        "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
         "moss_image_edit": "required capabilities unavailable: text_to_image"
       },
       "execution_mode": "GENERATE",
@@ -961,6 +975,8 @@
         "sfx_rfxgen": "output_class mismatch",
         "codex_imagegen": "requested model_profile mismatch",
         "grok_imagine": "requested model_profile mismatch",
+        "nano_banana_3": "requested model_profile mismatch",
+        "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
         "moss_image_edit": "required capabilities unavailable: text_to_image"
       },
       "execution_mode": "GENERATE",
@@ -1089,6 +1105,8 @@
         "sfx_rfxgen": "output_class mismatch",
         "codex_imagegen": "requested model_profile mismatch",
         "grok_imagine": "requested model_profile mismatch",
+        "nano_banana_3": "requested model_profile mismatch",
+        "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
         "moss_image_edit": "required capabilities unavailable: text_to_image"
       },
       "execution_mode": "GENERATE",
@@ -1218,6 +1236,8 @@
         "sfx_rfxgen": "output_class mismatch",
         "codex_imagegen": "requested model_profile mismatch",
         "grok_imagine": "requested model_profile mismatch",
+        "nano_banana_3": "requested model_profile mismatch",
+        "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
         "moss_image_edit": "required capabilities unavailable: text_to_image"
       },
       "execution_mode": "GENERATE",
@@ -1346,6 +1366,8 @@
         "sfx_rfxgen": "output_class mismatch",
         "codex_imagegen": "requested model_profile mismatch",
         "grok_imagine": "requested model_profile mismatch",
+        "nano_banana_3": "requested model_profile mismatch",
+        "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
         "moss_image_edit": "required capabilities unavailable: text_to_image"
       },
       "execution_mode": "GENERATE",
@@ -1474,6 +1496,8 @@
         "sfx_rfxgen": "output_class mismatch",
         "codex_imagegen": "requested model_profile mismatch",
         "grok_imagine": "requested model_profile mismatch",
+        "nano_banana_3": "requested model_profile mismatch",
+        "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
         "moss_image_edit": "required capabilities unavailable: text_to_image"
       },
       "execution_mode": "GENERATE",
@@ -1602,6 +1626,8 @@
         "sfx_rfxgen": "output_class mismatch",
         "codex_imagegen": "requested model_profile mismatch",
         "grok_imagine": "requested model_profile mismatch",
+        "nano_banana_3": "requested model_profile mismatch",
+        "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
         "moss_image_edit": "required capabilities unavailable: text_to_image"
       },
       "execution_mode": "GENERATE",
@@ -1728,6 +1754,8 @@
         "sfx_rfxgen": "output_class mismatch",
         "codex_imagegen": "requested model_profile mismatch",
         "grok_imagine": "requested model_profile mismatch",
+        "nano_banana_3": "requested model_profile mismatch",
+        "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
         "moss_image_edit": "required capabilities unavailable: text_to_image"
       },
       "execution_mode": "GENERATE",
@@ -1854,6 +1882,8 @@
         "sfx_rfxgen": "output_class mismatch",
         "codex_imagegen": "requested model_profile mismatch",
         "grok_imagine": "requested model_profile mismatch",
+        "nano_banana_3": "requested model_profile mismatch",
+        "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
         "moss_image_edit": "required capabilities unavailable: text_to_image"
       },
       "execution_mode": "GENERATE",
@@ -1982,6 +2012,8 @@
         "sfx_rfxgen": "output_class mismatch",
         "codex_imagegen": "requested model_profile mismatch",
         "grok_imagine": "requested model_profile mismatch",
+        "nano_banana_3": "requested model_profile mismatch",
+        "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
         "moss_image_edit": "required capabilities unavailable: text_to_image"
       },
       "execution_mode": "GENERATE",
@@ -2111,6 +2143,8 @@
         "sfx_rfxgen": "output_class mismatch",
         "codex_imagegen": "requested model_profile mismatch",
         "grok_imagine": "requested model_profile mismatch",
+        "nano_banana_3": "requested model_profile mismatch",
+        "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
         "moss_image_edit": "required capabilities unavailable: text_to_image"
       },
       "execution_mode": "GENERATE",
@@ -2240,6 +2274,8 @@
         "sfx_rfxgen": "output_class mismatch",
         "codex_imagegen": "requested model_profile mismatch",
         "grok_imagine": "requested model_profile mismatch",
+        "nano_banana_3": "requested model_profile mismatch",
+        "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
         "moss_image_edit": "required capabilities unavailable: text_to_image"
       },
       "execution_mode": "GENERATE",
@@ -2368,6 +2404,8 @@
         "sfx_rfxgen": "output_class mismatch",
         "codex_imagegen": "requested model_profile mismatch",
         "grok_imagine": "requested model_profile mismatch",
+        "nano_banana_3": "requested model_profile mismatch",
+        "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
         "moss_image_edit": "required capabilities unavailable: text_to_image"
       },
       "execution_mode": "GENERATE",
@@ -2497,6 +2535,8 @@
         "sfx_rfxgen": "output_class mismatch",
         "codex_imagegen": "requested model_profile mismatch",
         "grok_imagine": "requested model_profile mismatch",
+        "nano_banana_3": "requested model_profile mismatch",
+        "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
         "moss_image_edit": "required capabilities unavailable: text_to_image"
       },
       "execution_mode": "GENERATE",
@@ -2625,6 +2665,8 @@
         "sfx_rfxgen": "output_class mismatch",
         "codex_imagegen": "requested model_profile mismatch",
         "grok_imagine": "requested model_profile mismatch",
+        "nano_banana_3": "requested model_profile mismatch",
+        "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
         "moss_image_edit": "required capabilities unavailable: text_to_image"
       },
       "execution_mode": "GENERATE",
@@ -2754,6 +2796,8 @@
         "sfx_rfxgen": "output_class mismatch",
         "codex_imagegen": "requested model_profile mismatch",
         "grok_imagine": "requested model_profile mismatch",
+        "nano_banana_3": "requested model_profile mismatch",
+        "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
         "moss_image_edit": "required capabilities unavailable: text_to_image"
       },
       "execution_mode": "GENERATE",
@@ -2880,6 +2924,8 @@
         "sfx_rfxgen": "output_class mismatch",
         "codex_imagegen": "requested model_profile mismatch",
         "grok_imagine": "requested model_profile mismatch",
+        "nano_banana_3": "requested model_profile mismatch",
+        "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
         "moss_image_edit": "required capabilities unavailable: text_to_image"
       },
       "execution_mode": "GENERATE",
@@ -3008,6 +3054,8 @@
         "sfx_rfxgen": "output_class mismatch",
         "codex_imagegen": "requested model_profile mismatch",
         "grok_imagine": "requested model_profile mismatch",
+        "nano_banana_3": "requested model_profile mismatch",
+        "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
         "moss_image_edit": "required capabilities unavailable: text_to_image"
       },
       "execution_mode": "GENERATE",
@@ -3134,6 +3182,8 @@
         "sfx_rfxgen": "output_class mismatch",
         "codex_imagegen": "requested model_profile mismatch",
         "grok_imagine": "requested model_profile mismatch",
+        "nano_banana_3": "requested model_profile mismatch",
+        "nano_banana_3_edit": "required capabilities unavailable: text_to_image",
         "moss_image_edit": "required capabilities unavailable: text_to_image"
       },
       "execution_mode": "GENERATE",

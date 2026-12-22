@@ -29,6 +29,16 @@ asset_class_contracts:
         - 1920
         - 1080
         human_review_required: true
+      nano_banana_3_edit:
+        workflow_id: nano_banana_3_edit
+        model_profile: gemini-nano-banana-3
+        reference_input: EXACT_RGB
+        source_background: OPAQUE_REFERENCE
+        delivery: LOCAL_RESIZE_SAME_ASPECT
+        resolution:
+        - 1920
+        - 1080
+        human_review_required: true
     exclusion_policy:
       mode: POSITIVE_TEXT_INSTRUCTION_REVIEW_REQUIRED
       workflow_id: krea2_base
@@ -84,6 +94,18 @@ asset_class_contracts:
           required_capabilities:
           - image_to_image
           sources: *id001
+        nano_banana_3_edit:
+          version: 1.0.0
+          status: UNTESTED
+          style_sha256: bfa1db93af12eb2ffd5e259776fa1a61dd85970e1be969d7111bc6c6e9dc39dc
+          model_profile: gemini-nano-banana-3
+          positive:
+          - Preserve the supplied reference composition and clean semi-realistic rendering
+            except for the specified local edit.
+          negative: []
+          required_capabilities:
+          - image_to_image
+          sources: *id001
         grok_imagine:
           version: 1.0.0
           status: UNTESTED
@@ -110,6 +132,15 @@ asset_class_contracts:
       codex_imagegen:
         workflow_id: codex_imagegen
         model_profile: codex-imagegen
+        reference_input: EXACT_RGBA
+        source_background: UNIFORM_NEUTRAL
+        resolution:
+        - 1212
+        - 1300
+        human_review_required: true
+      nano_banana_3_edit:
+        workflow_id: nano_banana_3_edit
+        model_profile: gemini-nano-banana-3
         reference_input: EXACT_RGBA
         source_background: UNIFORM_NEUTRAL
         resolution:
@@ -164,6 +195,22 @@ asset_class_contracts:
           status: UNTESTED
           style_sha256: 141f12de1e90ef52b3dc3f6a7d820cab25f47a898e7077e6c7ad93ea5463c168
           model_profile: codex-imagegen
+          positive:
+          - Match the supplied reference rendering style exactly; do not restyle or
+            redesign the character.
+          negative: []
+          required_capabilities:
+          - image_to_image
+          - character_reference
+          sources:
+          - url: https://drive.google.com/file/d/1-77-LRqbHFDgkaG_GBLoqG_Zx9PYPPf0/view
+            description: Same project portrait style; explicit Codex reference-edit
+              extension authorized 2026-10-30, not art approval.
+        nano_banana_3_edit:
+          version: 1.0.0
+          status: UNTESTED
+          style_sha256: 141f12de1e90ef52b3dc3f6a7d820cab25f47a898e7077e6c7ad93ea5463c168
+          model_profile: gemini-nano-banana-3
           positive:
           - Match the supplied reference rendering style exactly; do not restyle or
             redesign the character.

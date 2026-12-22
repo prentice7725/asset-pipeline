@@ -39,6 +39,7 @@
 | 워크플로 | `max_reference_images` |
 | --- | --- |
 | `moss_image_edit` | 4 |
+| `nano_banana_3_edit` (유료) | 14 (실제 생성은 1장 편집만 확인, 여러 장은 검증 전) |
 | `codex_imagegen`, `grok_imagine` | 1 (여러 장 첨부는 검증 전) |
 | 텍스트 전용 워크플로 | 0 |
 

@@ -143,6 +143,17 @@ models:
     source_kind: LOCAL_CONFIG
     author_claims: []
     art_quality: UNKNOWN
+  gemini-nano-banana-3:
+    family: Nano Banana
+    variant: gemini-nano-banana-3
+    workflows: [nano_banana_3, nano_banana_3_edit]
+    status: EXPERIMENTAL
+    local_installation: NOT_PROBED_THIS_SESSION
+    license_review: REQUIRED
+    source: https://ai.google.dev/gemini-api/docs/image-generation
+    source_kind: MODEL_AUTHOR
+    author_claims: []
+    art_quality: UNKNOWN
   grok-imagine:
     family: Grok Imagine
     variant: CLI provider unspecified model
