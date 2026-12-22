@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — rfxgen 버전 확인 제한, 2026-12-22
+
+- rfxgen 버전 확인 제한을 10초에서 다른 CLI와 같은 45초로 늘렸다. PC가 바쁠 때 버전이 빈 값으로 기록되던 문제를 줄인다.
+
 ## Unreleased — 머리카락 틈 누끼 개선, 2026-12-22
 
 - 로컬 누끼 모델을 `u2netp`에서 `isnet-anime`(Apache-2.0, `workspace/local_models/isnet-anime.onnx`, SHA-256 고정)로 바꿨다. 머리카락 사이와 광배 안쪽에 갇힌 흰 배경이 대부분 뚫린다. 자동 다운로드와 대체 모델은 없다.

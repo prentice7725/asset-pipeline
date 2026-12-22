@@ -11,6 +11,7 @@ import subprocess
 from pathlib import Path
 
 from ..providers.base import ProviderUnavailable
+from ..providers.cli_base import PROBE_TIMEOUT_SECONDS
 
 # rfxgen v5 .rfx: "rFX " + version(200) + length(96) + WaveParams(int 2개, float 22개), 리틀엔디언.
 RFX_SIZE = 104
@@ -74,7 +75,7 @@ def _run(command, *, cwd, timeout):
 def tool_version(executable, *, cwd):
     """--help 첫 줄의 버전 표기만 기록한다. 읽지 못하면 None으로 둔다(추정하지 않음)."""
     try:
-        result = _run([str(executable), '--help'], cwd=cwd, timeout=10)
+        result = _run([str(executable), '--help'], cwd=cwd, timeout=PROBE_TIMEOUT_SECONDS)
     except ValueError:
         return None
     match = re.search(r'\bv(\d+(?:\.\d+)+)\b', result.stdout + '\n' + result.stderr)
