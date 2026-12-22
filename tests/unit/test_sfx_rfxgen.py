@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from assetpipe.audio import rfxgen
 from assetpipe.audio.rfxgen import RFX_FIELDS, parse_rfx
 from assetpipe.audio.sfx import CHECKS, record_review, validate_receipt
 from assetpipe.brief import make, validate
@@ -63,6 +64,20 @@ def lab(tmp_path):
     lab = Lab()
     lab.tool()
     return lab
+
+
+# ---------- 버전 확인 ----------
+
+def test_version_check_uses_the_shared_probe_limit_and_records_none_on_timeout(tmp_path, monkeypatch):
+    limits = []
+
+    def slow(command, **kwargs):
+        limits.append(kwargs['timeout'])
+        raise rfxgen.subprocess.TimeoutExpired(command, kwargs['timeout'])
+
+    monkeypatch.setattr(rfxgen.subprocess, 'run', slow)
+    assert rfxgen.tool_version('rfxgen', cwd=tmp_path) is None
+    assert limits == [45]
 
 
 # ---------- .rfx 형식 ----------
