@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — 기준 그림 화풍과 화풍 안내, 2026-12-22
+
+- 그림 1~2장의 화풍으로 새 그림을 만드는 `krea2_style_reference`를 추가했다. `EXPERIMENTAL`·명시 선택 전용이며 기준 그림은 역할 `style`과 해시로 기록된다.
+- `assetpipe style-reference set|list|clear`로 프로젝트에 기준 그림을 등록하면 그 프로젝트의 글 요청에 자동으로 쓰인다. 그림이 바뀌거나 없으면 막고, 적용 여부와 해시를 `project_style_reference`로 남긴다.
+- `asset_route`와 `compiled_prompt.json`에 `style_notes`를 넣었다. 매체·명암·디테일 지시가 없거나 광택을 부르는 말이 있으면 알리고, 막거나 프롬프트를 바꾸지 않는다.
+- 품질 태그 없이 `safe`만 앞에 붙이는 비교용 `anima_base_plain`을 추가했다. 기존 Anima 경로는 그대로다.
+
 ## Unreleased — 3D 모델 출력 유형, 2026-12-22
 
 - `MODEL_3D` 출력 유형과 workflow `model_3d_pixal3d`를 추가했다. 앞 그림(필수)과 왼쪽·뒤·오른쪽 그림으로 GLB를 만들고, Blender로 줄여 검사와 검수표까지 남긴다. `EXPERIMENTAL`·명시 선택 전용이며 뼈대와 동작은 만들지 않는다.

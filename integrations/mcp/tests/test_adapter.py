@@ -235,3 +235,23 @@ def test_reprocess_launches_a_new_run_from_a_finished_one(adapter, monkeypatch):
         adapter.reprocess('e' * 32)
     with pytest.raises(ValueError, match='boolean'):
         adapter.reprocess(run, clean_enclosed_hair_gaps='yes')
+
+def test_registered_project_style_reaches_route_and_launch(adapter, monkeypatch, tmp_path):
+    from PIL import Image
+    from assetpipe import style_references
+    inside = adapter.output / 'style.png'
+    Image.new('RGB', (64, 64), (200, 60, 40)).save(inside)
+    style_references.register(adapter.style_book, 'game', [inside], ROOT)
+    value = {**brief(), 'project_id': 'game'}
+    assert adapter.route(value)['project_style_reference']['status'] == 'APPLIED'
+    commands = []
+    monkeypatch.setattr(subprocess, 'Popen', lambda command, **k: commands.append(command) or type('P', (), {'pid': 1})())
+    launched = adapter.generate(brief=value)
+    assert launched['workflow_id'] == 'krea2_style_reference'
+    assert launched['project_style_reference']['images'][0]['path'] == str(inside)
+    assert commands[0][commands[0].index('--style-references') + 1] == str(adapter.style_book)
+    outside = tmp_path / 'outside.png'
+    Image.new('RGB', (64, 64)).save(outside)
+    style_references.register(adapter.style_book, 'game', [outside], ROOT)
+    with pytest.raises(ValueError, match='outside'):
+        adapter.route(value)

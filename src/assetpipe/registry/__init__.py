@@ -119,6 +119,18 @@ def _normalize_api_entry(key, item, root, registry_version):
     _require_real_evidence(key, item, root)
 
 
+def _check_reference_role(key, item, workflow):
+    """``reference_role: STYLE``: the images set the style only, so the entry is not an edit or identity route."""
+    role = item.get('reference_role', 'SOURCE')
+    if role not in ('SOURCE', 'STYLE'):
+        raise ValueError(f'reference_role must be SOURCE or STYLE: {key}')
+    capabilities = item['capabilities']
+    if (role == 'STYLE') != bool(capabilities.get('style_reference')):
+        raise ValueError(f'reference_role STYLE and the style_reference capability go together: {key}')
+    if role == 'STYLE' and ('input_image' not in workflow.bindings or capabilities.get('character_reference')
+                            or capabilities.get('image_to_image')):
+        raise ValueError(f'A style reference workflow takes an input image and is not an edit workflow: {key}')
+
 def _require_real_evidence(key, item, root):
     # 실제 생성이 검증되지 않은 provider는 자동 라우팅 대상(ACTIVE)이 될 수 없다.
     if item['status'] == 'ACTIVE':
@@ -196,6 +208,7 @@ def load_registry(root):
         item['version'] = workflow.version
         # The edit source plus each extra reference slot the graph declares; 0 when it takes no image.
         item['max_reference_images'] = (1 + len(workflow.reference_slots)) if 'input_image' in workflow.bindings else 0
+        _check_reference_role(key, item, workflow)
         # 기존 평면 키를 엔진별 backend 구조로도 노출한다. 기존 키는 그대로 유지한다.
         item.setdefault('backend', {'workflow_file': item['workflow_file'], 'workflow_name': item['workflow_name']})
         if item['status'] == 'VALIDATED':

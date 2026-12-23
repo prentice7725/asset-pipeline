@@ -68,7 +68,7 @@ def capabilities(root, run_roots=()):
         'providers': ['comfyui', 'aseprite', 'codex_cli', 'grok_cli', 'gemini_api'], 'provider_readiness': readiness, 'external_cli_workflows': external,
         'optional_recovery': {'pixel_art_fixer': 'OPTIONAL_RECOVERY_NOT_AUTO_DISPATCHED'},
         'environment_readiness': environment,
-        'limitations': ['MODEL_3D (model_3d_pixal3d) is EXPERIMENTAL; request it by workflow id with allow_experimental. It needs a front image (left, back and right are optional), Blender, and most of the free RAM and VRAM; no rig or animation', 'gemini_api (nano_banana_3, nano_banana_3_edit) is EXPERIMENTAL and charged per call: get the user\'s OK before spending, then request it by workflow id with allow_experimental. Prompts and reference images are sent to Google; the output size tier follows constraints.resolution and the estimated price is recorded in the run', 'codex_cli/grok_cli are EXPERIMENTAL, NONPIXEL_IMAGE only; request them by workflow id with allow_experimental. Seed and native negative prompts are unsupported; exact size and transparency come from local delivery after generation; no automatic fallback between providers', 'krea2_pixel64 (VALIDATED, PIXEL_STATIC 64x64) needs the repository DoRA node installed in ComfyUI and is requested by workflow id; the opaque master and its transparent copy are candidates', 'Every finished output is a candidate whatever its checks say (they are reported in technical_qa); a person adopts or rejects files with `assetpipe adopt|reject FILE --reason ...`, and result_v1.review shows the decision', 'moss_image_edit: expression-only edits often change the face and the clothing, hair or skin color (13 recorded runs, 2026-12-16); compare every result with its source', 'BGM (audio_yue2_bgm) is EXPERIMENTAL; request it by workflow id with allow_experimental. Instrumental by default', 'SFX synth (sfx_rfxgen) is EXPERIMENTAL; it renders an explicit hash-pinned rfxgen .rfx (brief synth object, workflow id, allow_experimental) and never interprets prompts']}
+        'limitations': ['MODEL_3D (model_3d_pixal3d) is EXPERIMENTAL; request it by workflow id with allow_experimental. It needs a front image (left, back and right are optional), Blender, and most of the free RAM and VRAM; no rig or animation', 'gemini_api (nano_banana_3, nano_banana_3_edit) is EXPERIMENTAL and charged per call: get the user\'s OK before spending, then request it by workflow id with allow_experimental. Prompts and reference images are sent to Google; the output size tier follows constraints.resolution and the estimated price is recorded in the run', 'codex_cli/grok_cli are EXPERIMENTAL, NONPIXEL_IMAGE only; request them by workflow id with allow_experimental. Seed and native negative prompts are unsupported; exact size and transparency come from local delivery after generation; no automatic fallback between providers', 'krea2_pixel64 (VALIDATED, PIXEL_STATIC 64x64) needs the repository DoRA node installed in ComfyUI and is requested by workflow id; the opaque master and its transparent copy are candidates', 'Every finished output is a candidate whatever its checks say (they are reported in technical_qa); a person adopts or rejects files with `assetpipe adopt|reject FILE --reason ...`, and result_v1.review shows the decision', 'krea2_style_reference is EXPERIMENTAL; request it by workflow id with allow_experimental. One or two reference images set the style only; the prompt describes the subject, and identity is not kept', 'moss_image_edit: expression-only edits often change the face and the clothing, hair or skin color (13 recorded runs, 2026-12-16); compare every result with its source', 'BGM (audio_yue2_bgm) is EXPERIMENTAL; request it by workflow id with allow_experimental. Instrumental by default', 'SFX synth (sfx_rfxgen) is EXPERIMENTAL; it renders an explicit hash-pinned rfxgen .rfx (brief synth object, workflow id, allow_experimental) and never interprets prompts']}
 
 def build_brief(*, request_text, output_class, asset_id='asset', source_documents=(), reference_image=None, prepared_brief=None, workflow_id=None):
     if prepared_brief is not None:
@@ -109,8 +109,28 @@ def route_brief(brief, root, resolver=None):
         except ValueError as exc:
             missing.append(str(exc))
         decision = {**decision, 'max_reference_images': selected['max_reference_images']}
+    if selected is not None and brief['output_class'] == 'NONPIXEL_IMAGE':
+        # Advice for the brief's author before anything is generated; it never blocks.
+        from .prompts import from_brief
+        from .prompts.style_notes import style_notes
+        spec = from_brief(brief)
+        notes = style_notes(brief, selected, spec, style_covered='style_selection' in decision,
+                            instructed_exclusions=spec['negative'] if 'exclusion_handling' in decision else ())
+        if notes:
+            decision = {**decision, 'style_notes': notes}
     return {**decision, 'status': 'BLOCKED' if missing else 'ROUTED', 'selected_pipeline': brief['output_class'],
         'reason': decision['selection_reason'], 'missing_requirements': missing}
+
+def route_project_brief(brief, root, resolver=None, *, style_book=None):
+    """Apply the project's registered style references, then route. Returns ``(brief to run, decision)``."""
+    from .style_references import bind
+    try:
+        brief, note = bind(validate(brief), root, style_book)
+    except ValueError as exc:
+        return brief, {'status': 'BLOCKED', 'selected_pipeline': brief.get('output_class', 'UNKNOWN'), 'selected_workflow': None,
+                       'reason': str(exc), 'required_capabilities': [], 'missing_requirements': [str(exc)], 'fallback_candidates': []}
+    decision = route_brief(brief, root, resolver)
+    return brief, {**decision, 'project_style_reference': note} if note else decision
 
 def inspect_manifest(path, resolver=None):
     path = resolve_path(path, resolver)

@@ -5,7 +5,7 @@ models:
   anima-base:
     family: Anima
     variant: Base v1.0
-    workflows: [anima_base, anima_base_rebuilt, anima_pixelate_x4_vae]
+    workflows: [anima_base, anima_base_rebuilt, anima_base_plain, anima_pixelate_x4_vae]
     status: REGISTERED
     local_installation: NOT_PROBED_THIS_SESSION
     license_review: REQUIRED
@@ -51,6 +51,18 @@ models:
     author_claims:
       - "Maker describes Turbo as an 8-step distilled inference model."
       - "Official prompting guide recommends natural language with clear subject and composition."
+    art_quality: UNKNOWN
+  krea2-style-reference:
+    family: Krea2
+    variant: Turbo FP8 + ostris style reference LoRA, 1-2 style images
+    workflows: [krea2_style_reference]
+    status: EXPERIMENTAL
+    local_installation: NOT_PROBED_THIS_SESSION
+    license_review: REQUIRED
+    source: https://huggingface.co/ostris/krea2_turbo_style_reference
+    source_kind: COMMUNITY_AUTHOR
+    author_claims:
+      - "Author states the LoRA renders the prompt in the style of a reference image and was trained for 1-2 references."
     art_quality: UNKNOWN
   krea2-raw:
     family: Krea2

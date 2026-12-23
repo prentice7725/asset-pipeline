@@ -41,6 +41,7 @@
 | `moss_image_edit` | 4 |
 | `nano_banana_3_edit` (유료) | 14 (실제 생성은 1장 편집만 확인, 여러 장은 검증 전) |
 | `codex_imagegen`, `grok_imagine` | 1 (여러 장 첨부는 검증 전) |
+| `krea2_style_reference` | 2 (편집이 아니라 화풍 기준, [STYLE_REFERENCE](STYLE_REFERENCE.md)) |
 | 텍스트 전용 워크플로 | 0 |
 
 MCP에서 허용 루트 밖 경로는 `asset_route` 호출 자체가 오류로 거부됩니다(BLOCKED 응답이 아님).

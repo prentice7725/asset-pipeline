@@ -107,6 +107,13 @@ Aseprite 위치는 `ASEPRITE_PATH` 환경변수로도 지정할 수 있습니다
 assetpipe create --type nonpixel-image --project game-a --asset-id scout --workflow anima_base --preset smoke --seed 101 --prompt "fantasy scout, short brown hair, blue cloak, light armor, dagger"
 ```
 
+마음에 드는 그림을 프로젝트의 기준 그림으로 등록하면, 다음부터 그 프로젝트의 그림은 같은 화풍으로 나옵니다
+([자세히](docs/factory/STYLE_REFERENCE.md)):
+
+```powershell
+assetpipe style-reference set <고른 그림.png> --project game-a
+```
+
 효과음 후보 하나(3초):
 
 ```powershell

@@ -44,7 +44,10 @@ def _route_bound(brief, registry, root, menu_decision=None):
         raise ValueError('Explicit workflow conflicts with requested model_profile')
     tags = set(preferences.get('tags', [])) | {brief['asset_type']}
     required = []
-    required.append(('synth_params' if brief.get('synth') else 'text_to_audio') if brief['output_class'] == 'SFX' else 'text_to_music' if brief['output_class'] == 'BGM' else 'multi_view_to_3d' if brief['output_class'] == 'MODEL_3D' else 'character_reference' if brief['source']['type'] == 'REFERENCE_IMAGE' else 'text_to_image')
+    # Only a workflow asked for by id can read the images as style references; otherwise they are edit sources.
+    style_reference = registry.get(requested, {}).get('reference_role') == 'STYLE'
+    reference_capability = 'style_reference' if style_reference else 'character_reference'
+    required.append(('synth_params' if brief.get('synth') else 'text_to_audio') if brief['output_class'] == 'SFX' else 'text_to_music' if brief['output_class'] == 'BGM' else 'multi_view_to_3d' if brief['output_class'] == 'MODEL_3D' else reference_capability if brief['source']['type'] == 'REFERENCE_IMAGE' else 'text_to_image')
     if brief['output_class'] in {'SFX', 'BGM'} and brief['source']['type'] == 'REFERENCE_IMAGE':
         raise ValueError(f"{brief['output_class']} workflow supports text only")
     if brief['constraints']['transparency'] is True and brief['output_class'] == 'NONPIXEL_IMAGE':
@@ -155,6 +158,8 @@ def _route_bound(brief, registry, root, menu_decision=None):
                              else 'ACTIVE capability match, tags, priority'),
         'fallback_candidates': [row[0] for row in candidates[1:]], 'rejected_candidates': rejections,
         'execution_mode': 'GENERATE', 'required_capabilities': required}
+    if image_count and item.get('reference_role') == 'STYLE':
+        decision['reference_role'] = 'STYLE'
     if instruction_review_allowed(brief, style, key):
         decision['exclusion_handling'] = {'mode': 'POSITIVE_TEXT_INSTRUCTION_REVIEW_REQUIRED',
             'native_negative_supported': bool(item['capabilities'].get('negative_prompt')),

@@ -58,6 +58,11 @@ Write the existing structured PromptSpec fields: `subject`, `pose`, `composition
 `negative`. Let the registered compiler render the model dialect; do not write or
 patch provider graph JSON or bypass the compiler.
 
+`asset_route` may return `style_notes` (missing medium, shading method or detail focus; gloss words; exclusions
+that Krea2 only reads as text). Before generating, fill each gap from the project sources or as a `DERIVED` choice,
+or leave it if intended. Name the medium, line, shading steps, where detail gathers and what stays simple, three or
+four colors, and source-backed facial features. The notes are word matches, not a judgment of the image.
+
 - Put only the source-defined subject name/class in `subject` where possible.
 - Put the selected action in `pose`; spatial placement, framing and focal priority
   in `composition`; required scene objects and landmarks in `environment`.

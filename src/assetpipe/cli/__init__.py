@@ -39,6 +39,17 @@ def main(argv=None):
         decide.add_argument('--ledger', type=Path, help='Adoption ledger (default: workspace/adoptions.jsonl)')
     adoptions = commands.add_parser('adoptions', help='List adoption decisions')
     adoptions.add_argument('--ledger', type=Path, help='Adoption ledger (default: workspace/adoptions.jsonl)')
+    style_reference = commands.add_parser('style-reference', help="Register the one or two images a project's text briefs are drawn in the style of")
+    style_reference_commands = style_reference.add_subparsers(dest='style_reference_command', required=True)
+    for name, text in (('set', 'Pin images for a project (replaces the earlier ones)'), ('clear', 'Stop using them'), ('list', 'Show what is registered')):
+        sub = style_reference_commands.add_parser(name, help=text)
+        if name == 'set':
+            sub.add_argument('images', type=Path, nargs='+', help='One or two PNG/JPEG/WebP files')
+        if name != 'list':
+            sub.add_argument('--project', required=True, help='project_id the briefs carry')
+            sub.add_argument('--asset-type', help='Only for briefs of this asset_type (default: every asset type of the project)')
+            sub.add_argument('--by', default='user', help='Who chose the images (default: user)')
+        sub.add_argument('--book', type=Path, help='Registration file (default: workspace/style_references.jsonl)')
     audio_review = commands.add_parser('sfx-review',help='Record explicit listening observations; no generation or game approval')
     audio_review.add_argument('--run',required=True,type=Path)
     audio_review.add_argument('--review',required=True,type=Path)
@@ -210,6 +221,7 @@ def main(argv=None):
     run.add_argument('--workflow')
     run.add_argument('--style-id', help='Style Catalog/Project Style Pack ID (NONPIXEL_IMAGE)')
     run.add_argument('--model-profile', help='Explicit configured model profile')
+    run.add_argument('--style-references', type=Path, help='Project style image registrations (default: workspace/style_references.jsonl)')
     run.add_argument('--preset')
     run.add_argument('--seed', type=int, help='ComfyUI only; external providers (codex_cli, grok_cli, gemini_api) record seed as unsupported')
     run.add_argument('--allow-experimental', action='store_true', help='Allow an EXPERIMENTAL workflow that was requested explicitly by --workflow')
@@ -266,6 +278,17 @@ def main(argv=None):
             else:
                 print(json.dumps(adoption.decide(book, args.file, 'ADOPTED' if args.command == 'adopt' else 'REJECTED',
                                                  reason=args.reason, by=args.by, run=args.run), ensure_ascii=False, indent=2))
+            return 0
+        if args.command == 'style-reference':
+            from .. import style_references
+            book = args.book or args.root / style_references.DEFAULT
+            if args.style_reference_command == 'set':
+                result = style_references.register(book, args.project, args.images, args.root, asset_type=args.asset_type, by=args.by)
+            elif args.style_reference_command == 'clear':
+                result = style_references.clear(book, args.project, asset_type=args.asset_type, by=args.by)
+            else:
+                result = list(style_references.current(book).values())
+            print(json.dumps(result, ensure_ascii=False, indent=2))
             return 0
         if args.command == 'sfx-library':
             from ..audio import rfx_library
@@ -445,7 +468,8 @@ def main(argv=None):
                 write(args.output, brief)
         elif args.command == 'compile-prompt':
             from ..prompts import compile_prompt, workflow_values
-            brief = load(args.brief)
+            from ..style_references import DEFAULT as style_book, bind
+            brief, _ = bind(load(args.brief), args.root, args.root / style_book)
             registry = load_registry(args.root)
             workflow = registry[route(brief, registry)['selected_workflow']]
             compiled = compile_prompt(brief, workflow, args.root)
@@ -464,7 +488,11 @@ def main(argv=None):
                 write(args.output, report)
             print(json.dumps(report, indent=2, ensure_ascii=False))
         elif args.command == 'route':
-            decision = route(load(args.brief), load_registry(args.root))
+            from ..style_references import DEFAULT as style_book, bind
+            brief, note = bind(load(args.brief), args.root, args.root / style_book)
+            decision = route(brief, load_registry(args.root))
+            if note:
+                decision['project_style_reference'] = note
             write(args.output, decision)
             print(json.dumps(decision, indent=2))
         elif args.command == 'reprocess':
@@ -561,6 +589,9 @@ def main(argv=None):
                 if 'palette' in brief.get('unspecified_elements', []):
                     brief['unspecified_elements'].remove('palette')
             extra = {'palette_source': palette_source} if palette_source is not None else {}
+            if brief['output_class'] == 'NONPIXEL_IMAGE':
+                from ..style_references import DEFAULT as style_book
+                extra['style_book'] = args.style_references or args.root / style_book
             print(create(brief, args.root, args.output, args.seed, **extra))
         return 0
     except Exception as exc:

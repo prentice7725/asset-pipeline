@@ -14,6 +14,7 @@ Evidence records that code or configuration still reads are in [docs/evidence](.
 | Pixel64 agent edits in Aseprite, human approval | [PIXEL64_AGENT_EDIT.md](PIXEL64_AGENT_EDIT.md) |
 | Reference edits (expression, pose, cleanup, local fixes) | [IDENTITY_VARIANT.md](IDENTITY_VARIANT.md) |
 | Multi-reference edits (MOSS-Image) | [MULTI_REFERENCE_EDIT.md](MULTI_REFERENCE_EDIT.md) |
+| Style from one or two reference images (Krea-2 Style Reference) | [STYLE_REFERENCE.md](STYLE_REFERENCE.md) |
 | Still and audio factory requests | [FACTORY_EXECUTION.md](FACTORY_EXECUTION.md) |
 | SFX receipts and listening review | [M31_SFX_OFFLINE.md](M31_SFX_OFFLINE.md) |
 
