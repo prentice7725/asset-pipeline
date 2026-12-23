@@ -57,6 +57,33 @@ def test_style_from_elsewhere_silences_only_the_missing_notes(registry):
     assert codes(b, registry['krea2_style_reference']) == ['GLOSS_TERMS']
 
 
+BACKGROUND = ['LIGHT_SOURCE_MISSING', 'CAMERA_MISSING', 'FOREGROUND_MISSING']
+SCENE = ('An empty waiting room at nine in the morning, seen from standing eye height beside the last bench. One light source: '
+         'hard sun through a tall window on the left. Near: a dark bench back cropped by the left edge. ')
+
+
+def test_backgrounds_also_need_a_light_a_viewpoint_and_something_near(registry):
+    listed = brief('An empty waiting room, wooden benches, tall windows with morning light, potted plants, a wall clock. ' + DIRECTED)
+    assert codes(listed, registry['krea2_base']) == []
+    for kind in ('background', 'environment'):
+        listed['asset_type'] = kind
+        assert codes(listed, registry['krea2_base']) == BACKGROUND
+        assert codes(listed, registry['krea2_base'], style_covered=True) == BACKGROUND
+    scene = brief(SCENE + DIRECTED)
+    scene['asset_type'] = 'background'
+    assert codes(scene, registry['krea2_base']) == []
+    scene['prompt'] = '빈 대기실. 눈높이 시점, 왼쪽 창에서 들어오는 아침 빛, 앞쪽에 의자 등받이. 과슈, 명암 두 단계, 벽은 단순하게.'
+    assert codes(scene, registry['krea2_base']) == []
+
+
+def test_background_notes_never_block_or_change_the_prompt():
+    b = brief('An empty waiting room.')
+    b['asset_type'] = 'background'
+    decision = route_brief(b, ROOT)
+    assert decision['status'] == 'ROUTED' and [n['code'] for n in decision['style_notes']] == MISSING + BACKGROUND
+    assert b['prompt'] == 'An empty waiting room.'
+
+
 def test_edits_and_other_outputs_get_no_notes(registry):
     b = brief('Change only the expression to a glossy smile.')
     b['source'] = {'type': 'REFERENCE_IMAGE', 'paths': ['source.png'], 'references': []}

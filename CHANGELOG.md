@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — 배경 화풍 안내, 2026-12-23
+
+- 배경 Brief(`asset_type`이 `background`, `environment`, `location`, `scene`)에 주된 빛, 시점, 가까이 놓인 것이 없으면 `style_notes`로 알린다. 막거나 프롬프트를 바꾸지 않는다.
+- 화풍 안내에 배경 쓰는 법과 비교 결과를 넣고, 배경용 기준 그림을 따로 등록하라던 권고를 시험 결과에 맞게 고쳤다.
+
 ## Unreleased — 기준 그림 화풍과 화풍 안내, 2026-12-22
 
 - 그림 1~2장의 화풍으로 새 그림을 만드는 `krea2_style_reference`를 추가했다. `EXPERIMENTAL`·명시 선택 전용이며 기준 그림은 역할 `style`과 해시로 기록된다.
