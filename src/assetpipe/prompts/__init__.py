@@ -306,6 +306,11 @@ def compile_spec(brief, workflow, root, spec, *, preserve_case=False, style_cont
         result['style_contract_review'] = style_contract_review_template(style_contract)
     if instruction_review:
         result['exclusion_review'] = review_template(negative_items)
+    from .style_notes import style_notes
+    notes = style_notes(brief, workflow, spec, style_covered=bool(style_context),
+                        instructed_exclusions=negative_items if instruction_review else ())
+    if notes:
+        result['style_notes'] = notes
     if delivery:
         result['delivery_profile'] = delivery
     if delivery and delivery['operation'] != RESIZE:

@@ -12,6 +12,7 @@ def reference_inputs(brief, workflow=None):
     references, in order. The count includes the source and may not exceed the workflow's
     ``max_reference_images`` (1 without a workflow). Each file must be a readable PNG/JPEG/WebP.
     Returns one row per image (order, role, path, sha256), or None for a non-reference brief.
+    A ``reference_role: STYLE`` workflow has no edit source: every image is recorded as ``style``.
     """
     if brief['source']['type'] != 'REFERENCE_IMAGE':
         return None
@@ -26,6 +27,7 @@ def reference_inputs(brief, workflow=None):
     if 1 + len(extra) > limit:
         raise ValueError(f'REFERENCE_COUNT_UNSUPPORTED: {1 + len(extra)} images supplied; '
                          f'the workflow accepts at most {limit} including the edit source')
+    style = (workflow or {}).get('reference_role') == 'STYLE'
     rows = []
     for order, value in enumerate([*paths, *extra]):
         reference = Path(value)
@@ -39,7 +41,7 @@ def reference_inputs(brief, workflow=None):
             raise ValueError(f'REFERENCE_FORMAT_UNSUPPORTED: reference image {order} is not a readable image') from None
         if kind not in REFERENCE_FORMATS:
             raise ValueError(f'REFERENCE_FORMAT_UNSUPPORTED: {kind} reference images are not supported')
-        rows.append({'order': order, 'role': 'source' if order == 0 else 'reference', 'path': str(reference.resolve()),
+        rows.append({'order': order, 'role': 'style' if style else 'source' if order == 0 else 'reference', 'path': str(reference.resolve()),
                      'sha256': hashlib.sha256(reference.read_bytes()).hexdigest()})
     return rows
 

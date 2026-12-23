@@ -23,6 +23,16 @@ profiles:
       - https://huggingface.co/circlestone-labs/Anima
     notes: Official-guidance rebuild; experimental until real-generation validation.
 
+  anima-base-plain:
+    prompt_adapter: anima_hybrid
+    style_dialect: anima_hybrid_v3
+    positive_prefix: [safe]
+    negative_prefix: [worst quality, low quality, score_1, score_2, score_3, artist name, blurry, jpeg artifacts, chromatic aberration]
+    defaults: {}
+    sources:
+      - https://huggingface.co/circlestone-labs/Anima
+    notes: anima-base-rebuilt without the positive quality and score tags, for comparing the default look. In a local A/B on 2026-12-22 dropping the tags alone changed little; stated line, paint and detail direction changed a lot.
+
   anima-turbo:
     prompt_adapter: anima_hybrid
     style_dialect: anima_hybrid_v3

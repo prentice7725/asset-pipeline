@@ -258,7 +258,13 @@ assetpipe reprocess --run <run 폴더> --clean-enclosed-hair-gaps
 편집 원본의 비율이 요청과 1% 넘게 다르면 과금 전에 라우터가 `DELIVERY_ASPECT_MISMATCH`로 차단합니다.
 편집기가 비율을 바꿔 돌려주면 한 번 호출한 뒤 같은 코드로 실패하고 원본 출력은 증거로 남습니다(재시도 없음).
 
+그림 1~2장의 화풍으로 새 그림을 만들려면 `--workflow krea2_style_reference --allow-experimental --reference <그림>`을 씁니다.
+편집이 아니라 화풍만 따라갑니다. `assetpipe style-reference set <그림> --project <프로젝트>`로 등록해 두면 그 프로젝트의
+글 요청에 자동으로 쓰입니다([STYLE_REFERENCE](factory/STYLE_REFERENCE.md)).
+
 ## Asset Brief와 공통 프롬프트
+
+AI 티를 줄이는 화풍 지시와 `style_notes` 안내의 뜻은 [화풍 지시 쓰는 법](style/STYLE_DIRECTION_GUIDE.md)에 있습니다.
 
 입력은 [Asset Brief 스키마](../schemas/asset_brief.schema.json)를 통과합니다. 프로젝트·애셋 ID, 목적, 출처, 캐릭터 정본 특징, 제약, workflow 선호, 금지 요소와 미정 항목을 기록합니다.
 

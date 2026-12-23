@@ -15,4 +15,9 @@ prompts are unavailable there; forbidden elements go in as natural-language inst
 Gemini API workflows (nano_banana_3 for text, nano_banana_3_edit for one edit source plus up to 13 references) follow the
 same rules and are charged per call. Tell the user the price from asset_capabilities and get their OK before spending.
 Never ask for the API key in chat; the user sets GEMINI_API_KEY on their own computer.
+krea2_style_reference (EXPERIMENTAL, explicit_only, local) takes one or two images as style references, not as an edit
+source: the prompt describes the subject. Do not use it to keep a character's identity. Use only images the user has rights to.
+A project can have registered style images: keep `project_id` in the brief and leave the workflow unset, and the route applies
+them (`project_style_reference`: APPLIED). Naming a workflow or style skips them (NOT_APPLIED); tell the user when that happens.
+Register images only when the user picks them, with `assetpipe style-reference set <image> --project <project_id>`.
 A provider failure never falls back to another provider and is never retried automatically; report the error code.

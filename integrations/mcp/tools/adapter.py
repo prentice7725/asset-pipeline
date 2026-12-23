@@ -33,6 +33,8 @@ class Adapter:
         # The person's decisions, shared with the CLI. Default: next to the run output folder.
         self.ledger = (path.parent / values['adoption_ledger']).resolve() if values.get('adoption_ledger') \
             else self.output.parent / 'adoptions.jsonl'
+        # Registered per-project style images, kept beside the ledger the CLI uses.
+        self.style_book = self.ledger.parent / 'style_references.jsonl'
         self.resolver = RootResolver([*self.sources, self.output], base=self.root)
         self.output_resolver = RootResolver([self.output])
         self._children = {}
@@ -125,8 +127,14 @@ class Adapter:
             brief = apply(brief, views=views, **settings)
         return {'status': 'BRIEF_READY', 'brief': self.secure_brief(brief), 'review_items': brief['unspecified_elements']}
 
+    def _route(self, brief):
+        """Route as the launched CLI will, including the project's registered style images."""
+        bound, decision = api.route_project_brief(brief, self.root, self.resolver, style_book=self.style_book)
+        self.secure_brief(bound)  # Registered images must lie inside the allowed roots too.
+        return decision
+
     def route(self, brief):
-        return api.route_brief(self.secure_brief(brief), self.root, self.resolver)
+        return self._route(self.secure_brief(brief))
 
     def generate(self, *, brief=None, brief_file=None, seed=None):
         if (brief is None) == (brief_file is None):
@@ -134,12 +142,14 @@ class Adapter:
         if seed is not None and (type(seed) is not int or not 0 <= seed <= 2**64 - 1):
             raise ValueError('seed must be an unsigned 64-bit integer')
         value = self.secure_brief(load(self.source(brief_file)) if brief_file else brief)
-        decision = api.route_brief(value, self.root, self.resolver)
+        decision = self._route(value)
         if decision['status'] == 'BLOCKED':
             return self._with_runtime({**decision, 'run_id': None, 'outputs': [], 'review_items': decision['missing_requirements']})
-        extra = [] if seed is None else ['--seed', str(seed)]
-        return self._launch(value, decision['selected_workflow'],
-                            lambda brief_path: ['create', '--brief', str(brief_path)], extra)
+        extra = ['--style-references', str(self.style_book)] + ([] if seed is None else ['--seed', str(seed)])
+        response = self._launch(value, decision['selected_workflow'],
+                                lambda brief_path: ['create', '--brief', str(brief_path)], extra)
+        note = decision.get('project_style_reference')
+        return {**response, 'project_style_reference': note} if note else response
 
     def reprocess(self, run_id, clean_enclosed_hair_gaps=False):
         """Convert a finished run's kept source image again, as a new run. No generation."""

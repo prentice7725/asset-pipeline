@@ -61,13 +61,16 @@ def revalidate_static_candidate(brief, candidate, root, output):
         write(path, manifest)
     return path
 
-def create(brief, root, output=None, seed=None, *, resolver=None, clip=None, expected_workflow=None, palette_source=None):
+def create(brief, root, output=None, seed=None, *, resolver=None, clip=None, expected_workflow=None, palette_source=None, style_book=None):
     # 생성 CLI 안에서 다시 시작된 assetpipe 실행(재귀·무한 호출)은 어떤 작업도 하기 전에 거부한다.
     assert_not_nested()
     validate(brief)
     if resolver is not None:
         from ..paths import validate_references
         validate_references(brief, resolver)
+    # A project's registered style images join the brief here, so the run records what it really used.
+    from ..style_references import bind
+    brief, style_reference = bind(brief, root, style_book)
     if clip is not None and brief['output_class'] != 'SFX':
         raise ValueError('Clip metadata is only supported for SFX')
     root = Path(root).resolve()
@@ -86,6 +89,8 @@ def create(brief, root, output=None, seed=None, *, resolver=None, clip=None, exp
         'outputs': [], 'timestamps': {'started': now()}, 'status': 'RUNNING', 'game_ready': False}
     if palette_source is not None:
         manifest['palette_source'] = {k: palette_source[k] for k in ('path', 'sha256', 'format', 'color_count')}
+    if style_reference is not None:
+        manifest['project_style_reference'] = style_reference
     path = directory / 'run_manifest.json'
     error = None
     try:
@@ -94,6 +99,8 @@ def create(brief, root, output=None, seed=None, *, resolver=None, clip=None, exp
         # Keep CLI/direct execution on the same blocking preflight used by MCP (local import: api imports pipelines).
         from ..api import route_brief
         decision = route_brief(brief, root, resolver)
+        if style_reference is not None:
+            decision = {**decision, 'project_style_reference': style_reference}
         write(directory / 'route_decision.json', decision)
         if decision.get('style_selection'):
             manifest['style_selection'] = decision['style_selection']

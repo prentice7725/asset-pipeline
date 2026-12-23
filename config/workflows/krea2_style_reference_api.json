@@ -1,0 +1,345 @@
+{
+  "workflow_version": "1.0.0",
+  "description": "API form of the Comfy-Org Krea-2 Style Reference template: text to image in the style of one or two reference images. References set the style only; the prompt describes the subject and width/height set the output size. The installed fp8 checkpoint replaces the template's INT8 one. Each reference is first scaled to 1.0 MP with lanczos, because the encode node enlarges small images without smoothing and the model copies the resulting stair-stepped edges as style. The empty second slot is removed from the graph.",
+  "source_workflow": "image_krea2_turbo_int8_image_style_reference.json",
+  "source_workflow_sha256": "3e0487aeb8c160b6c38547bff3d9b6d85c8bed06bf79d185d60e94f1a560ff75",
+  "source_choices": {
+    "checkpoint": "krea2_turbo_fp8_scaled instead of krea2_turbo_int8_convrot",
+    "prompt_enhancer": "removed (off by default in the template)",
+    "reference_scaling": "added: lanczos to 1.0 MP before the encode node",
+    "image3": "removed; the LoRA was trained for 1-2 references"
+  },
+  "models": {
+    "diffusion": "krea2_turbo_fp8_scaled.safetensors",
+    "text_encoder": "qwen3vl_4b_fp8_scaled.safetensors",
+    "vae": "qwen_image_vae.safetensors",
+    "lora": "krea2_style_reference.safetensors",
+    "lora_sha256": "f50df5a9e62e4be8aa926a63dd5bb1a64770c4004f763c1208007ae13daa82b8"
+  },
+  "bindings": {
+    "prompt": {
+      "node": "52",
+      "input": "prompt",
+      "required": true
+    },
+    "seed": {
+      "node": "63",
+      "input": "noise_seed",
+      "required": true
+    },
+    "input_image": {
+      "node": "8",
+      "input": "image",
+      "required": true
+    },
+    "reference_image_1": {
+      "node": "50",
+      "input": "image"
+    },
+    "filename_prefix": {
+      "node": "9",
+      "input": "filename_prefix"
+    },
+    "lora_strength": {
+      "node": "15",
+      "input": "strength_model"
+    },
+    "width": {
+      "node": "5",
+      "input": "value"
+    },
+    "height": {
+      "node": "6",
+      "input": "value"
+    },
+    "steps": {
+      "node": "60",
+      "input": "steps"
+    },
+    "cfg": {
+      "node": "57",
+      "input": "cfg"
+    },
+    "sampler": {
+      "node": "59",
+      "input": "sampler_name"
+    },
+    "scheduler": {
+      "node": "60",
+      "input": "scheduler"
+    }
+  },
+  "reference_slots": [
+    {
+      "binding": "reference_image_1",
+      "nodes": [
+        "50",
+        "51"
+      ],
+      "detach": [
+        {
+          "node": "52",
+          "input": "image2"
+        }
+      ]
+    }
+  ],
+  "defaults": {
+    "width": 1024,
+    "height": 1024,
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler": "euler",
+    "scheduler": "simple",
+    "lora_strength": 1.0
+  },
+  "output_nodes": [
+    "9"
+  ],
+  "api_prompt": {
+    "5": {
+      "class_type": "PrimitiveInt",
+      "inputs": {
+        "value": 1024
+      }
+    },
+    "6": {
+      "class_type": "PrimitiveInt",
+      "inputs": {
+        "value": 1024
+      }
+    },
+    "8": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": "assetpipe_style_1.png"
+      }
+    },
+    "9": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "filename_prefix": "assetpipe/krea2_style_reference",
+        "images": [
+          "62",
+          0
+        ]
+      }
+    },
+    "10": {
+      "class_type": "UNETLoader",
+      "inputs": {
+        "unet_name": "krea2_turbo_fp8_scaled.safetensors",
+        "weight_dtype": "default"
+      }
+    },
+    "11": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "qwen3vl_4b_fp8_scaled.safetensors",
+        "type": "krea2",
+        "device": "default"
+      }
+    },
+    "12": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "qwen_image_vae.safetensors"
+      }
+    },
+    "13": {
+      "class_type": "ConditioningZeroOut",
+      "inputs": {
+        "conditioning": [
+          "53",
+          0
+        ]
+      }
+    },
+    "15": {
+      "class_type": "LoraLoaderModelOnly",
+      "inputs": {
+        "model": [
+          "10",
+          0
+        ],
+        "lora_name": "krea2_style_reference.safetensors",
+        "strength_model": 1.0
+      }
+    },
+    "29": {
+      "class_type": "ImageScaleToTotalPixels",
+      "inputs": {
+        "image": [
+          "8",
+          0
+        ],
+        "upscale_method": "lanczos",
+        "megapixels": 1.0,
+        "resolution_steps": 16
+      }
+    },
+    "50": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": "assetpipe_style_2.png"
+      }
+    },
+    "51": {
+      "class_type": "ImageScaleToTotalPixels",
+      "inputs": {
+        "image": [
+          "50",
+          0
+        ],
+        "upscale_method": "lanczos",
+        "megapixels": 1.0,
+        "resolution_steps": 16
+      }
+    },
+    "52": {
+      "class_type": "TextEncodeQwenImageEditPlus",
+      "inputs": {
+        "clip": [
+          "11",
+          0
+        ],
+        "vae": [
+          "12",
+          0
+        ],
+        "prompt": "",
+        "image1": [
+          "29",
+          0
+        ],
+        "image2": [
+          "51",
+          0
+        ]
+      }
+    },
+    "53": {
+      "class_type": "FluxKontextMultiReferenceLatentMethod",
+      "inputs": {
+        "conditioning": [
+          "52",
+          0
+        ],
+        "reference_latents_method": "index_timestep_zero"
+      }
+    },
+    "57": {
+      "class_type": "CFGGuider",
+      "inputs": {
+        "model": [
+          "64",
+          0
+        ],
+        "positive": [
+          "53",
+          0
+        ],
+        "negative": [
+          "13",
+          0
+        ],
+        "cfg": 1.0
+      }
+    },
+    "58": {
+      "class_type": "SamplerCustomAdvanced",
+      "inputs": {
+        "noise": [
+          "63",
+          0
+        ],
+        "guider": [
+          "57",
+          0
+        ],
+        "sampler": [
+          "59",
+          0
+        ],
+        "sigmas": [
+          "60",
+          0
+        ],
+        "latent_image": [
+          "61",
+          0
+        ]
+      }
+    },
+    "59": {
+      "class_type": "KSamplerSelect",
+      "inputs": {
+        "sampler_name": "euler"
+      }
+    },
+    "60": {
+      "class_type": "BasicScheduler",
+      "inputs": {
+        "model": [
+          "64",
+          0
+        ],
+        "scheduler": "simple",
+        "steps": 8,
+        "denoise": 1.0
+      }
+    },
+    "61": {
+      "class_type": "EmptyLatentImage",
+      "inputs": {
+        "width": [
+          "5",
+          0
+        ],
+        "height": [
+          "6",
+          0
+        ],
+        "batch_size": 1
+      }
+    },
+    "62": {
+      "class_type": "VAEDecode",
+      "inputs": {
+        "samples": [
+          "58",
+          0
+        ],
+        "vae": [
+          "12",
+          0
+        ]
+      }
+    },
+    "63": {
+      "class_type": "RandomNoise",
+      "inputs": {
+        "noise_seed": 0
+      }
+    },
+    "64": {
+      "class_type": "ModelSamplingFlux",
+      "inputs": {
+        "model": [
+          "15",
+          0
+        ],
+        "max_shift": 1.15,
+        "base_shift": 0.5,
+        "width": [
+          "5",
+          0
+        ],
+        "height": [
+          "6",
+          0
+        ]
+      }
+    }
+  }
+}
