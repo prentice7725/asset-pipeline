@@ -24,12 +24,25 @@ MISSING = (('STYLE_MEDIUM_MISSING', MEDIUM, 'No medium is named; add one, e.g. g
            ('SHADING_METHOD_MISSING', SHADING, 'No shading method is named; say how light is painted, e.g. two hard-edged shadow tones.'),
            ('DETAIL_FOCUS_MISSING', FOCUS, 'Nothing says where detail gathers and where it is left out; name the focus and what stays simple.'))
 
+# A background without these tends to come out evenly lit, head-on and filled with props.
+SCENE_TYPES = {'background', 'environment', 'location', 'scene'}
+LIGHT = (r'\blight source|\b(?:one|single|sole|main|only) (?:[\w-]+ ){0,2}(?:light|lamp|lantern|candle|sun)\b|\blit (?:[\w-]+ ){0,3}window'
+         r'|\b(?:sun|sunlight|daylight|moonlight|lamplight|light|glow)\b[^.,;]{0,40}\b(?:from|through|across|onto|falls?|falling|lying)\b'
+         r'|\b(?:back|side)-?lit\b|광원|(?:빛|햇살)이|(?:왼쪽|오른쪽|창문?|문틈)에서 (?:들어오|비치|쏟아지)')
+CAMERA = (r'\bcamera\b|\bseen (?:from|straight|diagonally)|\beye[- ](?:level|height)|\b(?:low|high|wide)[- ]angle|\btop-down|bird\W?s[- ]eye'
+          r'|\bviewpoint|\bview from|\bside view|\blooking (?:up|down|across|along|into|through|toward\w*)|-point perspective|\bdiagonal\w*'
+          r'|시점|눈높이|카메라|앵글|내려다|올려다|투시|비스듬')
+NEAR = (r'\bforeground\b|\bnear:|\bcropped by\b|\bclose to the (?:camera|viewer)|\bframed by\b|전경|근경|앞쪽|가까이|가까운')
+SCENE_MISSING = (('LIGHT_SOURCE_MISSING', LIGHT, 'No light source is named; name one main light and where it lands.'),
+                 ('CAMERA_MISSING', CAMERA, 'No viewpoint is named; say where the camera stands and which way it looks, or the view tends to be head-on.'),
+                 ('FOREGROUND_MISSING', NEAR, 'Nothing is placed near the viewer; name what is near, in the middle and far, or leave it if a flat backdrop is intended.'))
+
 
 def style_notes(brief, workflow, spec, *, style_covered=False, instructed_exclusions=()):
     """Return advisory notes for one nonpixel image brief, or an empty list.
 
     ``style_covered`` means a style catalog entry, contract or reference image already sets the style;
-    the missing-direction notes are skipped then. Edits are skipped: their prompt describes only the change.
+    the missing-direction notes are skipped then. Backgrounds also get light, camera and foreground notes. Edits are skipped: their prompt describes only the change.
     """
     if brief['output_class'] != 'NONPIXEL_IMAGE':
         return []
@@ -41,6 +54,9 @@ def style_notes(brief, workflow, spec, *, style_covered=False, instructed_exclus
     notes = []
     if not (style_covered or style_reference or spec.get('style_contract_id')):
         notes += [{'code': code, 'message': message} for code, pattern, message in MISSING
+                  if not re.search(pattern, text, re.IGNORECASE)]
+    if brief['asset_type'] in SCENE_TYPES and not spec.get('style_contract_id'):
+        notes += [{'code': code, 'message': message} for code, pattern, message in SCENE_MISSING
                   if not re.search(pattern, text, re.IGNORECASE)]
     terms = list(dict.fromkeys(m.group(0).lower() for pattern in GLOSS for m in re.finditer(pattern, text, re.IGNORECASE)))
     if terms:

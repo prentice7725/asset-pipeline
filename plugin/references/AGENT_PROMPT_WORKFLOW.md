@@ -62,6 +62,9 @@ patch provider graph JSON or bypass the compiler.
 that Krea2 only reads as text). Before generating, fill each gap from the project sources or as a `DERIVED` choice,
 or leave it if intended. Name the medium, line, shading steps, where detail gathers and what stays simple, three or
 four colors, and source-backed facial features. The notes are word matches, not a judgment of the image.
+For a background, set `asset_type` to `background` (a text-only `asset_build_brief` returns `character`). Do not list
+props: name the hour, one main light and where it lands, the viewpoint, what is near, in the middle and far, a few
+objects that identify the place, and clear floor if a character stands there. Say where rain or snow falls.
 
 - Put only the source-defined subject name/class in `subject` where possible.
 - Put the selected action in `pose`; spatial placement, framing and focal priority
