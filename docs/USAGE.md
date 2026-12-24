@@ -424,6 +424,9 @@ assetpipe pixel64-motion-approve --run workspace/m/build --reviewed-by me --reas
 
 - 영상은 로컬 ComfyUI의 MiniMax H3 R2V로 실행당 1회만 만들며, 재시도·fallback은 없습니다.
 - `--action`은 `walk`·`idle`·`attack`입니다. attack은 반복하지 않고 한 번만 재생됩니다(Godot `loop: false`, Phaser `repeat: 0`).
+- 다리 사이처럼 몸이 둘러싼 배경이 있으면 레퍼런스를 만들 때 `--backdrop auto`(또는 `magenta`·`green`·`blue`)를 줍니다. 캐릭터에 없는 색을 배경으로 써서 둘러싸인 배경까지 투명해집니다. 마스터에서 이미 둘러싸인 곳은 `--hole X,Y`(64px 좌표)로 지정한 영역만 비우고, 나머지는 `reference.json`의 `enclosed_background`에 남습니다. 기본값 `master`는 마스터 배경색을 그대로 씁니다.
+- 마스터 배경색으로 만든 영상은 둘러싸인 배경이 불투명하게 남습니다. `pixelize_report.json`의 `enclosed_background`가 프레임별 위치와 크기, 구멍인지 하이라이트인지의 힌트를 알려 줍니다.
+- `pixel64-motion-frames`는 walk와 idle(`--action idle`)에서 한 주기를 찾아 `cycle_suggestion.json`에 적고, 8프레임 제안을 접촉 시트에 별표로 표시합니다. 제안일 뿐이며 선택 파일은 사람이 씁니다. 뚜렷한 주기가 없으면 `NO_CLEAR_CYCLE`입니다.
 - `--motion-note`로 캐릭터별 지시(예: 이미 칼을 뽑아 든 상태)를 덧붙일 수 있습니다.
 - selection JSON에는 `frames`, `fps`, 선택적 `durations_ms`(프레임별 40–1000ms)와 `master_lock`을 적습니다. `master_lock`은 머리처럼 거의 움직이지 않는 영역을 승인 마스터에서 그대로 붙여 프레임마다 선이 떨리는 것을 막습니다.
 - 결과는 `REVIEW_REQUIRED`이며 Aseprite에서 사람이 확인한 뒤에만 승인합니다. 형식과 실행 기록은 [Pixel64 애니메이션 계획](factory/PIXEL64_ANIMATION.md)에 있습니다.
