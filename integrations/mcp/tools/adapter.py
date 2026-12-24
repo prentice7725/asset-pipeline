@@ -99,6 +99,9 @@ class Adapter:
         project_id = kwargs.pop('project_id', None)
         duration_seconds = kwargs.pop('duration_seconds', None)
         model_3d = kwargs.pop('model_3d', None)
+        asset_type = kwargs.pop('asset_type', None)
+        if asset_type is not None and not asset_type.strip():
+            raise ValueError('asset_type must not be empty')
         if not kwargs['request_text'].strip():
             raise ValueError('request_text must not be empty')
         if kwargs.get('output_class') is None:
@@ -113,6 +116,8 @@ class Adapter:
         brief = api.build_brief(**kwargs)
         if project_id is not None:
             brief['project_id'] = project_id
+        if asset_type is not None:
+            brief['asset_type'] = asset_type.strip()
         if duration_seconds is not None:
             if brief['output_class'] == 'BGM':
                 brief['bgm'] = {**brief.get('bgm', {}), 'duration_seconds': duration_seconds}
@@ -148,8 +153,7 @@ class Adapter:
         extra = ['--style-references', str(self.style_book)] + ([] if seed is None else ['--seed', str(seed)])
         response = self._launch(value, decision['selected_workflow'],
                                 lambda brief_path: ['create', '--brief', str(brief_path)], extra)
-        note = decision.get('project_style_reference')
-        return {**response, 'project_style_reference': note} if note else response
+        return {**response, **{key: decision[key] for key in ('project_style_reference', 'style_notes') if decision.get(key)}}
 
     def reprocess(self, run_id, clean_enclosed_hair_gaps=False):
         """Convert a finished run's kept source image again, as a new run. No generation."""

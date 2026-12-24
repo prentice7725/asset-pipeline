@@ -11,6 +11,18 @@
      "title": "Asset Id",
      "type": "string"
     },
+    "asset_type": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Asset Type"
+    },
     "duration_seconds": {
      "anyOf": [
       {
