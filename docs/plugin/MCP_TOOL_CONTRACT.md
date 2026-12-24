@@ -9,9 +9,9 @@ wrong types, unknown tools, and invalid briefs are rejected before execution.
 | Tool | Inputs | Result |
 | --- | --- | --- |
 | asset_capabilities | none | Output/input classes, ACTIVE workflows, providers, actions, recovery policy, actual environment readiness, per-provider `provider_readiness` (AVAILABLE/BLOCKED/UNAVAILABLE, no paid request) and `external_cli_workflows`. |
-| asset_build_brief | request_text; optional requested_output_type, asset_id, source_document_paths, reference_image, prepared_brief, workflow_id, project_id, duration_seconds, model_3d (MODEL_3D only: left_image, back_image, right_image and the settings in [MODEL_3D](../MODEL_3D.md); reference_image is the front) | Validated brief, BRIEF_READY, unresolved review items; BLOCKED if output type is unknown. |
+| asset_build_brief | request_text; optional requested_output_type, asset_id, source_document_paths, reference_image, prepared_brief, workflow_id, project_id, duration_seconds, asset_type (default `character`; `background` for places), model_3d (MODEL_3D only: left_image, back_image, right_image and the settings in [MODEL_3D](../MODEL_3D.md); reference_image is the front) | Validated brief, BRIEF_READY, unresolved review items; BLOCKED if output type is unknown. |
 | asset_route | brief | Pipeline/workflow, reason, required capabilities, missing requirements, fallbacks; ROUTED or BLOCKED. `style_notes` lists gaps in a nonpixel brief's art direction, and for background briefs a missing light, viewpoint or foreground (advice, never a block); `reference_role: STYLE` means the images set the style only. |
-| asset_generate | Exactly one of brief / brief_file; optional seed | Core CLI launch with run_id, RUNNING, manifest reference; missing requirements return BLOCKED without launch. |
+| asset_generate | Exactly one of brief / brief_file; optional seed | Core CLI launch with run_id, RUNNING, manifest reference, and the route's `style_notes` and `project_style_reference`; missing requirements return BLOCKED without launch. |
 | asset_reprocess | run_id; optional clean_enclosed_hair_gaps (default false) | Redoes only the local background removal of a finished NONPIXEL_IMAGE run from its kept source image, with the current model and settings, as a new run (`reprocess_of`). No generation; the earlier run is not changed. Refusals are tool errors with a `REPROCESS_*` code. |
 | asset_inspect_run | run_id; optional wait_seconds (0-45) | Read-only status, engine_status, route, workflow, manifest reference, QA summary, produced files, reviews, `error_code` and a `provider` summary for CLI-provider runs. With wait_seconds it re-reads while `result_v1.execution` is RUNNING and returns as soon as it is not, or the last reading at the deadline. |
 
@@ -25,6 +25,9 @@ a transparent delivery and `delivery_previews` its dark checkerboard previews. N
 A project may have registered style images (`assetpipe style-reference set`, stored in `style_references.jsonl` beside the
 adoption ledger). asset_route and asset_generate then draw text briefs of that `project_id` with `krea2_style_reference` and
 return `project_style_reference` with status APPLIED or NOT_APPLIED and the reason. A changed or missing image is BLOCKED.
+
+The server's instructions carry the short usage guide every connected host receives (steps, `project_id`, style images,
+`style_notes`, backgrounds), so it reaches hosts without the plugin.
 
 Responses are structuredContent objects. Details remain in manifest/file references;
 logs and raw images are not embedded. REVIEW_REQUIRED retains raw engine_status.

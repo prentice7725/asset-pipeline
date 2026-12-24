@@ -2,6 +2,8 @@
 import argparse
 import asyncio
 import os
+import sys
+from pathlib import Path
 from typing import Annotated
 from mcp.server.fastmcp import FastMCP
 from pydantic import Field
@@ -23,9 +25,29 @@ class StrictMCP(FastMCP):
         Draft202012Validator(tools[name].inputSchema).validate(arguments)
         return await super().call_tool(name, arguments)
 
+# Every connected host reads this, with or without the plugin's skill. Keep it under 2,000 characters.
+GUIDANCE = '''Makes game asset candidates: images, pixel sprites, sound, music and 3D models.
+Steps: asset_build_brief from the project's sources, asset_route, fix or accept what it reports, asset_generate, asset_inspect_run, then look at the result. Outputs are candidates; only the user adopts or rejects them.
+
+project_id: always set the project's own id. If the user registered a style image for it, text briefs are drawn in that style automatically. project_style_reference says APPLIED or NOT_APPLIED (naming a workflow or style skips it); tell the user.
+Register a style image only when the user picks one: {command} style-reference set IMAGE --project PROJECT_ID --asset-type character --book {book} (also: list, clear).
+
+style_notes are advice on gaps in the art direction. Fill them before generating unless intended. For every image name the medium, the shading method, where detail gathers and what stays simple; avoid gloss words such as cinematic, vibrant or masterpiece.
+
+Backgrounds: pass asset_type="background" (the default is character). Do not list props. Name the hour, one main light and where it lands, the viewpoint, what is near, in the middle and far, a few objects that identify the place, and clear floor if a character stands there.'''
+
+
+def guidance(adapter):
+    def shell(path):
+        # Forward slashes without quotes run in both PowerShell and bash.
+        text = Path(path).as_posix()
+        return f'"{text}"' if ' ' in text else text
+    return GUIDANCE.format(command=f'{shell(sys.executable)} -m assetpipe --root {shell(adapter.root)}', book=shell(adapter.style_book))
+
+
 def create_server(config):
     adapter = Adapter(config)
-    server = StrictMCP('Asset Pipeline', instructions='Build a source-grounded Asset Brief, route, then generate. Never bypass review gates.', log_level='WARNING')
+    server = StrictMCP('Asset Pipeline', instructions=guidance(adapter), log_level='WARNING')
     read = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)
     write = ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False)
 
@@ -35,21 +57,28 @@ def create_server(config):
         return await asyncio.to_thread(adapter.capabilities)
 
     @server.tool(annotations=read)
-    def asset_build_brief(request_text: str, requested_output_type: str | None = None, asset_id: str = 'asset', source_document_paths: list[str] | None = None, reference_image: str | None = None, prepared_brief: dict | None = None, workflow_id: str | None = None, project_id: str | None = None, duration_seconds: float | None = None, model_3d: dict | None = None) -> dict:
+    def asset_build_brief(request_text: str, requested_output_type: str | None = None, asset_id: str = 'asset', source_document_paths: list[str] | None = None, reference_image: str | None = None, prepared_brief: dict | None = None, workflow_id: str | None = None, project_id: str | None = None, duration_seconds: float | None = None, model_3d: dict | None = None, asset_type: str | None = None) -> dict:
         """Validate a brief; project canon must come from explicit source extraction, never inference.
 
+        Set project_id to the project's own id. Set asset_type to "background" for places without a subject; it
+        defaults to "character".
         MODEL_3D: reference_image is the front view; model_3d takes left_image, back_image, right_image (left is
         the character's own left side), target_triangles, texture_size, max_silhouette_difference_percent and texture_focus."""
-        return adapter.build_brief(request_text=request_text, output_class=requested_output_type, asset_id=asset_id, source_documents=source_document_paths or [], reference_image=reference_image, prepared_brief=prepared_brief, workflow_id=workflow_id, project_id=project_id, duration_seconds=duration_seconds, model_3d=model_3d)
+        return adapter.build_brief(request_text=request_text, output_class=requested_output_type, asset_id=asset_id, source_documents=source_document_paths or [], reference_image=reference_image, prepared_brief=prepared_brief, workflow_id=workflow_id, project_id=project_id, duration_seconds=duration_seconds, model_3d=model_3d, asset_type=asset_type)
 
     @server.tool(annotations=read)
     def asset_route(brief: dict) -> dict:
-        """Route without generation and report missing production requirements."""
+        """Route without generation and report missing production requirements.
+
+        Call it before asset_generate. style_notes list gaps in an image brief's art direction (advice, never a block);
+        project_style_reference says whether the project's registered style image is used."""
         return adapter.route(brief)
 
     @server.tool(annotations=write)
     def asset_generate(brief: dict | None = None, brief_file: str | None = None, seed: int | None = None) -> dict:
-        """Launch the existing assetpipe CLI; return run ID immediately and inspect its manifest later."""
+        """Launch the existing assetpipe CLI; return run ID immediately and inspect its manifest later.
+
+        Returns the same style_notes and project_style_reference as asset_route; the run has already started then."""
         return adapter.generate(brief=brief, brief_file=brief_file, seed=seed)
 
     @server.tool(annotations=write)

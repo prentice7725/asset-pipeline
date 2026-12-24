@@ -32,7 +32,7 @@
 - 캐릭터가 설 자리가 필요하면 "a clear patch of floor in the middle"처럼 적습니다. 결과는 캐릭터와 대사창을 얹어서 확인합니다.
 - 간판은 적게 넣고 "any sign is a plain colour shape"라고 적습니다. 빈 간판이 많으면 그것도 어색합니다.
 - 비나 눈은 어디에 내리는지 적습니다("rain outside the window"). 실내에 비가 내린 예가 있습니다.
-- Brief의 `asset_type`을 `background`로 적습니다. 글만으로 만든 Brief는 `character`가 되어 배경 안내가 나오지 않습니다.
+- Brief의 `asset_type`을 `background`로 적습니다(MCP는 `asset_build_brief`의 `asset_type` 인자). 적지 않으면 `character`가 되어 배경 안내가 나오지 않습니다.
 
 2026-12-23에 `krea2_base`로 장소 2곳을 조건마다 4장씩 그려 비교했습니다. 조건을 모르는 에이전트 1명이 매긴 AI 티(0~10, 낮을수록 좋음)는
 물건 나열 8.5, 화풍 문장을 더하면 4.5, 장면까지 다시 쓰면 저녁 3.8, 아침 2.8이었습니다. 화풍 문장의 효과가 가장 컸고, 장면 항목은 한꺼번에

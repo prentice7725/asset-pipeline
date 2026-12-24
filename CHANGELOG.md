@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — MCP 사용 안내, 2026-12-24
+
+- MCP 서버 안내에 제작 순서, `project_id`, 기준 그림 등록 명령, `style_notes`, 배경 요청법을 넣어 플러그인이 없는 host에도 전달한다.
+- `asset_build_brief`에 선택 인자 `asset_type`을 추가했다. `asset_generate`도 `style_notes`를 돌려준다.
+
 ## Unreleased — 배경 화풍 안내, 2026-12-23
 
 - 배경 Brief(`asset_type`이 `background`, `environment`, `location`, `scene`)에 주된 빛, 시점, 가까이 놓인 것이 없으면 `style_notes`로 알린다. 막거나 프롬프트를 바꾸지 않는다.

@@ -9,7 +9,7 @@ For isekai examiner portraits use `project_id: isekai_examiner` and
 such as `isekai-immigration` routes without project style, or blocks with
 `PROJECT_SOT_UNREGISTERED` when the contract is required.
 
-`asset_build_brief` with only `request_text` always returns `asset_type: character` and
+`asset_build_brief` with only `request_text` returns `asset_type: character` (its `asset_type` argument changes that) and
 its `project_id` argument does not add `project_contract_required`, so that Brief blocks
 with `PROJECT_ASSET_CONTRACT_UNREGISTERED: character`. Send the complete Brief as
 `prepared_brief` and pass the returned Brief to `asset_route` unchanged. Local alpha

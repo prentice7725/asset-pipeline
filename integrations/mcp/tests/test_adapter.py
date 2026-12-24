@@ -255,3 +255,32 @@ def test_registered_project_style_reaches_route_and_launch(adapter, monkeypatch,
     style_references.register(adapter.style_book, 'game', [outside], ROOT)
     with pytest.raises(ValueError, match='outside'):
         adapter.route(value)
+
+
+def test_server_guidance_reaches_hosts_and_its_command_works(adapter, tmp_path):
+    import shlex
+    from PIL import Image
+    from assetpipe.cli import main
+    from integrations.mcp.server import guidance
+    text = create_server(tmp_path / 'adapter.yaml').instructions
+    assert text == guidance(adapter) and len(text) < 2000
+    for word in ('project_id', 'asset_route', 'style_notes', 'asset_type="background"', 'only the user adopts'):
+        assert word in text
+    image = adapter.output / 'style.png'
+    Image.new('RGB', (64, 64), (200, 60, 40)).save(image)
+    line = next(line for line in text.splitlines() if ' style-reference set ' in line)
+    command = shlex.split(line.split(': ', 1)[1].split(' (also:')[0].replace('IMAGE', image.as_posix()).replace('PROJECT_ID', 'game'))
+    assert main(command[command.index('--root'):]) == 0
+    built = adapter.build_brief(request_text='fantasy scout', output_class='NONPIXEL_IMAGE', project_id='game')['brief']
+    assert adapter.route(built)['project_style_reference']['status'] == 'APPLIED'
+
+
+def test_background_brief_from_text_gets_its_notes_on_route_and_launch(adapter, monkeypatch):
+    value = adapter.build_brief(request_text='An empty waiting room.', output_class='NONPIXEL_IMAGE', asset_type='background')['brief']
+    assert value['asset_type'] == 'background'
+    notes = adapter.route(value)['style_notes']
+    assert 'LIGHT_SOURCE_MISSING' in [note['code'] for note in notes]
+    monkeypatch.setattr(subprocess, 'Popen', lambda command, **k: type('P', (), {'pid': 1})())
+    assert adapter.generate(brief=value)['style_notes'] == notes
+    with pytest.raises(ValueError, match='asset_type'):
+        adapter.build_brief(request_text='x', output_class='NONPIXEL_IMAGE', asset_type=' ')

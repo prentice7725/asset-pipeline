@@ -52,7 +52,7 @@ Project adaptations must include the registered `project_id`; set
 The isekai examiner portrait binding is `project_id: isekai_examiner`,
 `asset_type: character_portrait`; the project also registers
 `environment_background_layer`. A request_text-only `asset_build_brief` returns
-`asset_type: character`, which this project does not register: send the full Brief as
+`asset_type: character` unless you pass `asset_type`, and this project does not register `character`: send the full Brief as
 `prepared_brief`. Use the portrait subject class at `prompt_spec.subject_integrity`
 and source-defined visible parts, not a full-character framing lock. Do not mix
 the unchanged common structured STYLE-104 contract with project free-text style.
