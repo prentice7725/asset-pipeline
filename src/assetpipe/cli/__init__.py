@@ -114,6 +114,9 @@ def main(argv=None):
     motion_reference_master.add_argument('--run', type=Path, help='approval_record.json이 있는 run 또는 수정 세션 폴더')
     motion_reference_master.add_argument('--master', type=Path, help='채택 장부에서 ADOPTED인 64px PNG')
     motion_reference.add_argument('--output', required=True, type=Path, help='New directory; must not exist')
+    motion_reference.add_argument('--backdrop', default='master', choices=['master', 'auto', 'magenta', 'green', 'blue'],
+                                  help="Background of the reference: the master's own (default) or a key colour, so gaps between the legs become transparent; auto picks the key furthest from the master's colours")
+    motion_reference.add_argument('--hole', action='append', default=[], metavar='X,Y', help='With a key backdrop: seed inside an enclosed background region of the 64px master to clear')
     motion_video = commands.add_parser('pixel64-motion-video', help='Pixel64 animation: one local MiniMax H3 R2V video from a recorded reference (no retry)')
     motion_video.add_argument('--reference', required=True, type=Path, help='Folder written by pixel64-motion-reference')
     motion_video.add_argument('--output', required=True, type=Path, help='New directory; must not exist')
@@ -129,6 +132,7 @@ def main(argv=None):
     motion_frames.add_argument('--video', required=True, type=Path)
     motion_frames.add_argument('--output', required=True, type=Path, help='New directory; must not exist')
     motion_frames.add_argument('--frames', type=int, default=56, help='Number of frames to decode')
+    motion_frames.add_argument('--action', default='walk', choices=['walk', 'idle', 'attack'], help='walk and idle: also suggest one loop and star its frames; the selection stays with the reviewer')
     motion_build = commands.add_parser('pixel64-motion-build', help='Pixel64 animation: reviewed selection -> 64px frames, Pixel Gate, Aseprite and engine files (REVIEW_REQUIRED)')
     motion_build_master = motion_build.add_mutually_exclusive_group(required=True)
     motion_build_master.add_argument('--run', type=Path, help='approval_record.json이 있는 run 또는 수정 세션 폴더')
@@ -336,7 +340,8 @@ def main(argv=None):
                 asset_id = getattr(args, 'asset_id', None) or master.stem
             motion64.check_master(master, approval, adopted)
             if args.command == 'pixel64-motion-reference':
-                result = motion64.build_reference(master, args.output)
+                result = motion64.build_reference(master, args.output, backdrop=args.backdrop,
+                                                  holes=[tuple(int(v) for v in item.split(',')) for item in args.hole])
             else:
                 from .._ported.config import load_config
                 result = motion64.build_animation(master=master, approval_record=approval, adoption=adopted,
@@ -357,8 +362,14 @@ def main(argv=None):
             from ..motion.extractor import decode_direct_reference
             from ..pixel import motion64
             decode = decode_direct_reference(args.video, args.output / 'frames', args.frames - 1)
-            sheet = motion64.contact_sheet(args.output / 'frames', args.output / 'contact_sheet.png')
-            print(json.dumps({**sheet, 'decoder': decode, 'source_video_sha256': hashlib.sha256(args.video.read_bytes()).hexdigest()}, ensure_ascii=False, indent=2))
+            video_sha = hashlib.sha256(args.video.read_bytes()).hexdigest()
+            suggestion = None
+            if args.action in motion64.CYCLE_FRAMES:
+                suggestion = {**motion64.suggest_cycle(args.output / 'frames', args.action), 'source_video_sha256': video_sha}
+                (args.output / 'cycle_suggestion.json').write_text(json.dumps(suggestion, ensure_ascii=False, indent=2), encoding='utf-8')
+            marked = (suggestion or {}).get('frames', {}).get('8', ())
+            sheet = motion64.contact_sheet(args.output / 'frames', args.output / 'contact_sheet.png', marked=marked)
+            print(json.dumps({**sheet, 'cycle_suggestion': suggestion, 'decoder': decode, 'source_video_sha256': video_sha}, ensure_ascii=False, indent=2))
         elif args.command == 'pixel-transparent':
             from ..paths import RootResolver
             from ..pixel.transparent import make_transparent

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Pixel64 애니메이션 배경과 주기 제안, 2026-12-25
+
+- `pixel64-motion-reference --backdrop auto|magenta|green|blue`: 캐릭터에 없는 색을 배경으로 써서 다리 사이처럼 둘러싸인 배경도 투명하게 만든다. 마스터에서 이미 둘러싸인 곳은 `--hole X,Y`로 지정한 영역만 비운다. 기본값은 그대로 마스터 배경이다.
+- 불투명하게 남은 둘러싸인 배경을 `pixelize_report.json`과 `animation_manifest.json`에 프레임별로 보고한다. 문서에는 있었지만 보고되지 않던 항목이다.
+- `pixel64-motion-frames`가 walk·idle의 한 주기를 제안하고 접촉 시트에 표시한다. 선택은 사람이 한다.
+
 ## Unreleased — MCP 사용 안내, 2026-12-24
 
 - MCP 서버 안내에 제작 순서, `project_id`, 기준 그림 등록 명령, `style_notes`, 배경 요청법을 넣어 플러그인이 없는 host에도 전달한다.

@@ -35,9 +35,32 @@ PROMPT_FORMAT = 'H3_REF2VA_SECTIONS_V1'
 REFERENCE_SIZE = 768
 DEFAULT_TOLERANCE = 24
 WHITE_MIN = 245
+# Chroma backdrops: a colour the figure does not have, so background seen between the legs or under an arm
+# can be told from the figure. Distances are Euclidean RGB.
+KEY_COLORS = {'magenta': (255, 0, 255), 'green': (0, 255, 0), 'blue': (0, 0, 255)}
+KEY_NEAR = 90          # a video backdrop this close to a key colour counts as that key (models drift a little)
+KEY_CLEARANCE = 120    # every master colour must be at least this far from the key
+BACKDROPS = ('master', 'auto', *KEY_COLORS)
+# Loop lengths tried by suggest_cycle, in frames of the 24 fps motion video.
+CYCLE_FRAMES = {'walk': (12, 40), 'idle': (16, 44)}
+CYCLE_MIN_PAIRS = 8    # frame pairs a loop length needs before its score counts
+CYCLE_CLEAR = 0.7      # the best length must score below this share of the typical (median) score
+
+
+def _key_name(background_rgb):
+    """The key colour a backdrop is close to, or None."""
+    name = min(KEY_COLORS, key=lambda k: np.linalg.norm(np.subtract(KEY_COLORS[k], background_rgb)))
+    return name if np.linalg.norm(np.subtract(KEY_COLORS[name], background_rgb)) <= KEY_NEAR else None
+
+
+def _clearance(key, colors):
+    return float(np.sqrt(((np.asarray(colors, dtype=np.float64) - KEY_COLORS[key]) ** 2).sum(axis=1).min()))
 
 
 def _backdrop(background_rgb):
+    key = _key_name(background_rgb)
+    if key:
+        return f'a solid, flat, pure {key} backdrop, the same single colour as the background of <Picture 1>'
     if min(background_rgb) >= WHITE_MIN:
         return 'a solid, flat, pure white backdrop'
     return 'a solid, flat backdrop of the same single colour as the background of <Picture 1>'
@@ -125,9 +148,46 @@ def master_geometry(master, tolerance=DEFAULT_TOLERANCE):
             'palette': ['#%02X%02X%02X' % tuple(int(v) for v in c) for c in colors]}
 
 
-def build_reference(master, output, *, size=REFERENCE_SIZE):
+def _enclosed_regions(enclosed, rgb):
+    from ..transparent import _label4, _region
+    labels, count = _label4(enclosed)
+    return [_region(labels, i, rgb) for i in range(1, count + 1)]
+
+
+def _on_key_backdrop(rgb, backdrop, holes, tolerance=DEFAULT_TOLERANCE):
+    """The master's figure on a key colour. Background enclosed by the figure is cleared only at explicit
+    seeds, as in pixel-transparent: it may be a gap between the legs or a highlight."""
+    from ..transparent import _label4
+    background = _border_color(rgb)
+    subject = _subject(rgb, background, tolerance)
+    labels, _ = _label4(subject & ~_mask(rgb, background, tolerance))
+    for x, y in holes:
+        if not (0 <= x < rgb.shape[1] and 0 <= y < rgb.shape[0]) or not labels[y, x]:
+            raise ValueError(f'PIXEL64_MOTION_HOLE_SEED_NOT_ENCLOSED_BACKGROUND: {[x, y]}')
+    cleared = np.isin(labels, sorted({int(labels[y, x]) for x, y in holes}))
+    colors = np.unique(rgb[subject & ~cleared], axis=0)
+    if not len(colors):
+        raise ValueError('PIXEL64_MOTION_MASTER_EMPTY: master has no subject pixels')
+    key = max(KEY_COLORS, key=lambda k: _clearance(k, colors)) if backdrop == 'auto' else backdrop
+    if _clearance(key, colors) < KEY_CLEARANCE:
+        raise ValueError(f'PIXEL64_MOTION_BACKDROP_CONFLICT: the master has colours close to {key}; '
+                         'choose another --backdrop or keep the master background')
+    out = rgb.astype(np.uint8).copy()
+    out[~subject | cleared] = KEY_COLORS[key]
+    left = (labels > 0) & ~cleared
+    return out, {'backdrop': key, 'cleared_holes': [[int(x), int(y)] for x, y in holes],
+                 'enclosed_background': _enclosed_regions(left, rgb)}
+
+
+def build_reference(master, output, *, size=REFERENCE_SIZE, backdrop='master', holes=()):
     """Nearest-neighbour integer upscale of the approved opaque master for the video model's reference image.
-    The master keeps its own background colour, recorded so the prompt can describe the same backdrop."""
+    ``backdrop`` 'master' keeps the master's own background; a key colour ('auto' picks the one furthest from
+    the master's colours) replaces it. The colour used is recorded so the prompt can describe it."""
+    if backdrop not in BACKDROPS:
+        raise ValueError(f'PIXEL64_MOTION_BACKDROP: backdrop must be one of {list(BACKDROPS)}')
+    holes = [tuple(int(v) for v in seed) for seed in holes]
+    if holes and backdrop == 'master':
+        raise ValueError('PIXEL64_MOTION_HOLE_NEEDS_KEY: --hole only applies to a key --backdrop')
     with Image.open(master) as image:
         if image.convert('RGBA').getchannel('A').getextrema()[0] < 255:
             # convert('RGB') would expose whatever colour hides under transparent pixels.
@@ -136,20 +196,65 @@ def build_reference(master, output, *, size=REFERENCE_SIZE):
     if size % source.width or size % source.height or source.width != source.height:
         raise ValueError('PIXEL64_MOTION_REFERENCE_SCALE: reference size must be an integer multiple of a square master')
     scale = size // source.width
+    placed = {'backdrop': 'master'}
+    if backdrop != 'master':
+        pixels, placed = _on_key_backdrop(np.asarray(source, dtype=np.int16), backdrop, holes)
+        source = Image.fromarray(pixels, 'RGB')
     output = Path(output).resolve()
     output.mkdir(parents=True, exist_ok=False)
     path = output / 'reference.png'
     source.resize((size, size), Image.NEAREST).save(path)
     record = {'kind': 'PIXEL64_MOTION_REFERENCE', 'master': str(Path(master).resolve()), 'master_sha256': _sha(master),
               'scale': scale, 'size': [size, size], 'resample': 'NEAREST', 'margin': 0,
-              'background_rgb': list(_border_color(np.asarray(source, dtype=np.int16))),
+              'background_rgb': list(_border_color(np.asarray(source, dtype=np.int16))), **placed,
               'reference': str(path), 'reference_sha256': _sha(path), 'created_at': now()}
     write(output / 'reference.json', record)
     return record
 
 
-def contact_sheet(frames_dir, output, *, columns=8, thumb=128):
-    """Numbered thumbnails of every decoded frame so a person can choose walk phases."""
+def suggest_cycle(frames_dir, action='walk'):
+    """One loop of a walk or idle clip, as a suggestion for the person who selects the frames.
+
+    Every loop length is scored by how much frames that far apart differ. The best length must stand clearly
+    below the usual score, otherwise nothing is suggested. The start is where the loop closes best over two
+    neighbouring frames, so position and direction of movement both match. A half step of a walk differs in
+    which leg is in front, so it scores worse than the full stride."""
+    if action not in CYCLE_FRAMES:
+        raise ValueError(f'PIXEL64_MOTION_CYCLE_ACTION: only {sorted(CYCLE_FRAMES)} loop')
+    small = []
+    for path in sorted(Path(frames_dir).glob('frame_*.png')):
+        with Image.open(path) as image:
+            small.append(np.asarray(image.convert('RGB').resize((96, 96), Image.BOX), dtype=np.float32))
+    total = len(small)
+    result = {'kind': 'PIXEL64_MOTION_CYCLE_SUGGESTION', 'action': action, 'frames_read': total,
+              'status': 'NO_CLEAR_CYCLE', 'review': 'HUMAN_REQUIRED'}
+    shortest, longest = CYCLE_FRAMES[action]
+    lags = range(shortest, min(longest, total - CYCLE_MIN_PAIRS) + 1)
+    if len(lags) < 3:
+        return result
+    difference = {lag: [float(np.abs(small[t] - small[t + lag]).mean()) for t in range(total - lag)] for lag in lags}
+    score = {lag: float(np.mean(values)) for lag, values in difference.items()}
+    typical = float(np.median(list(score.values())))
+    minima = [lag for lag in list(lags)[1:-1] if score[lag] <= score[lag - 1] and score[lag] <= score[lag + 1]]
+    if not minima or typical <= 0:
+        return result
+    best = min(score[lag] for lag in minima)
+    result['relative_score'] = round(best / typical, 3)
+    if best > CYCLE_CLEAR * typical:
+        return result
+    # Two strides score almost like one: take the shortest length that is about as good as the best.
+    length = min(lag for lag in minima if score[lag] <= best + 0.1 * (typical - best))
+    pairs = difference[length]
+    start = min(range(len(pairs) - 1), key=lambda t: pairs[t] + pairs[t + 1])
+    result.update(status='SUGGESTED', length=length, start=start,
+                  frames={str(count): [start + round(i * length / count) for i in range(count)]
+                          for count in ACTIONS[action]['counts']})
+    return result
+
+
+def contact_sheet(frames_dir, output, *, columns=8, thumb=128, marked=()):
+    """Numbered thumbnails of every decoded frame so a person can choose walk phases. ``marked`` frames
+    (a suggestion) get a green label with a star."""
     frames = sorted(Path(frames_dir).glob('frame_*.png'))
     if not frames:
         raise ValueError('PIXEL64_MOTION_NO_FRAMES')
@@ -161,7 +266,9 @@ def contact_sheet(frames_dir, output, *, columns=8, thumb=128):
             tile = image.convert('RGB').resize((thumb, thumb), Image.BILINEAR)
         x, y = (i % columns) * thumb, (i // columns) * (thumb + 16)
         sheet.paste(tile, (x, y + 16))
-        draw.text((x + 3, y + 2), str(int(path.stem.split('_')[1])), fill=(255, 255, 0))
+        number = int(path.stem.split('_')[1])
+        star = number in marked
+        draw.text((x + 3, y + 2), f'{number} *' if star else str(number), fill=(0, 255, 120) if star else (255, 255, 0))
     sheet.save(output)
     return {'contact_sheet': str(output), 'frames': len(frames)}
 
@@ -215,42 +322,72 @@ def _nearest(pixels, colors):
 CELL_CORE = 0.5   # central fraction of each source cell that votes; edges straddle neighbouring source pixels
 
 
+def _cells(shape, window, scale):
+    """(row, column, source rows, source columns) of the central area of every output pixel inside the frame."""
+    left, top, right, bottom = window
+    cell = 1.0 / scale
+    margin = cell * (1 - CELL_CORE) / 2
+    for v in range(bottom - top):
+        y0, y1 = (top + v) * cell + margin, (top + v + 1) * cell - margin
+        if y1 <= 0 or y0 >= shape[0]:
+            continue  # cell lies outside the video frame: transparent (a negative slice end would span the frame)
+        ys = slice(max(0, int(np.floor(y0))), min(shape[0], max(int(np.floor(y0)) + 1, int(np.ceil(y1)))))
+        for u in range(right - left):
+            x0, x1 = (left + u) * cell + margin, (left + u + 1) * cell - margin
+            if x1 <= 0 or x0 >= shape[1]:
+                continue
+            yield v, u, ys, slice(max(0, int(np.floor(x0))), min(shape[1], max(int(np.floor(x0)) + 1, int(np.ceil(x1)))))
+
+
 def _downsample(rgb, subject, window, scale, colors):
     """Per output pixel: opaque if most of the cell's central area is subject; colour is the most common
     master-palette colour there. Averaging whole cells mixes the video's own pixel grid into new shades."""
     left, top, right, bottom = window
-    width, height = right - left, bottom - top
-    rgba = np.zeros((height, width, 4), dtype=np.uint8)
-    cell = 1.0 / scale
-    margin = cell * (1 - CELL_CORE) / 2
-    for v in range(height):
-        y0, y1 = (top + v) * cell + margin, (top + v + 1) * cell - margin
-        if y1 <= 0 or y0 >= rgb.shape[0]:
-            continue  # cell lies outside the video frame: transparent (a negative slice end would span the frame)
-        ys = slice(max(0, int(np.floor(y0))), min(rgb.shape[0], max(int(np.floor(y0)) + 1, int(np.ceil(y1)))))
-        for u in range(width):
-            x0, x1 = (left + u) * cell + margin, (left + u + 1) * cell - margin
-            if x1 <= 0 or x0 >= rgb.shape[1]:
-                continue
-            xs = slice(max(0, int(np.floor(x0))), min(rgb.shape[1], max(int(np.floor(x0)) + 1, int(np.ceil(x1)))))
-            core = subject[ys, xs]
-            if core.size == 0 or core.mean() < 0.5:
-                continue
-            votes = np.bincount(_nearest(rgb[ys, xs][core], colors), minlength=len(colors))
-            rgba[v, u, :3] = colors[votes.argmax()]
-            rgba[v, u, 3] = 255
+    rgba = np.zeros((bottom - top, right - left, 4), dtype=np.uint8)
+    for v, u, ys, xs in _cells(rgb.shape, window, scale):
+        core = subject[ys, xs]
+        if core.size == 0 or core.mean() < 0.5:
+            continue
+        votes = np.bincount(_nearest(rgb[ys, xs][core], colors), minlength=len(colors))
+        rgba[v, u, :3] = colors[votes.argmax()]
+        rgba[v, u, 3] = 255
     return rgba
+
+
+def _covered(mask, window, scale):
+    """Output pixels whose central area is mostly ``mask``."""
+    left, top, right, bottom = window
+    out = np.zeros((bottom - top, right - left), dtype=bool)
+    for v, u, ys, xs in _cells(mask.shape, window, scale):
+        out[v, u] = mask[ys, xs].size > 0 and mask[ys, xs].mean() >= 0.5
+    return out
+
+
+def _key_subject(rgb, key, colors):
+    """Subject on a key backdrop: every pixel nearer to a master colour than to the key, wherever it lies."""
+    pixels = rgb.astype(np.int32)
+    to_key = ((pixels - np.asarray(key, dtype=np.int32)) ** 2).sum(axis=2)
+    nearest = np.full(to_key.shape, np.iinfo(np.int32).max, dtype=np.int32)
+    for color in colors:
+        np.minimum(nearest, ((pixels - color) ** 2).sum(axis=2), out=nearest)
+    return nearest < to_key
 
 
 def pixelize(frame_paths, master, output, *, tolerance=DEFAULT_TOLERANCE, action='walk'):
     """One shared transform for every frame: scale from the median subject height to the master's,
     anchor the median baseline and centre to the master's, then snap colours to the master palette.
-    Per-frame drift is measured, not corrected, so walking-in-place stays honest."""
+    Per-frame drift is measured, not corrected, so walking-in-place stays honest.
+    On a key backdrop all background is transparent, also between the legs. On any other backdrop only
+    background connected to the border is; what the figure encloses stays opaque and is reported."""
     geometry = master_geometry(master, tolerance)
     width, height = geometry['size']
     sources = [_rgb(p) for p in frame_paths]
     background = _border_color(sources[0])
-    subjects = [_subject(rgb, background, tolerance) for rgb in sources]
+    colors = _palette_rgb(geometry['palette'])
+    key = _key_name(background)
+    if key and _clearance(key, colors) < KEY_CLEARANCE:
+        key = None
+    subjects = [_key_subject(rgb, background, colors) if key else _subject(rgb, background, tolerance) for rgb in sources]
     boxes = []
     for path, subject in zip(frame_paths, subjects):
         box = _bbox(subject)
@@ -264,23 +401,26 @@ def pixelize(frame_paths, master, output, *, tolerance=DEFAULT_TOLERANCE, action
     output = Path(output).resolve()
     output.mkdir(parents=True, exist_ok=False)
     frames = []
-    colors = _palette_rgb(geometry['palette'])
     left = round(anchor_x * scale - geometry['center_x'])
     top = round(anchor_y * scale - geometry['baseline'])
     window = (left, top, left + width, top + height)
     for index, (path, rgb, subject) in enumerate(zip(frame_paths, sources, subjects)):
         rgba = _downsample(rgb, subject, window, scale, colors)
         clipped = _touches_window(subject, tuple(v / scale for v in window))
+        enclosed = [] if key else _enclosed_regions(
+            _covered(subject & ~_mask(rgb, background, tolerance), window, scale) & (rgba[..., 3] > 0), rgba[..., :3])
         # Letter names: Aseprite opens a numbered file name as a whole image sequence.
         destination = output / f'{action}_{chr(ord("a") + index)}.png'
         Image.fromarray(rgba, 'RGBA').save(destination)
         frames.append({'index': index, 'source': str(path), 'source_sha256': _sha(path), 'path': str(destination),
-                       'sha256': _sha(destination), 'source_bbox': list(boxes[index]), 'clipped': clipped})
+                       'sha256': _sha(destination), 'source_bbox': list(boxes[index]), 'clipped': clipped,
+                       'enclosed_background': enclosed})
     report = {'kind': 'PIXEL64_MOTION_PIXELIZE', 'master': str(Path(master).resolve()), 'master_sha256': _sha(master),
               'master_geometry': geometry, 'source_background_rgb': list(background), 'tolerance': tolerance,
               'transform': {'scale': scale, 'median_source_height': median_height, 'anchor_source': [anchor_x, anchor_y],
                             'window_scaled': list(window), 'resample': 'CELL_CORE_MODE', 'cell_core': CELL_CORE,
-                            'alpha': 'BORDER_CONNECTED_BACKGROUND_ONLY', 'alpha_threshold': 0.5, 'color': 'NEAREST_MASTER_PALETTE_MODE'},
+                            'key_backdrop': key, 'alpha': 'NEAREST_KEY_OR_MASTER_COLOUR' if key else 'BORDER_CONNECTED_BACKGROUND_ONLY',
+                            'alpha_threshold': 0.5, 'color': 'NEAREST_MASTER_PALETTE_MODE'},
               'frames': frames, 'measurements': measure([f['path'] for f in frames], master, tolerance),
               'review': 'HUMAN_REQUIRED', 'created_at': now()}
     write(output / 'pixelize_report.json', report)
@@ -321,6 +461,8 @@ def lock_to_master(frame_paths, master, output, *, boxes, max_shift=(3, 6)):
     that frame best. Re-pixelizing every video frame redraws parts that barely move with slightly different
     outlines and eyes; locking them to the approved master removes that flicker and keeps only the motion offset."""
     source = _master_rgba(master)
+    master_rgb = _rgb(master)
+    enclosed = (source[..., 3] > 0) & ~_mask(master_rgb, _border_color(master_rgb), DEFAULT_TOLERANCE)
     height, width = source.shape[:2]
     output = Path(output).resolve()
     output.mkdir(parents=True, exist_ok=False)
@@ -334,6 +476,8 @@ def lock_to_master(frame_paths, master, output, *, boxes, max_shift=(3, 6)):
         for box in boxes:
             x0, y0, x1, y1 = (min(v, lim) for v, lim in zip(box, (width, height, width, height)))
             patch = source[y0:y1, x0:x1]
+            # Master background enclosed by the figure comes along with the patch; counted for the reviewer.
+            patch_background = enclosed[y0:y1, x0:x1]
             best = None
             for dy in range(-max_shift[1], max_shift[1] + 1):
                 for dx in range(-max_shift[0], max_shift[0] + 1):
@@ -357,6 +501,7 @@ def lock_to_master(frame_paths, master, output, *, boxes, max_shift=(3, 6)):
             frame[keep] = before[keep]
             changed = int(np.any(frame != before, axis=2).sum())
             regions.append({'box': box, 'offset': [dx, dy], 'matched_pixels_before': best[0][0],
+                            'master_background_pixels': int((patch_background & (frame[ty0:ty0 + patch.shape[0], tx0:tx0 + patch.shape[1], 3] > 0)).sum()),
                             'replaced_pixels': changed, 'box_pixels': int(patch.shape[0] * patch.shape[1])})
         destination = output / Path(path).name
         Image.fromarray(frame, 'RGBA').save(destination)
@@ -484,14 +629,19 @@ def build_animation(*, master, approval_record=None, video, selection_path, outp
         manifest['steps'].append({'step': 'decode', 'status': 'PASS', 'decoder': decode})
         report = pixelize(paths, master, output / '020_pixel64', action=action)
         manifest['steps'].append({'step': 'pixelize', 'status': 'PASS', 'report': str(output / '020_pixel64/pixelize_report.json'),
-                                  'clipped_frames': [f['index'] for f in report['frames'] if f['clipped']]})
+                                  'clipped_frames': [f['index'] for f in report['frames'] if f['clipped']],
+                                  # Opaque background colour left inside the figure, for the reviewer (e.g. between the legs).
+                                  'enclosed_background_pixels': [sum(r['pixels'] for r in f['enclosed_background'])
+                                                                 for f in report['frames']]})
         frames = [Path(f['path']) for f in report['frames']]
         if selection['master_lock']:
             lock = lock_to_master(frames, master, output / '025_master_lock', **selection['master_lock'])
             frames = [Path(f['path']) for f in lock['frames']]
             manifest['steps'].append({'step': 'master_lock', 'status': 'PASS',
                                       'report': str(output / '025_master_lock/master_lock_report.json'),
-                                      'offsets': [[r['offset'] for r in f['regions']] for f in lock['frames']]})
+                                      'offsets': [[r['offset'] for r in f['regions']] for f in lock['frames']],
+                                      'master_background_pixels': [sum(r['master_background_pixels'] for r in f['regions'])
+                                                                   for f in lock['frames']]})
         palette = report['master_geometry']['palette']
         width, height = report['master_geometry']['size']
         gates = []

@@ -344,3 +344,112 @@ def test_selection_lock_is_validated(tmp_path):
     for bad in ({'boxes': []}, {'boxes': [[5, 0, 5, 8]]}, {'boxes': [[0, 0, 4, 4]], 'max_shift': [9, 1]}, [1]):
         with pytest.raises(ValueError, match='LOCK'):
             sel(bad)
+
+
+BEIGE = (211, 199, 179)
+
+
+def _bowed_master(tmp_path, shift=0, background=BEIGE):
+    """A figure whose legs and ground shadow enclose a patch of background, 64px."""
+    image = np.full((64, 64, 3), background, dtype=np.uint8)
+    image[10:30, 20:44] = COLORS[0]
+    image[30:52, 20 + shift:26 + shift] = COLORS[1]
+    image[30:52, 38 - shift:44 - shift] = COLORS[1]
+    image[52:55, 16:48] = (90, 70, 60)
+    path = tmp_path / f'bowed{shift}.png'
+    Image.fromarray(image, 'RGB').save(path)
+    return path
+
+
+def _big(path, out, size=768):
+    with Image.open(path) as image:
+        image.convert('RGB').resize((size, size), Image.NEAREST).save(out)
+    return out
+
+
+def test_enclosed_background_is_reported_on_the_master_backdrop(tmp_path):
+    master = _bowed_master(tmp_path)
+    frames = [_big(master, tmp_path / 'frame_0000.png'), _big(_bowed_master(tmp_path, 2), tmp_path / 'frame_0001.png')]
+    report = motion64.pixelize(frames, master, tmp_path / 'out')
+    assert report['transform']['key_backdrop'] is None
+    first, second = (f['enclosed_background'] for f in report['frames'])
+    assert [r['pixels'] for r in first] == [22 * 12] and first[0]['bbox_xyxy'] == [26, 30, 38, 52]
+    assert [r['pixels'] for r in second] == [22 * 8]
+
+
+def test_enclosed_background_is_reported_when_the_master_has_no_such_colour(tmp_path):
+    # The gap only opens during the motion, so it snaps to another palette colour and cannot be found in the output.
+    master = _master(tmp_path)
+    path = _video_frame(tmp_path, 0, 0)
+    frame = np.asarray(Image.open(path)).copy()
+    frame[16 * 12:20 * 12, 28 * 12:33 * 12] = 255
+    Image.fromarray(frame).save(path)
+    report = motion64.pixelize([path], master, tmp_path / 'out')
+    assert [r['pixels'] for r in report['frames'][0]['enclosed_background']] == [20]
+
+
+def test_key_backdrop_reference_clears_only_seeded_holes(tmp_path):
+    master = _bowed_master(tmp_path)
+    kept = motion64.build_reference(master, tmp_path / 'kept', backdrop='auto')
+    assert kept['backdrop'] in motion64.KEY_COLORS and [r['pixels'] for r in kept['enclosed_background']] == [264]
+    record = motion64.build_reference(master, tmp_path / 'ref', backdrop='magenta', holes=[(30, 40)])
+    assert record['background_rgb'] == [255, 0, 255] and record['enclosed_background'] == []
+    with Image.open(record['reference']) as image:
+        assert image.getpixel((0, 0)) == image.getpixel((30 * 12, 40 * 12)) == (255, 0, 255)
+        assert image.getpixel((30 * 12, 20 * 12)) == COLORS[0]
+    assert 'pure magenta backdrop' in motion64.motion_prompt('walk', record['background_rgb'])
+    with pytest.raises(ValueError, match='HOLE_SEED'):
+        motion64.build_reference(master, tmp_path / 'bad', backdrop='magenta', holes=[(30, 20)])
+    with pytest.raises(ValueError, match='HOLE_NEEDS_KEY'):
+        motion64.build_reference(master, tmp_path / 'bad', holes=[(30, 40)])
+    with pytest.raises(ValueError, match='PIXEL64_MOTION_BACKDROP:'):
+        motion64.build_reference(master, tmp_path / 'bad', backdrop='pink')
+    assert not (tmp_path / 'bad').exists()
+
+
+def test_key_close_to_a_master_colour_is_refused(tmp_path):
+    image = np.full((64, 64, 3), 252, dtype=np.uint8)
+    image[20:40, 20:40] = (230, 40, 220)
+    Image.fromarray(image, 'RGB').save(tmp_path / 'pink.png')
+    with pytest.raises(ValueError, match='BACKDROP_CONFLICT'):
+        motion64.build_reference(tmp_path / 'pink.png', tmp_path / 'ref', backdrop='magenta')
+    assert motion64.build_reference(tmp_path / 'pink.png', tmp_path / 'ref', backdrop='auto')['backdrop'] == 'green'
+
+
+def test_key_backdrop_makes_the_gap_between_the_legs_transparent(tmp_path):
+    master = _bowed_master(tmp_path)
+    keyed = _bowed_master(tmp_path, 1, background=(240, 14, 236))     # the video model's magenta is a little off
+    report = motion64.pixelize([_big(keyed, tmp_path / 'frame_0000.png')], master, tmp_path / 'out')
+    assert report['transform']['key_backdrop'] == 'magenta' and report['frames'][0]['enclosed_background'] == []
+    rgba = np.asarray(Image.open(report['frames'][0]['path']))
+    assert not rgba[30:52, 27:37, 3].any() and (rgba[30:52, 21:27, 3] == 255).all()
+    assert tuple(rgba[20, 30, :3]) == COLORS[0]
+
+
+def _clip(tmp_path, period, total=56):
+    """A walk: two legs of different colours swing in opposite phase, one full stride every ``period`` frames."""
+    folder = tmp_path / f'clip{period}'
+    folder.mkdir()
+    for t in range(total):
+        swing = round(80 * np.sin(2 * np.pi * t / period)) if period else t * 3
+        frame = np.full((384, 384, 3), 255, dtype=np.uint8)
+        frame[250:350, 170 - swing:200 - swing] = (30, 30, 200)
+        frame[250:350, 170 + swing:200 + swing] = (200, 30, 30)
+        frame[60:250, 150:220] = (90, 90, 90)
+        Image.fromarray(frame).save(folder / f'frame_{t:04d}.png')
+    return folder
+
+
+def test_cycle_suggestion_finds_the_full_stride(tmp_path):
+    found = motion64.suggest_cycle(_clip(tmp_path, 24))
+    assert found['status'] == 'SUGGESTED' and found['length'] == 24 and found['review'] == 'HUMAN_REQUIRED'
+    frames = found['frames']['8']
+    assert [b - a for a, b in zip(frames, frames[1:])] == [3] * 7 and frames[-1] < 56
+    assert set(found['frames']) == {'4', '6', '8'}
+
+
+def test_cycle_suggestion_says_when_there_is_no_loop(tmp_path):
+    found = motion64.suggest_cycle(_clip(tmp_path, 0, total=30))
+    assert found['status'] == 'NO_CLEAR_CYCLE' and 'frames' not in found
+    with pytest.raises(ValueError, match='CYCLE_ACTION'):
+        motion64.suggest_cycle(tmp_path / 'clip0', 'attack')
