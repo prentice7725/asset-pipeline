@@ -4,6 +4,7 @@
 
 - MCP 서버 안내에 제작 순서, `project_id`, 기준 그림 등록 명령, `style_notes`, 배경 요청법을 넣어 플러그인이 없는 host에도 전달한다.
 - `asset_build_brief`에 선택 인자 `asset_type`을 추가했다. `asset_generate`도 `style_notes`를 돌려준다.
+- `DETAIL_FOCUS_MISSING`이 안내문의 표현("detail gathers", "stays simple", "세부는 …에 모으고")을 알아본다.
 
 ## Unreleased — 배경 화풍 안내, 2026-12-23
 

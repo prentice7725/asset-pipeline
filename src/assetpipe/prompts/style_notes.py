@@ -12,9 +12,12 @@ MEDIUM = (r'gouache|water-?colou?r|\boil paint\w*|\boils?\b|acrylic|tempera|\bin
           r'|수채|과슈|유화|아크릴|잉크|먹선|수묵|연필|색연필|파스텔|목탄|마커|목판|판화|셀 ?(?:화|채색|셰이딩)|플랫|벡터|픽셀|사진|점토|미니어처|선화')
 SHADING = (r'\bshad(?:e|es|ed|ing|ow|ows|owed)\b|cel[- ]?shad\w*|flat (?:colou?rs?|tones?|fills?)|hatch\w*|gradient|wash(?:es)?\b|chiaroscuro'
            r'|tonal|\b(?:shadow|flat|hard-edged|two|three|mid|light|dark)[- ]?tones?\b|명암|음영|그림자|셰이딩|해칭|그러데이션|단색')
-FOCUS = (r'\bfocus (?:is |stays )?(?:on|at)\b|focal|\b(?:most|finest|sharpest) detail|detail (?:only|concentrated|is concentrated)|simplif\w*|\bloose(?:ly)? (?:brush|wash|paint|sketch|suggest|indicat|background)\w*|\bsparse\w*'
+FOCUS = (r'\bfocus (?:is |stays )?(?:on|at)\b|focal|\b(?:most|finest|sharpest) detail|\bfocus of (?:the )?detail|\bdetails? (?:(?:is|are) )?(?:only|gather\w*|concentrat\w*)|simplif\w*|\bloose(?:ly)? (?:brush|wash|paint|sketch|suggest|indicat|background)\w*|\bsparse\w*'
          r'|minimal\w*|uncluttered|negative space|(?:plain|white|empty|blank|solid|transparent)(?: \w+)? (?:background|backdrop)'
-         r'|초점|디테일을 (?:모|집중)|단순|여백|생략|흰 배경|단색 배경|투명 배경')
+         r'|\b(?:concentrat|focus|gather|reserv)(?:e|es|ing)? (?:the )?(?:[\w-]+ )?(?:detail|brushwork)\b'
+         # "stays simple", "keep the roofs simple", but not "the left plain wall" or "keep the simple hat".
+         r'|\b(?:(?:stays?|kept|left|remains?)|(?:keep|leave)(?: [\w-]+){1,5}) (?:simple|plain)(?=\s*(?:[.,;:]|$|and\b|with\b))'
+         r'|초점|(?:디테일|세부|묘사)[^.;]{0,30}(?:모으|모아|모이|모인|집중)|단순|여백|생략|흰 배경|단색 배경|투명 배경')
 GLOSS = (r'rim[- ]?li(?:ght|t)\w*', r'\b3d[- ]render\w*', r'cinematic', r'vibrant', r'gloss\w*', r'\bshiny\b', r'octane', r'unreal engine',
          r'(?:hyper|ultra|highly|insanely|intricately)[- ]?detail\w*', r'\b[48]k\b', r'masterpiece', r'best quality', r'artstation',
          r'volumetric', r'\bbokeh\b', r'\bsaturated', r'림 ?라이트', r'시네마틱', r'광택', r'초고화질', r'초정밀')

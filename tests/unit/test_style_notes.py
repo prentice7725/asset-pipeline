@@ -44,6 +44,20 @@ def test_lookalike_words_do_not_count(registry, text):
     assert codes(brief(text), registry['krea2_base']) == MISSING
 
 
+# Phrases agents wrote after reading our own guidance ("where detail gathers and what stays simple").
+@pytest.mark.parametrize('text', ['Detail gathers around the lamp and the door.', 'The focus of detail is the lamp, the net and the alley opening.',
+                                  'Concentrate fine brushwork on the sunlit knots of the net.', 'Details are concentrated on the hands.',
+                                  'The near paving, upper walls and sky stay simple with broad quiet shapes.', 'The upper walls are left simple.',
+                                  'Keep the distant roofs simple and the lower quarter low in contrast.',
+                                  '세부는 등불, 그물에 모으고 하늘은 비운다.', '디테일은 얼굴에 집중한다.'])
+def test_detail_focus_is_recognized_in_the_words_of_the_guidance(registry, text):
+    assert codes(brief('A harbor alley. ' + text), registry['krea2_base']) == MISSING[:2]
+
+@pytest.mark.parametrize('text', ['A simple coat with gathered sleeves and brass details.', 'On the left plain wooden stairs lead up.',
+                                  'Travelers keep the simple lanterns by the door.', 'A detailed belt, a brush and a concentrated stare.'])
+def test_plain_objects_are_not_a_detail_focus(registry, text):
+    assert codes(brief(text), registry['krea2_base']) == MISSING
+
 def test_gloss_terms_are_named_once(registry):
     b = brief('Cinematic 3D rendered knight, gentle rim light, cinematic mood. ' + DIRECTED)
     note, = style_notes(b, registry['krea2_base'], from_brief(b))
