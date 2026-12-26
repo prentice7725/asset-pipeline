@@ -15,7 +15,8 @@
    (`assetpipe adopt|reject FILE`); never record that for them.
 9. Keep identity and Aseprite review notes with pixel candidates; they inform the person's decision.
 10. 64px pixel animation (walk, idle, attack) runs through the `pixel64-motion-*` CLI from an adopted
-    64px master; it is not an MCP call. Nonpixel motion is not available.
+    64px master; it is not an MCP call. Nonpixel character motion is `NONPIXEL_ANIMATION`, through
+    the MCP tools; see OUTPUT_CLASSES.
 11. Never use experimental recovery automatically. Do not create workflows or redesign character identity.
 12. Return run ID, output references, QA, failure reasons, and review-required items clearly.
 

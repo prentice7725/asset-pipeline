@@ -68,15 +68,18 @@ def capabilities(root, run_roots=()):
         'providers': ['comfyui', 'aseprite', 'codex_cli', 'grok_cli', 'gemini_api'], 'provider_readiness': readiness, 'external_cli_workflows': external,
         'optional_recovery': {'pixel_art_fixer': 'OPTIONAL_RECOVERY_NOT_AUTO_DISPATCHED'},
         'environment_readiness': environment,
-        'limitations': ['MODEL_3D (model_3d_pixal3d) is EXPERIMENTAL; request it by workflow id with allow_experimental. It needs a front image (left, back and right are optional), Blender, and most of the free RAM and VRAM; no rig or animation', 'gemini_api (nano_banana_3, nano_banana_3_edit) is EXPERIMENTAL and charged per call: get the user\'s OK before spending, then request it by workflow id with allow_experimental. Prompts and reference images are sent to Google; the output size tier follows constraints.resolution and the estimated price is recorded in the run', 'codex_cli/grok_cli are EXPERIMENTAL, NONPIXEL_IMAGE only; request them by workflow id with allow_experimental. Seed and native negative prompts are unsupported; exact size and transparency come from local delivery after generation; no automatic fallback between providers', 'krea2_pixel64 (VALIDATED, PIXEL_STATIC 64x64) needs the repository DoRA node installed in ComfyUI and is requested by workflow id; the opaque master and its transparent copy are candidates', 'Every finished output is a candidate whatever its checks say (they are reported in technical_qa); a person adopts or rejects files with `assetpipe adopt|reject FILE --reason ...`, and result_v1.review shows the decision', 'krea2_style_reference is EXPERIMENTAL; request it by workflow id with allow_experimental. One or two reference images set the style only; the prompt describes the subject, and identity is not kept', 'moss_image_edit: expression-only edits often change the face and the clothing, hair or skin color (13 recorded runs, 2026-12-16); compare every result with its source', 'BGM (audio_yue2_bgm) is EXPERIMENTAL; request it by workflow id with allow_experimental. Instrumental by default', 'SFX synth (sfx_rfxgen) is EXPERIMENTAL; it renders an explicit hash-pinned rfxgen .rfx (brief synth object, workflow id, allow_experimental) and never interprets prompts']}
+        'limitations': ['NONPIXEL_ANIMATION (nonpixel_motion_h3) is EXPERIMENTAL; request it by workflow id with allow_experimental. One run makes one action (idle, walk, run, attack, hit, downed) from one full-body character image on a transparent or plain background: 192 px cells by default, a sprite sheet with Godot and Phaser files. It generates a local video, so ComfyUI must be running; frames are picked automatically, and motion.source_video with motion.frames cuts the same video again without generating', 'MODEL_3D (model_3d_pixal3d) is EXPERIMENTAL; request it by workflow id with allow_experimental. It needs a front image (left, back and right are optional), Blender, and most of the free RAM and VRAM; no rig or animation', 'gemini_api (nano_banana_3, nano_banana_3_edit) is EXPERIMENTAL and charged per call: get the user\'s OK before spending, then request it by workflow id with allow_experimental. Prompts and reference images are sent to Google; the output size tier follows constraints.resolution and the estimated price is recorded in the run', 'codex_cli/grok_cli are EXPERIMENTAL, NONPIXEL_IMAGE only; request them by workflow id with allow_experimental. Seed and native negative prompts are unsupported; exact size and transparency come from local delivery after generation; no automatic fallback between providers', 'krea2_pixel64 (VALIDATED, PIXEL_STATIC 64x64) needs the repository DoRA node installed in ComfyUI and is requested by workflow id; the opaque master and its transparent copy are candidates', 'Every finished output is a candidate whatever its checks say (they are reported in technical_qa); a person adopts or rejects files with `assetpipe adopt|reject FILE --reason ...`, and result_v1.review shows the decision', 'krea2_style_reference is EXPERIMENTAL; request it by workflow id with allow_experimental. One or two reference images set the style only; the prompt describes the subject, and identity is not kept', 'moss_image_edit: expression-only edits often change the face and the clothing, hair or skin color (13 recorded runs, 2026-12-16); compare every result with its source', 'BGM (audio_yue2_bgm) is EXPERIMENTAL; request it by workflow id with allow_experimental. Instrumental by default', 'SFX synth (sfx_rfxgen) is EXPERIMENTAL; it renders an explicit hash-pinned rfxgen .rfx (brief synth object, workflow id, allow_experimental) and never interprets prompts']}
 
-def build_brief(*, request_text, output_class, asset_id='asset', source_documents=(), reference_image=None, prepared_brief=None, workflow_id=None):
+def build_brief(*, request_text, output_class, asset_id='asset', source_documents=(), reference_image=None, prepared_brief=None, workflow_id=None, motion=None):
     if prepared_brief is not None:
-        brief = validate(copy.deepcopy(prepared_brief))
+        brief = copy.deepcopy(prepared_brief)
+        if motion:
+            brief['motion'] = {**brief.get('motion', {}), **motion}
+        validate(brief)
         if brief['output_class'] != output_class:
             raise ValueError('Prepared brief output class differs from requested output')
     else:
-        brief = make(asset_id=asset_id, output_class=output_class, prompt=request_text, reference=reference_image)
+        brief = make(asset_id=asset_id, output_class=output_class, prompt=request_text, reference=reference_image, motion=motion)
         if source_documents:
             brief['source'] = {'type': 'DOCUMENTS', 'paths': list(source_documents), 'references': [reference_image] if reference_image else []}
             brief['source_notes'] = [{'classification': 'UNSPECIFIED', 'text': 'Canonical facts require source extraction into a prepared brief', 'source': p} for p in source_documents]
@@ -109,6 +112,17 @@ def route_brief(brief, root, resolver=None):
         except ValueError as exc:
             missing.append(str(exc))
         decision = {**decision, 'max_reference_images': selected['max_reference_images']}
+    if selected is not None and brief['output_class'] == 'NONPIXEL_ANIMATION' and not missing:
+        from .nonpixel_motion import check_inputs
+        try:
+            _, reference = check_inputs(brief)
+            # Seen before generating: enclosed background stays opaque unless motion.holes names it.
+            decision = {**decision, 'motion_reference': {k: reference[k] for k in ('background', 'key', 'enclosed_background')}}
+            if reference['enclosed_background']:
+                decision['motion_reference']['advice'] = ('Look at each listed region: if it is background and not a highlight, pass its '
+                    'seed_xy in motion.holes or use a transparent image. Left in, the video turns it into clothing or a white patch.')
+        except ValueError as exc:
+            missing.append(str(exc))
     if selected is not None and brief['output_class'] == 'NONPIXEL_IMAGE':
         # Advice for the brief's author before anything is generated; it never blocks.
         from .prompts import from_brief

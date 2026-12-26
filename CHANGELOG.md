@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — 비픽셀 동작 시트, 2026-12-26
+
+- 새 출력 유형 `NONPIXEL_ANIMATION`(`nonpixel_motion_h3`, EXPERIMENTAL): 캐릭터 그림 한 장과 로컬 영상 한 번으로 idle·walk·run·attack·hit·downed 시트를 만든다. 기본 셀은 192px, 피벗은 `[96, 164]`이고 Godot·Phaser 파일을 함께 낸다. [안내](docs/NONPIXEL_ANIMATION.md).
+- `asset_build_brief`에 선택 인자 `motion`을 추가했다. `source_video`와 `frames`로 이전 영상을 생성 없이 다시 자른다.
+- 주기 찾기를 `motion/cycle.py`로 옮겨 Pixel64와 함께 쓴다. 동작은 같다.
+
 ## Unreleased — Pixel64 애니메이션 배경과 주기 제안, 2026-12-25
 
 - `pixel64-motion-reference --backdrop auto|magenta|green|blue`: 캐릭터에 없는 색을 배경으로 써서 다리 사이처럼 둘러싸인 배경도 투명하게 만든다. 마스터에서 이미 둘러싸인 곳은 `--hole X,Y`로 지정한 영역만 비운다. 기본값은 그대로 마스터 배경이다.

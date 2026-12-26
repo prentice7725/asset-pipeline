@@ -203,9 +203,9 @@ def main(argv=None):
     again.add_argument('--output', type=Path, help='New run folder (default: next to the earlier run)')
     again.add_argument('--clean-enclosed-hair-gaps', action='store_true',
                        help='Also remove backdrop enclosed between hair strands near the outline; review the listed regions')
-    run = commands.add_parser('create', help='Create one candidate (image/SFX/BGM/3D model)')
+    run = commands.add_parser('create', help='Create one candidate (image/animation/SFX/BGM/3D model)')
     run.add_argument('--brief', type=Path)
-    run.add_argument('--type', choices=['pixel-static', 'nonpixel-image', 'sfx', 'bgm', 'model-3d'])
+    run.add_argument('--type', choices=['pixel-static', 'nonpixel-image', 'sfx', 'bgm', 'model-3d', 'nonpixel-animation'])
     run.add_argument('--duration', type=float, help='SFX duration in seconds (1–30; default 5) or BGM maximum duration (10–300; default 60)')
     run.add_argument('--rfx-preset', help='SFX only: render a registered sfx-library entry (CANDIDATE or APPROVED) with sfx_rfxgen')
     run.add_argument('--rfx', type=Path, help='SFX only: render this rfxgen .rfx with the explicit sfx_rfxgen workflow; length comes from the file')
@@ -218,6 +218,16 @@ def main(argv=None):
                          + (" (left is the character's own left side)" if view == 'left' else ''))
     run.add_argument('--triangles', type=int, help='MODEL_3D only: target triangle count (500–100000; default 5000)')
     run.add_argument('--texture-size', type=int, choices=[256, 512, 1024, 2048], help='MODEL_3D only: base color texture size (default 1024)')
+    run.add_argument('--motion', metavar='ACTION', help='NONPIXEL_ANIMATION only: idle, walk, run, attack, hit or downed; --reference is the character')
+    run.add_argument('--motion-note', help='NONPIXEL_ANIMATION only: one detail of the movement, e.g. which hand holds the weapon')
+    run.add_argument('--cell', type=int, help='NONPIXEL_ANIMATION only: square cell size in px (64–512; default 192)')
+    run.add_argument('--pivot', type=int, nargs=2, metavar=('X', 'Y'), help='NONPIXEL_ANIMATION only: point between the feet in the cell (default 96 164 in a 192 cell)')
+    run.add_argument('--subject-height', type=int, help='NONPIXEL_ANIMATION only: standing height in px (default: four fifths of the pivot height)')
+    run.add_argument('--frame-count', type=int, help='NONPIXEL_ANIMATION only: frames in the sprite')
+    run.add_argument('--fps', type=float, help='NONPIXEL_ANIMATION only: playing speed (default: the video speed inside the usual range)')
+    run.add_argument('--hole', type=int, nargs=2, action='append', metavar=('X', 'Y'), help='NONPIXEL_ANIMATION only: a point on plain background enclosed by the figure that must become transparent (repeatable)')
+    run.add_argument('--source-video', type=Path, help='NONPIXEL_ANIMATION only: cut this earlier video again; nothing is generated')
+    run.add_argument('--frames', type=int, nargs='+', help='NONPIXEL_ANIMATION only: frame numbers of --source-video to use')
     run.add_argument('--prompt', default='')
     run.add_argument('--reference', type=Path)
     run.add_argument('--asset-id')
@@ -539,7 +549,13 @@ def main(argv=None):
                 raise ValueError('Use a prepared brief or direct input flags separately')
             if not args.brief and not args.type:
                 raise ValueError('--type is required for direct input')
-            brief = load(args.brief) if args.brief else make(asset_id=args.asset_id or 'asset', output_class=args.type.upper().replace('-', '_'), prompt=args.prompt, reference=args.reference)
+            motion = {k: v for k, v in {'action': args.motion, 'note': args.motion_note, 'cell_size': args.cell, 'pivot': args.pivot,
+                                        'subject_height': args.subject_height, 'frame_count': args.frame_count, 'fps': args.fps, 'holes': args.hole,
+                                        'source_video': str(args.source_video.resolve()) if args.source_video else None,
+                                        'frames': args.frames}.items() if v is not None}
+            if motion and args.brief:
+                raise ValueError('Put motion settings in the prepared brief')
+            brief = load(args.brief) if args.brief else make(asset_id=args.asset_id or 'asset', output_class=args.type.upper().replace('-', '_'), prompt=args.prompt, reference=args.reference, motion=motion or None)
             if args.workflow:
                 brief['workflow_preferences']['id'] = args.workflow
             if args.style_id:

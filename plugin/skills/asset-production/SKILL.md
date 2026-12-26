@@ -25,7 +25,7 @@ project canon.
   Preserve project Visual SOT locks, canonical traits, and explicit model choices.
 - For offline recipe research and validation handoff, read [Style Routing](../../references/STYLE_ROUTING.md).
 
-Pixel, SFX, BGM, MODEL_3D and existing output-class gates keep their current
+Pixel, NONPIXEL_ANIMATION, SFX, BGM, MODEL_3D and existing output-class gates keep their current
 production contracts. Never substitute arbitrary shell execution, image editing,
 or experimental recovery for the configured production path. When the local MCP
 connection or required deterministic compiler is unavailable, report it and stop

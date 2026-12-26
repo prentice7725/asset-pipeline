@@ -59,8 +59,8 @@ def mutate(root, name, callback):
 def test_complete_mapping_and_counts():
     result = build_snapshot(ROOT)
     assert result["research_state"] == "INVENTORY_ONLY"
-    assert result["counts"]["workflows"] == 20
-    assert result["counts"]["model_variants"] == 16
+    assert result["counts"]["workflows"] == 21
+    assert result["counts"]["model_variants"] == 17
     assert result["counts"]["model_profiles"] == 12
     assert result["counts"]["styles"] == 33
     assert result["counts"]["runtime_recipes"] == 91

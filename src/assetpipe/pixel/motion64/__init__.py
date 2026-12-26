@@ -43,8 +43,6 @@ KEY_CLEARANCE = 120    # every master colour must be at least this far from the 
 BACKDROPS = ('master', 'auto', *KEY_COLORS)
 # Loop lengths tried by suggest_cycle, in frames of the 24 fps motion video.
 CYCLE_FRAMES = {'walk': (12, 40), 'idle': (16, 44)}
-CYCLE_MIN_PAIRS = 8    # frame pairs a loop length needs before its score counts
-CYCLE_CLEAR = 0.7      # the best length must score below this share of the typical (median) score
 
 
 def _key_name(background_rgb):
@@ -215,37 +213,19 @@ def build_reference(master, output, *, size=REFERENCE_SIZE, backdrop='master', h
 def suggest_cycle(frames_dir, action='walk'):
     """One loop of a walk or idle clip, as a suggestion for the person who selects the frames.
 
-    Every loop length is scored by how much frames that far apart differ. The best length must stand clearly
-    below the usual score, otherwise nothing is suggested. The start is where the loop closes best over two
-    neighbouring frames, so position and direction of movement both match. A half step of a walk differs in
-    which leg is in front, so it scores worse than the full stride."""
+    Nothing is suggested unless one loop length stands out; see motion.cycle.find_cycle."""
     if action not in CYCLE_FRAMES:
         raise ValueError(f'PIXEL64_MOTION_CYCLE_ACTION: only {sorted(CYCLE_FRAMES)} loop')
-    small = []
-    for path in sorted(Path(frames_dir).glob('frame_*.png')):
-        with Image.open(path) as image:
-            small.append(np.asarray(image.convert('RGB').resize((96, 96), Image.BOX), dtype=np.float32))
-    total = len(small)
-    result = {'kind': 'PIXEL64_MOTION_CYCLE_SUGGESTION', 'action': action, 'frames_read': total,
+    from ...motion.cycle import find_cycle, thumbnails
+    small = thumbnails(sorted(Path(frames_dir).glob('frame_*.png')))
+    found = find_cycle(small, *CYCLE_FRAMES[action])
+    result = {'kind': 'PIXEL64_MOTION_CYCLE_SUGGESTION', 'action': action, 'frames_read': len(small),
               'status': 'NO_CLEAR_CYCLE', 'review': 'HUMAN_REQUIRED'}
-    shortest, longest = CYCLE_FRAMES[action]
-    lags = range(shortest, min(longest, total - CYCLE_MIN_PAIRS) + 1)
-    if len(lags) < 3:
+    if 'relative_score' in found:
+        result['relative_score'] = found['relative_score']
+    if not found['clear']:
         return result
-    difference = {lag: [float(np.abs(small[t] - small[t + lag]).mean()) for t in range(total - lag)] for lag in lags}
-    score = {lag: float(np.mean(values)) for lag, values in difference.items()}
-    typical = float(np.median(list(score.values())))
-    minima = [lag for lag in list(lags)[1:-1] if score[lag] <= score[lag - 1] and score[lag] <= score[lag + 1]]
-    if not minima or typical <= 0:
-        return result
-    best = min(score[lag] for lag in minima)
-    result['relative_score'] = round(best / typical, 3)
-    if best > CYCLE_CLEAR * typical:
-        return result
-    # Two strides score almost like one: take the shortest length that is about as good as the best.
-    length = min(lag for lag in minima if score[lag] <= best + 0.1 * (typical - best))
-    pairs = difference[length]
-    start = min(range(len(pairs) - 1), key=lambda t: pairs[t] + pairs[t + 1])
+    length, start = found['length'], found['start']
     result.update(status='SUGGESTED', length=length, start=start,
                   frames={str(count): [start + round(i * length / count) for i in range(count)]
                           for count in ACTIONS[action]['counts']})

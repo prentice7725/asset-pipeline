@@ -94,11 +94,13 @@ def test_cli_only_paths_are_not_offered_as_mcp_calls(offline):
     pixel64 = one(table, operation='PIXEL64_ANIMATION')
     assert (pixel64['interface'], pixel64['actions'], pixel64['workflow_id']) == ('CLI_ONLY', ['walk', 'idle', 'attack'], None)
     assert not rows(table, output_class='PIXEL_ANIMATION', interface='MCP')
-    assert not any(row['output_class'] == 'NONPIXEL_ANIMATION' for row in table['rows'])
+    motion = one(table, workflow_id='nonpixel_motion_h3')
+    assert (motion['output_class'], motion['interface']) == ('NONPIXEL_ANIMATION', 'MCP')
+    assert motion['actions'] == ['idle', 'walk', 'run', 'attack', 'hit', 'downed'] and 'ALLOW_EXPERIMENTAL' in motion['requirements']
     for operation in ('AGENT_EDIT', 'REFERENCE_EDIT', 'ADOPT'):
         assert {row['interface'] for row in rows(table, operation=operation)} == {'CLI_ONLY'}
     assert {row['output_class'] for row in rows(table, operation='ADOPT')} == {
-        'NONPIXEL_IMAGE', 'PIXEL_STATIC', 'PIXEL_ANIMATION', 'SFX', 'BGM', 'MODEL_3D'}
+        'NONPIXEL_IMAGE', 'PIXEL_STATIC', 'PIXEL_ANIMATION', 'SFX', 'BGM', 'MODEL_3D', 'NONPIXEL_ANIMATION'}
     assert not rows(table, operation='STATIC_APPROVAL') and not rows(table, operation='LISTENING_REVIEW')
 
 

@@ -13,6 +13,7 @@ from .audio import read_audio_run
 from .images import read_static_run, read_variant
 from .model3d import read_model_run
 from .motion import read_motion64
+from .nonpixel_motion import read_nonpixel_motion
 from .pixel import read_edit_session, read_pixel_run
 
 
@@ -44,7 +45,7 @@ def read_pixel64(record, *, resolver, **options):
 
 READERS = {'STATIC_RUN': read_still, 'FACTORY_RECEIPT': read_receipt,
            'PIXEL64_BUILD': read_pixel64, 'VARIANT': read_variant, 'AUDIO_RUN': read_audio_run,
-           'MODEL_RUN': read_model_run}
+           'MODEL_RUN': read_model_run, 'MOTION_RUN': read_nonpixel_motion}
 
 
 def register_all():

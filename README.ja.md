@@ -25,6 +25,7 @@
 | 出力種別 | 動作 | 状態 |
 |---|---|---|
 | `NONPIXEL_IMAGE` | provider生成（ComfyUI、実験的：Codex CLI・Grok CLI）→ 基本QA → レビュー | 利用可能。目視レビューが必要 |
+| `NONPIXEL_ANIMATION` | キャラクター画像1枚からローカル動画を経て、待機・歩き・走り・攻撃・被弾・ダウンのスプライトシートを作成（既定192pxセル、[案内](docs/NONPIXEL_ANIMATION.md)、韓国語） | EXPERIMENTAL。ローカル実生成を確認済み、目視レビューが必要 |
 | `SFX` | Stable Audio 3 Mediumによる生成、FLAC・WAVの保存、オーディオQA | 利用可能。試聴レビューが必要 |
 | `SFX`（合成） | 人が作成したrfxgen `.rfx`のレンダリング（[rfxgen案内](docs/SFX_RFXGEN.md)、韓国語） | オフライン契約のみ。実行は未検証 |
 | `BGM` | ACE Music V1 Flash・YuE2による生成、ループ継ぎ目・ラウドネスQA（[BGM案内](docs/BGM.md)、韓国語） | EXPERIMENTAL。実生成を確認済み、ループQAと試聴レビューが必要 |

@@ -45,3 +45,18 @@ workflow는 `model_3d_pixal3d`이며 EXPERIMENTAL이라 `workflow_id`와 experim
 역할은 `MODEL_GLB`(후보), `PREVIEW`(원본과 비교하는 검수표), `REPORT`(검사 기록), `MODEL_SOURCE`(원본, 진단용)다.
 삼각형, 텍스처, 방향, 열린 모서리, 윤곽 검사가 하나라도 실패하면 실행은 FAILED다. 통과해도 자동 승인하지 않는다.
 검수표를 사용자에게 보여 주고 채택은 사용자가 한다. Blender가 없으면 생성 전에 멈춘다.
+
+# NONPIXEL_ANIMATION 출력 확장
+
+`NONPIXEL_ANIMATION`은 비픽셀 캐릭터 그림 한 장으로 만드는 동작 시트 후보다. 한 번 실행에 동작 하나다.
+workflow는 `nonpixel_motion_h3`이며 EXPERIMENTAL이라 `workflow_id`와 experimental 허용을 명시해야 한다. 로컬 ComfyUI로
+영상을 한 번 만들며 몇 분 걸린다. ComfyUI가 꺼져 있으면 사용자에게 알린다.
+`asset_build_brief`에 `reference_image`(온몸이 나온 캐릭터, 투명하거나 단색 배경)와 `motion`을 넘긴다.
+`motion.action`은 `idle`, `walk`, `run`, `attack`, `hit`, `downed`다. 셀은 기본 192px, 피벗 `[96, 164]`이며 `cell_size`,
+`pivot`, `subject_height`, `frame_count`, `fps`로 프로젝트 규격에 맞춘다. 같은 캐릭터의 동작에는 같은 그림과
+`subject_height`를 쓴다. `note`에는 움직임 한 가지를 영어로 쓴다.
+`asset_route`의 `motion_reference.enclosed_background`를 생성 전에 본다. 배경이면 `seed_xy`를 `motion.holes`에 넣는다.
+역할은 `SHEET`(채택할 파일), `FRAME`, `GODOT`, `PHASER`, `TIMING`, `REPORT`, `PREVIEW`(검수표, GIF, 번호가 붙은 접촉 시트)다.
+`technical_qa`가 `NEEDS_REVIEW`면 `REPORT`의 `findings`를 사용자에게 그대로 알린다. 프레임, 셀, 키만 바꿀 때는
+`motion.source_video`(이전 실행의 영상)와 `motion.frames`로 다시 자르고 새로 생성하지 않는다.
+얼굴·손·장비 변형은 검사하지 않으므로 검수표를 보여 주고, 채택은 사용자가 한다.
