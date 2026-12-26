@@ -7,6 +7,7 @@ a particular graph READY. Every output ends as a candidate that a person adopts 
 import json
 from pathlib import Path
 
+from ..nonpixel_motion import ACTIONS as MOTIONS
 from .state import AUDIO_REVIEW, VISUAL_REVIEW
 
 VERSION = 1
@@ -22,7 +23,7 @@ _EVIDENCE = {'REAL_GENERATION_VERIFIED': 'REAL_VERIFIED', 'REAL_GENERATION_AND_A
              'OFFLINE_CONTRACT_PASS_GENERATION_NOT_RUN': 'CONTRACT_ONLY', 'NOT_VERIFIED': 'CONTRACT_ONLY',
              'CONFIGURED_OFFICIAL_BASELINE_NOT_GENERATION_VERIFIED': 'CONTRACT_ONLY',
              'CONFIGURED_OFFICIAL_TURBO_NOT_GENERATION_VERIFIED': 'CONTRACT_ONLY'}
-OUTPUT_CLASSES = ('NONPIXEL_IMAGE', 'PIXEL_STATIC', 'PIXEL_ANIMATION', 'SFX', 'BGM', 'MODEL_3D')
+OUTPUT_CLASSES = ('NONPIXEL_IMAGE', 'PIXEL_STATIC', 'PIXEL_ANIMATION', 'SFX', 'BGM', 'MODEL_3D', 'NONPIXEL_ANIMATION')
 _COMPLETED = set(VISUAL_REVIEW + AUDIO_REVIEW)
 
 
@@ -99,6 +100,11 @@ def matrix(registry, *, environment=None, providers=None, runs=None):
         if output_class == 'MODEL_3D':
             requirements += ['FRONT_IMAGE', 'BLENDER']
             if tools['blender'] is False:
+                shared['environment'] = 'BLOCKED'
+        if output_class == 'NONPIXEL_ANIMATION':
+            requirements += ['CHARACTER_IMAGE', 'FFMPEG']
+            shared['actions'] = list(MOTIONS)
+            if tools['ffmpeg'] is False:
                 shared['environment'] = 'BLOCKED'
         if entry.get('engine') == 'rfxgen':
             requirements.append('EXPLICIT_RFX_FILE')

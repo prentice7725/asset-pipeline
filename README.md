@@ -16,12 +16,13 @@ ComfyUI 같은 생성 도구를 부르고, 결과를 자동으로 검사한 뒤,
 | 같은 인물의 표정·포즈 바꾸기 | 동일 인물 변형 | 실험적 |
 | 64px 픽셀 캐릭터 | Krea2 Pixel64 | 사용 가능(`VALIDATED`) |
 | 64px 픽셀 걷기·대기·공격 | Pixel64 애니메이션 | 실험적 |
+| 일반 그림 캐릭터의 대기·걷기·달리기·공격·피격·쓰러짐(기본 192px 셀) | `NONPIXEL_ANIMATION` | EXPERIMENTAL (MiniMax H3), 로컬 생성 확인, 동작마다 눈으로 검토 필요 |
 | 효과음 | `SFX` | 사용 가능 |
 | 효과음(rfxgen 합성) | `SFX` | 실험 단계. 직접 만든 `.rfx`를 지정할 때만 사용 |
 | 배경음악 | `BGM` | EXPERIMENTAL (ACE Music V1 Flash·YuE2), 실제 생성 확인, 루프 QA·청취 검토 필요 |
 | 여러 방향 그림으로 만드는 3D 모델(GLB) | `MODEL_3D` | EXPERIMENTAL (Pixal3D), 실제 생성 1회 확인, Blender 필요, 검수표 확인 필요 |
 
-일반 그림(넌픽셀) 모션과 예전 blue-tunic 걷기 경로는 2026-12-20에 뺐습니다. 넌픽셀 모션 스프라이트는 나중에 새로 만듭니다.
+예전 일반 그림(넌픽셀) 모션과 blue-tunic 걷기 경로는 2026-12-20에 뺐습니다. 지금의 `NONPIXEL_ANIMATION`은 새로 만든 경로입니다.
 
 ## 샘플
 
@@ -222,6 +223,7 @@ Pixel64 부분 수정은 [편집 절차](docs/factory/PIXEL64_AGENT_EDIT.md)에 
 | 결과 채택·거절하기 | [채택과 거절](docs/USAGE.md#채택과-거절) |
 | 64px 픽셀 캐릭터 만들기 | [픽셀 검증과 Static Master 승인](docs/USAGE.md#픽셀-검증과-static-master-승인) |
 | 64px 픽셀 캐릭터 걷기·대기·공격 | [64px 픽셀 애니메이션](docs/USAGE.md#64px-픽셀-애니메이션-walkidleattack) |
+| 일반 그림 캐릭터의 동작 시트 | [NONPIXEL_ANIMATION 안내](docs/NONPIXEL_ANIMATION.md) |
 | 효과음 | [SFX 안내](docs/SFX.md), [rfxgen 합성](docs/SFX_RFXGEN.md) |
 | 배경음악 | [BGM 안내](docs/BGM.md) |
 | 3D 모델 | [MODEL_3D 안내](docs/MODEL_3D.md) |

@@ -47,6 +47,8 @@ assetpipe create --type sfx --project game-a --asset-id sword_hit --duration 2 -
 
 SFX 길이는 1–30초이며 기본값은 5초입니다. 현재 `audio_stable_audio_3_medium`은 직접 텍스트 입력 경로로 연결하며 선택적 Qwen 확장 단계는 제외합니다. 원본 FLAC과 16-bit PCM WAV, 길이·무음·피크·RMS 등의 QA 기록을 보존합니다. 통과 후에도 청취 검토가 필요합니다. [SFX 사용 안내](SFX.md).
 
+비픽셀 캐릭터의 동작 시트는 `--type nonpixel-animation`으로 만들며 ComfyUI와 FFmpeg가 필요합니다. [NONPIXEL_ANIMATION 안내](NONPIXEL_ANIMATION.md).
+
 3D 모델 후보는 여러 방향 그림으로 만들며 Blender가 필요합니다. [MODEL_3D 안내](MODEL_3D.md).
 
 모든 생성 명령은 실행 manifest 경로를 출력합니다. 저장소 밖에서 실행할 때는 하위 명령 앞에 `assetpipe --root <저장소 경로>`를 지정하세요.
@@ -506,6 +508,7 @@ result = readers.summarize(run / 'run_manifest.json', kind='STATIC_RUN', resolve
 | `STATIC_RUN` | NONPIXEL_IMAGE·PIXEL_STATIC `run_manifest.json` |
 | `AUDIO_RUN` | SFX·BGM `run_manifest.json` |
 | `MODEL_RUN` | MODEL_3D `run_manifest.json` |
+| `MOTION_RUN` | NONPIXEL_ANIMATION `run_manifest.json` |
 | `VARIANT` | 변형·참조 편집 `variant.json` |
 | `PIXEL64_BUILD` | 에이전트 편집 세션 폴더, 64px `animation_manifest.json` |
 | `FACTORY_RECEIPT` | `workspace/factory_budget/<id>/execution.json` (영수증 표시가 아니라 가리키는 실행의 상태를 보고) |

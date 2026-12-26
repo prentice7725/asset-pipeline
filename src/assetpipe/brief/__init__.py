@@ -4,9 +4,10 @@ import yaml
 from jsonschema import Draft202012Validator
 from ..prompts import SCHEMA as PROMPT_SPEC_SCHEMA
 from ..art_direction import SCHEMA as ART_DIRECTION_SCHEMA
+from ..nonpixel_motion import schema as motion_schema
 from ..styles.overrides import DOMAINS, OVERRIDE_FIELDS
 
-OUTPUT_CLASSES = ['PIXEL_STATIC', 'NONPIXEL_IMAGE', 'SFX', 'BGM', 'MODEL_3D']
+OUTPUT_CLASSES = ['PIXEL_STATIC', 'NONPIXEL_IMAGE', 'SFX', 'BGM', 'MODEL_3D', 'NONPIXEL_ANIMATION']
 STRINGS = {'type': 'array', 'items': {'type': 'string'}}
 def obj(properties, required=()):
     return {'type': 'object', 'properties': properties, 'required': list(required), 'additionalProperties': False}
@@ -57,6 +58,8 @@ SCHEMA = obj({
                      'max_silhouette_difference_percent': {'type': 'number', 'exclusiveMinimum': 0, 'maximum': 10},
                      'texture_focus': obj({'box': {'type': 'array', 'items': {'type': 'number', 'minimum': 0, 'maximum': 1}, 'minItems': 4, 'maxItems': 4},
                                            'density': {'type': 'number', 'minimum': 1, 'maximum': 4}}, ['box'])}),
+    # NONPIXEL_ANIMATION: source.paths holds the character image; motion says what it does and the cell it fills.
+    'motion': motion_schema(),
 }, ['asset_id', 'asset_type', 'output_class', 'purpose', 'source', 'identity', 'constraints', 'workflow_preferences', 'forbidden_elements', 'unspecified_elements', 'source_notes'])
 SCHEMA['$schema'] = 'https://json-schema.org/draft/2020-12/schema'
 
@@ -79,6 +82,11 @@ def validate(brief):
         raise ValueError('model_3d settings are only supported for MODEL_3D')
     if brief['output_class'] == 'MODEL_3D':
         from ..model3d import validate_brief
+        validate_brief(brief)
+    if 'motion' in brief and brief['output_class'] != 'NONPIXEL_ANIMATION':
+        raise ValueError('motion settings are only supported for NONPIXEL_ANIMATION')
+    if brief['output_class'] == 'NONPIXEL_ANIMATION':
+        from ..nonpixel_motion import validate_brief
         validate_brief(brief)
     if brief['output_class'] == 'BGM':
         if 'audio' in brief:
@@ -113,10 +121,12 @@ def load(path):
     if brief['source']['type'] == 'DOCUMENTS':
         for note in brief['source_notes']:
             note['source'] = str((path.parent / note['source']).resolve())
+    if brief.get('motion', {}).get('source_video'):
+        brief['motion']['source_video'] = str((path.parent / brief['motion']['source_video']).resolve())
     return brief
 
-def make(*, asset_id, output_class, prompt='', reference=None):
-    return validate({'asset_id': asset_id, 'asset_type': 'character', 'output_class': output_class,
+def make(*, asset_id, output_class, prompt='', reference=None, motion=None):
+    return validate({**({'motion': motion} if motion else {}), 'asset_id': asset_id, 'asset_type': 'character', 'output_class': output_class,
         'purpose': 'game asset candidate', 'source': {'type': 'REFERENCE_IMAGE' if reference else 'PROMPT', 'paths': [str(Path(reference).resolve())] if reference else [], 'references': []},
         'identity': {'canonical_traits': [], 'visual_traits': []},
         'constraints': {'resolution': None, 'transparency': None, 'palette': [], 'silhouette': None, 'style': None},

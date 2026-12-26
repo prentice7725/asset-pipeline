@@ -177,6 +177,17 @@ models:
     source_kind: LOCAL_CONFIG
     author_claims: []
     art_quality: UNKNOWN
+  minimax-h3-ref2va:
+    family: MiniMax H3
+    variant: Ref2VA pruned int8 convrot with the 8-step acceleration LoRA, character image to motion video
+    workflows: [nonpixel_motion_h3]
+    status: EXPERIMENTAL
+    local_installation: NOT_PROBED_THIS_SESSION
+    license_review: REQUIRED
+    source: https://github.com/prentice7725/asset-pipeline
+    source_kind: LOCAL_CONFIG
+    author_claims: []
+    art_quality: UNKNOWN
   grok-imagine:
     family: Grok Imagine
     variant: CLI provider unspecified model

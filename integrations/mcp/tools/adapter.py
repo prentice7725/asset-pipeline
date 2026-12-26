@@ -60,6 +60,8 @@ class Adapter:
         if 'synth' in brief:
             # 합성 파라미터도 다른 입력처럼 허용 루트 안의 파일이어야 한다.
             brief['synth']['params_path'] = str(self.source(brief['synth']['params_path']))
+        if brief.get('motion', {}).get('source_video'):
+            brief['motion']['source_video'] = str(self.source(brief['motion']['source_video']))
         if brief['source']['type'] == 'DOCUMENTS':
             for note in brief['source_notes']:
                 note['source'] = str(self.source(note['source']))
@@ -287,7 +289,8 @@ class Adapter:
         from assetpipe.results import blocked, classify, readers
         from assetpipe.results.state import IN_FLIGHT
         raw, output_class = result.get('engine_status'), result.get('output_class')
-        kind = {'NONPIXEL_IMAGE': 'STATIC_RUN', 'PIXEL_STATIC': 'STATIC_RUN', 'SFX': 'AUDIO_RUN', 'BGM': 'AUDIO_RUN', 'MODEL_3D': 'MODEL_RUN'}.get(output_class)
+        kind = {'NONPIXEL_IMAGE': 'STATIC_RUN', 'PIXEL_STATIC': 'STATIC_RUN', 'SFX': 'AUDIO_RUN', 'BGM': 'AUDIO_RUN', 'MODEL_3D': 'MODEL_RUN',
+                'NONPIXEL_ANIMATION': 'MOTION_RUN'}.get(output_class)
         if kind is not None:
             from assetpipe import adoption
             summary = readers.summarize(manifest, kind=kind, resolver=self.resolver,

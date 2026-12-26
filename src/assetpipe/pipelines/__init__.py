@@ -138,6 +138,9 @@ def create(brief, root, output=None, seed=None, *, resolver=None, clip=None, exp
         elif kind == 'MODEL_3D':
             from .model_3d import run
             run(brief, workflow, config, directory, manifest, chosen_seed)
+        elif kind == 'NONPIXEL_ANIMATION':
+            from .nonpixel_animation import run
+            run(brief, workflow, config, directory, manifest, chosen_seed)
         elif kind == 'PIXEL_STATIC':
             pixel_static.run(brief, workflow, config, directory, manifest, chosen_seed)
         else:
@@ -220,7 +223,7 @@ def _merge_sidecars(directory, brief, manifest):
             if audio:
                 merged.pop('resolution')
                 merged['duration_seconds'] = generated['generation_parameters']['duration_seconds']
-            elif brief['output_class'] == 'MODEL_3D':
+            elif brief['output_class'] in {'MODEL_3D', 'NONPIXEL_ANIMATION'}:
                 merged.pop('resolution')
         except (OSError, ValueError, LookupError, TypeError, AttributeError):
             secondary.append('GENERATION_RECORD_UNREADABLE')

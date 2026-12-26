@@ -47,7 +47,7 @@ def _route_bound(brief, registry, root, menu_decision=None):
     # Only a workflow asked for by id can read the images as style references; otherwise they are edit sources.
     style_reference = registry.get(requested, {}).get('reference_role') == 'STYLE'
     reference_capability = 'style_reference' if style_reference else 'character_reference'
-    required.append(('synth_params' if brief.get('synth') else 'text_to_audio') if brief['output_class'] == 'SFX' else 'text_to_music' if brief['output_class'] == 'BGM' else 'multi_view_to_3d' if brief['output_class'] == 'MODEL_3D' else reference_capability if brief['source']['type'] == 'REFERENCE_IMAGE' else 'text_to_image')
+    required.append(('synth_params' if brief.get('synth') else 'text_to_audio') if brief['output_class'] == 'SFX' else 'text_to_music' if brief['output_class'] == 'BGM' else 'multi_view_to_3d' if brief['output_class'] == 'MODEL_3D' else 'image_to_motion' if brief['output_class'] == 'NONPIXEL_ANIMATION' else reference_capability if brief['source']['type'] == 'REFERENCE_IMAGE' else 'text_to_image')
     if brief['output_class'] in {'SFX', 'BGM'} and brief['source']['type'] == 'REFERENCE_IMAGE':
         raise ValueError(f"{brief['output_class']} workflow supports text only")
     if brief['constraints']['transparency'] is True and brief['output_class'] == 'NONPIXEL_IMAGE':

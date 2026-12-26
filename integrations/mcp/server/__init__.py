@@ -26,7 +26,7 @@ class StrictMCP(FastMCP):
         return await super().call_tool(name, arguments)
 
 # Every connected host reads this, with or without the plugin's skill. Keep it under 2,000 characters.
-GUIDANCE = '''Makes game asset candidates: images, pixel sprites, sound, music and 3D models.
+GUIDANCE = '''Makes game asset candidates: images, pixel sprites, sprite animations, sound, music and 3D models.
 Steps: asset_build_brief from the project's sources, asset_route, fix or accept what it reports, asset_generate, asset_inspect_run, then look at the result. Outputs are candidates; only the user adopts or rejects them.
 
 project_id: always set the project's own id. If the user registered a style image for it, text briefs are drawn in that style automatically. project_style_reference says APPLIED or NOT_APPLIED (naming a workflow or style skips it); tell the user.
@@ -57,14 +57,19 @@ def create_server(config):
         return await asyncio.to_thread(adapter.capabilities)
 
     @server.tool(annotations=read)
-    def asset_build_brief(request_text: str, requested_output_type: str | None = None, asset_id: str = 'asset', source_document_paths: list[str] | None = None, reference_image: str | None = None, prepared_brief: dict | None = None, workflow_id: str | None = None, project_id: str | None = None, duration_seconds: float | None = None, model_3d: dict | None = None, asset_type: str | None = None) -> dict:
+    def asset_build_brief(request_text: str, requested_output_type: str | None = None, asset_id: str = 'asset', source_document_paths: list[str] | None = None, reference_image: str | None = None, prepared_brief: dict | None = None, workflow_id: str | None = None, project_id: str | None = None, duration_seconds: float | None = None, model_3d: dict | None = None, asset_type: str | None = None, motion: dict | None = None) -> dict:
         """Validate a brief; project canon must come from explicit source extraction, never inference.
 
         Set project_id to the project's own id. Set asset_type to "background" for places without a subject; it
         defaults to "character".
         MODEL_3D: reference_image is the front view; model_3d takes left_image, back_image, right_image (left is
-        the character's own left side), target_triangles, texture_size, max_silhouette_difference_percent and texture_focus."""
-        return adapter.build_brief(request_text=request_text, output_class=requested_output_type, asset_id=asset_id, source_documents=source_document_paths or [], reference_image=reference_image, prepared_brief=prepared_brief, workflow_id=workflow_id, project_id=project_id, duration_seconds=duration_seconds, model_3d=model_3d, asset_type=asset_type)
+        the character's own left side), target_triangles, texture_size, max_silhouette_difference_percent and texture_focus.
+        NONPIXEL_ANIMATION: reference_image is one full-body character on a transparent or plain background; motion takes
+        action (idle, walk, run, attack, hit, downed) and optionally cell_size (192), pivot, subject_height, frame_count,
+        fps and note (one movement detail). Pass workflow_id nonpixel_motion_h3 and set workflow_preferences.allow_experimental
+        in the returned brief. asset_route lists background enclosed by the figure; put its seed_xy in motion.holes to clear it.
+        source_video with frames cuts an earlier run's video again without generating."""
+        return adapter.build_brief(request_text=request_text, output_class=requested_output_type, asset_id=asset_id, source_documents=source_document_paths or [], reference_image=reference_image, prepared_brief=prepared_brief, workflow_id=workflow_id, project_id=project_id, duration_seconds=duration_seconds, model_3d=model_3d, asset_type=asset_type, motion=motion)
 
     @server.tool(annotations=read)
     def asset_route(brief: dict) -> dict:

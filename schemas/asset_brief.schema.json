@@ -124,7 +124,8 @@
         "NONPIXEL_IMAGE",
         "SFX",
         "BGM",
-        "MODEL_3D"
+        "MODEL_3D",
+        "NONPIXEL_ANIMATION"
       ]
     },
     "purpose": {
@@ -718,6 +719,86 @@
       },
       "required": [],
       "additionalProperties": false
+    },
+    "motion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action"
+      ],
+      "properties": {
+        "action": {
+          "enum": [
+            "idle",
+            "walk",
+            "run",
+            "attack",
+            "hit",
+            "downed"
+          ]
+        },
+        "cell_size": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 512
+        },
+        "pivot": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "subject_height": {
+          "type": "integer",
+          "minimum": 24,
+          "maximum": 512
+        },
+        "frame_count": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 12
+        },
+        "fps": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 30
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "holes": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "source_video": {
+          "type": "string",
+          "minLength": 1
+        },
+        "frames": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "minItems": 2,
+          "maxItems": 12,
+          "uniqueItems": true
+        }
+      }
     }
   },
   "required": [

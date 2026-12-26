@@ -26,5 +26,5 @@ Evidence records that code or configuration still reads are in [docs/evidence](.
   [host connections](asset-engine/hosts.md) and the result cases in
   [cases.json](asset-engine/cases.json).
 
-Nonpixel motion sprites are not available. They will be designed again from scratch instead of
-reviving the archived code.
+Nonpixel motion sprites are a separate path outside the factory: [NONPIXEL_ANIMATION](../NONPIXEL_ANIMATION.md).
+The archived nonpixel motion code is not revived.

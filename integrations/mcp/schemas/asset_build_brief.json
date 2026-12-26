@@ -109,6 +109,19 @@
       ],
       "default": null,
       "title": "Model 3D"
+    },
+    "motion": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Motion"
     }
   },
   "required": [

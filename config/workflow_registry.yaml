@@ -820,6 +820,33 @@ workflows:
       evidence: tests/fixtures/comfy_object_info_model_3d.json
       real_generation: ONE_RUN_20261222_FAILED_OPEN_EDGES_THEN_SAME_SOURCE_PASSED_AFTER_REDUCER_FIX
       notes: Pixal3D and TRELLIS.2 are MIT; the DINOv3 encoder has Meta's own license (commercial use allowed, military and some other uses are not).
+  nonpixel_motion_h3:
+    output_class: NONPIXEL_ANIMATION
+    engine: comfyui
+    workflow_file: config/workflows/deno_minimax_h3_r2v_8step.json
+    workflow_name: deno_minimax_h3_r2v_8step
+    status: EXPERIMENTAL
+    selection: explicit_only
+    priority: 100
+    tags:
+    - animation
+    - sprite
+    - nonpixel
+    models:
+      diffusion_models:
+      - minimax_h3_ref2va_pruned_int8_convrot.safetensors
+      text_encoders:
+      - qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors
+      vae:
+      - minimax_h3_video_vae_fp16.safetensors
+      - minimax_h3_audio_vae_fp32.safetensors
+      loras:
+      - MiniMax-H3-Ref2VA-Acc-8Step.safetensors
+    capabilities:
+      image_to_motion: true
+      negative_prompt: false
+    validation:
+      status: REAL_GENERATION_RUN_FULL_PASS_PENDING
   codex_imagegen:
     model_profile: codex-imagegen
     output_class: NONPIXEL_IMAGE
