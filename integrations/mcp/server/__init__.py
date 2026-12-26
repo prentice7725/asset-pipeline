@@ -116,4 +116,8 @@ def main():
         parser.exit(3, f'assetpipe-mcp: {exc}\n')
     if not args.config:
         parser.error('--config or ASSETPIPE_MCP_CONFIG is required')
+    # numpy must be loaded before the server reads stdin: on Windows its first import hangs while that read
+    # is pending, and asset_route then never answers for NONPIXEL_ANIMATION.
+    import assetpipe.nonpixel_motion.frames  # noqa: F401
+    import assetpipe.pixel.transparent  # noqa: F401
     create_server(args.config).run(transport='stdio')
