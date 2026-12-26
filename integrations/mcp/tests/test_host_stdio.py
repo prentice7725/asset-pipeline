@@ -98,6 +98,25 @@ def test_read_only_flow_over_stdio(host):
     assert requests(output) == before  # the read tools created no request, run or log
 
 
+def test_motion_route_answers_over_stdio(host):
+    """The image check needs numpy. Loaded for the first time while the server waits on stdin, it hangs on Windows."""
+    config, output, _ = host
+    image = output / 'hero.png'
+    figure = Image.new('RGBA', (100, 200), (0, 0, 0, 0))
+    figure.paste((120, 40, 30, 255), (30, 20, 70, 190))
+    figure.save(image)
+
+    async def steps(client):
+        brief = payload(await client.call_tool('asset_build_brief', {
+            'request_text': 'a scout', 'requested_output_type': 'NONPIXEL_ANIMATION', 'asset_id': 'scout',
+            'reference_image': str(image), 'workflow_id': 'nonpixel_motion_h3', 'motion': {'action': 'run'}}))['brief']
+        brief['workflow_preferences']['allow_experimental'] = True
+        return await asyncio.wait_for(client.call_tool('asset_route', {'brief': brief}), 30)
+    routed = payload(walk(config, steps))
+    assert routed['selected_workflow'] == 'nonpixel_motion_h3'
+    assert 'motion_reference' in routed or 'FFmpeg' in ' '.join(routed['missing_requirements'])
+
+
 def test_tool_errors_and_timeouts_stop_without_submitting(host):
     config, output, _ = host
     before = requests(output)
