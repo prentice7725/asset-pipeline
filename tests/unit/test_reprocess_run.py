@@ -110,3 +110,64 @@ def test_a_failed_conversion_is_recorded_as_failed(lab, monkeypatch):
         reprocess.reprocess_run(lab.save(), ROOT, lab.run.parent / 'second')
     made = json.loads((lab.run.parent / 'second/run_manifest.json').read_text(encoding='utf-8'))
     assert made['status'] == 'FAILED' and made['error'] == 'no separation' and made['outputs'] == []
+
+
+def external(lab, name='draft.jpg', mode='RGB', colour='white'):
+    path = lab.tmp / name
+    Image.new(mode, (16, 16), colour).save(path)
+    return path
+
+
+ASK = {'asset_id': 'pilot', 'resolution': [8, 8], 'project_id': 'sky-game'}
+
+
+def test_an_outside_image_becomes_a_candidate_run_that_keeps_its_own_copy(lab):
+    draft = external(lab)
+    before = digest(draft)
+    path = reprocess.import_image(draft, ROOT, lab.tmp / 'runs/pilot/one', max_file_kb=512, **ASK)
+    assert digest(draft) == before
+    made = json.loads(path.read_text(encoding='utf-8'))
+    assert (made['status'], made['game_ready']) == ('CANDIDATE_READY_REVIEW_REQUIRED', False)
+    assert (made['project_id'], made['input_type'], made['workflow']['id']) == ('sky-game', 'EXTERNAL_IMAGE', 'external_image')
+    assert made['imported_from']['sha256'] == before and made['imported_from']['origin'] == 'NOT_RECORDED'
+    assert made['asset_brief']['constraints']['max_file_kb'] == 512
+    kept = path.parent / '010_source/external.jpg'
+    assert digest(kept) == before and made['asset_brief']['source']['paths'] == [str(kept)]
+    # The run stands on its own: the original may live outside the allowed folders or disappear.
+    draft.unlink()
+    result = read_static_run(path, resolver=RootResolver([path.parent], base=path.parent))
+    assert (result['execution'], result['review'], result['dispatch']) == ('COMPLETED', 'CANDIDATE', 'NOT_SENT')
+
+
+def test_an_imported_run_can_be_reprocessed(lab):
+    first = reprocess.import_image(external(lab), ROOT, lab.tmp / 'runs/pilot/one', **ASK)
+    again = reprocess.reprocess_run(first, ROOT, lab.tmp / 'runs/pilot/two', clean_enclosed_hair_gaps=True)
+    made = json.loads(again.read_text(encoding='utf-8'))
+    assert made['status'] == 'CANDIDATE_READY_REVIEW_REQUIRED' and made['workflow']['id'] == 'external_image'
+    assert lab.seen[1][portrait_delivery.ENCLOSED_GAP_OPTION] is True
+
+
+def test_import_refuses_before_making_a_folder(lab):
+    output = lab.tmp / 'runs/pilot/one'
+    text = lab.tmp / 'note.png'
+    text.write_text('not an image', encoding='utf-8')
+    for source, changes, code in [
+            (external(lab, 'cut.png', 'RGBA', (1, 2, 3, 0)), {}, 'IMPORT_ALREADY_TRANSPARENT'),
+            (external(lab, 'draft.bmp'), {}, 'IMPORT_FORMAT_UNSUPPORTED'), (text, {}, 'IMPORT_UNREADABLE'),
+            (lab.tmp, {}, 'IMPORT_NO_SOURCE'), (external(lab), {'project_id': 'isekai_examiner'}, 'IMPORT_NO_PROFILE'),
+            (external(lab), {'resolution': [0, 8]}, 'resolution')]:
+        with pytest.raises(ValueError, match=code):
+            reprocess.import_image(source, ROOT, output, **{**ASK, **changes})
+    assert not output.exists()
+
+
+def test_cli_imports_an_image_and_keeps_the_two_inputs_apart(lab, capsys):
+    from assetpipe.cli import main
+    draft, output = str(external(lab)), lab.tmp / 'runs/pilot/one'
+    base = ['--root', str(ROOT), 'reprocess']
+    assert main([*base, '--image', draft, '--output', str(output)]) == 1
+    assert '--asset-id and --size' in capsys.readouterr().err
+    assert main([*base, '--run', str(lab.save()), '--project', 'sky-game']) == 1
+    assert '--project only applies' in capsys.readouterr().err
+    assert main([*base, '--image', draft, '--asset-id', 'pilot', '--size', '8', '8', '--project', 'sky-game', '--output', str(output)]) == 0
+    assert json.loads((output / 'run_manifest.json').read_text(encoding='utf-8'))['project_id'] == 'sky-game'

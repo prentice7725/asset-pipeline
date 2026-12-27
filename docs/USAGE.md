@@ -254,6 +254,18 @@ assetpipe reprocess --run <run 폴더> --clean-enclosed-hair-gaps
 작은 영역만 대상입니다. 귀 가장자리처럼 윤곽에 붙은 흰 부분이 함께 지워질 수 있어 기본은 꺼져 있습니다.
 지운 영역은 `alpha_processing.json`의 `enclosed_hair_gaps`에 있으니 미리보기로 확인합니다.
 
+다른 도구로 만든 이미지도 같은 방식으로 투명 PNG로 만들 수 있습니다. 생성이나 과금은 없습니다. 원본은 읽기만 하고,
+run에 사본과 SHA-256을 남깁니다. MCP에서는 `asset_reprocess`의 `external_image`입니다.
+
+```powershell
+assetpipe reprocess --image <이미지> --asset-id pilot-assault-neutral --size 256 256 --project <프로젝트 id> --max-file-kb 512
+```
+
+- 흰색이나 밝은 회색 단색 배경의 불투명 PNG·JPEG·WebP만 받습니다. 이미 투명한 이미지와 배경을 확인할 수 없는 이미지는 거부합니다.
+- 어떤 도구가 만들었는지는 확인하지 않습니다(`imported_from.origin: NOT_RECORDED`). 사용 권리는 사람이 확인합니다.
+- MCP로 넘기는 파일은 서버 설정의 `source_roots` 안에 있어야 합니다. 밖에 있으면 프로젝트 폴더로 먼저 복사합니다.
+- 프로젝트 Visual SOT가 있는 프로젝트에는 쓸 수 없습니다(`IMPORT_NO_PROFILE`).
+
 불투명 참조 편집(`source.type: REFERENCE_IMAGE`, `transparency`가 `true`가 아님)에 `resolution`을 적으면,
 `exact_resolution`이 없는 편집 workflow(`codex_imagegen`, `grok_imagine`, `nano_banana_3_edit`, `moss_image_edit`)는 편집 결과를
 같은 비율일 때만 요청 크기로 로컬 리사이즈합니다(`LOCAL_RESIZE_SAME_ASPECT`, 자르기·여백·늘리기 없음).

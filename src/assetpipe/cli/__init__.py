@@ -198,9 +198,16 @@ def main(argv=None):
     prompt_parser = commands.add_parser('compile-prompt', help='Compile canonical PromptSpec for the selected workflow without generating')
     prompt_parser.add_argument('--brief', required=True, type=Path)
     prompt_parser.add_argument('--output', required=True, type=Path)
-    again = commands.add_parser('reprocess', help='Redo only the background removal of a finished image run, as a new run; no generation')
-    again.add_argument('--run', required=True, type=Path, help='Finished run folder or its run_manifest.json')
-    again.add_argument('--output', type=Path, help='New run folder (default: next to the earlier run)')
+    again = commands.add_parser('reprocess', help='Remove only the background, of a finished image run or of an image made elsewhere, as a new run; no generation')
+    kept = again.add_mutually_exclusive_group(required=True)
+    kept.add_argument('--run', type=Path, help='Finished run folder or its run_manifest.json')
+    kept.add_argument('--image', type=Path, help='Opaque PNG, JPEG or WebP made outside the pipeline, on a plain light backdrop; needs --asset-id and --size')
+    again.add_argument('--asset-id', help='--image only: asset id of the new run')
+    again.add_argument('--size', type=int, nargs=2, metavar=('W', 'H'), help='--image only: delivered canvas in px')
+    again.add_argument('--project', help='--image only: project id (default: default)')
+    again.add_argument('--asset-type', help='--image only: asset type (default: character)')
+    again.add_argument('--max-file-kb', type=int, help='--image only: fail the check when the PNG is larger')
+    again.add_argument('--output', type=Path, help='New run folder (default: next to the earlier run, or workspace/PROJECT/runs/ASSET_ID)')
     again.add_argument('--clean-enclosed-hair-gaps', action='store_true',
                        help='Also remove backdrop enclosed between hair strands near the outline; review the listed regions')
     run = commands.add_parser('create', help='Create one candidate (image/animation/SFX/BGM/3D model)')
@@ -518,7 +525,19 @@ def main(argv=None):
             print(json.dumps(decision, indent=2))
         elif args.command == 'reprocess':
             from uuid import uuid4
-            from ..pipelines.nonpixel_image.reprocess import reprocess_run
+            from ..pipelines.nonpixel_image.reprocess import import_image, reprocess_run
+            only_image = {'--asset-id': args.asset_id, '--size': args.size, '--project': args.project,
+                          '--asset-type': args.asset_type, '--max-file-kb': args.max_file_kb}
+            if args.image:
+                if not args.asset_id or not args.size:
+                    raise ValueError('reprocess --image needs --asset-id and --size')
+                project = args.project or 'default'
+                print(import_image(args.image, args.root, args.output or args.root / 'workspace' / project / 'runs' / args.asset_id / uuid4().hex[:12],
+                                   asset_id=args.asset_id, resolution=args.size, project_id=project, asset_type=args.asset_type or 'character',
+                                   max_file_kb=args.max_file_kb, clean_enclosed_hair_gaps=args.clean_enclosed_hair_gaps))
+                return 0
+            if any(value is not None for value in only_image.values()):
+                raise ValueError(f'{", ".join(name for name, value in only_image.items() if value is not None)} only applies to reprocess --image')
             manifest = args.run / 'run_manifest.json' if args.run.is_dir() else args.run
             print(reprocess_run(manifest, args.root, args.output or manifest.resolve().parent.parent / uuid4().hex[:12],
                                 clean_enclosed_hair_gaps=args.clean_enclosed_hair_gaps))
