@@ -157,11 +157,15 @@ class Adapter:
                                 lambda brief_path: ['create', '--brief', str(brief_path)], extra)
         return {**response, **{key: decision[key] for key in ('project_style_reference', 'style_notes') if decision.get(key)}}
 
-    def reprocess(self, run_id, clean_enclosed_hair_gaps=False):
-        """Convert a finished run's kept source image again, as a new run. No generation."""
+    def reprocess(self, run_id=None, clean_enclosed_hair_gaps=False, external_image=None):
+        """Convert a finished run's kept source image, or one image made elsewhere, as a new run. No generation."""
         from assetpipe.pipelines.nonpixel_image.reprocess import plan
         if type(clean_enclosed_hair_gaps) is not bool:
             raise ValueError('clean_enclosed_hair_gaps must be a boolean')
+        if (run_id is None) == (external_image is None):
+            raise ValueError('Supply exactly one of run_id or external_image')
+        if external_image is not None:
+            return self._import_image(external_image, clean_enclosed_hair_gaps)
         _, receipt = self._receipt(run_id)
         manifest = self.output_path(receipt['manifest'])
         if not manifest.is_file():
@@ -171,6 +175,24 @@ class Adapter:
         response = self._launch(work['brief'], work['parent']['workflow']['id'],
                                 lambda _: ['reprocess', '--run', str(manifest)], extra, reprocess_of=run_id)
         return {**response, 'reprocess_of': run_id}
+
+    def _import_image(self, request, clean_enclosed_hair_gaps):
+        from assetpipe.pipelines.nonpixel_image.reprocess import EXTERNAL, plan_import
+        required, optional = {'path', 'asset_id', 'resolution'}, {'project_id', 'asset_type', 'max_file_kb'}
+        if not isinstance(request, dict) or not required <= set(request) or not set(request) <= required | optional:
+            raise ValueError('external_image takes path, asset_id, resolution and optionally project_id, asset_type, max_file_kb')
+        source = self.source(request['path'])
+        facts = {key: value for key, value in request.items() if key != 'path' and value is not None}
+        work = plan_import(source, self.root, clean_enclosed_hair_gaps=clean_enclosed_hair_gaps, resolver=self.resolver, **facts)
+        brief, digest = work['brief'], work['source']['sha256']
+        extra = ['--asset-id', brief['asset_id'], '--project', brief['project_id'], '--asset-type', brief['asset_type'],
+                 '--size', *map(str, brief['constraints']['resolution'])]
+        if brief['constraints']['max_file_kb']:
+            extra += ['--max-file-kb', str(brief['constraints']['max_file_kb'])]
+        if clean_enclosed_hair_gaps:
+            extra.append('--clean-enclosed-hair-gaps')
+        response = self._launch(brief, EXTERNAL, lambda _: ['reprocess', '--image', str(source)], extra, imported_sha256=digest)
+        return {**response, 'imported_sha256': digest}
 
     def _launch(self, value, workflow_id, arguments, extra, **facts):
         """Start one CLI run in its own process and return its receipt without waiting."""

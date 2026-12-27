@@ -87,13 +87,17 @@ def create_server(config):
         return adapter.generate(brief=brief, brief_file=brief_file, seed=seed)
 
     @server.tool(annotations=write)
-    def asset_reprocess(run_id: str, clean_enclosed_hair_gaps: bool = False) -> dict:
-        """Redo only the background removal of a finished NONPIXEL_IMAGE run, as a new run. No generation.
+    def asset_reprocess(run_id: str | None = None, clean_enclosed_hair_gaps: bool = False, external_image: dict | None = None) -> dict:
+        """Remove only the background, as a new run with recorded hashes. Free and local; no generation.
 
-        Uses the source image the run kept and the current matting model and settings; the earlier run is
-        not changed. Returns a new run_id for asset_inspect_run. clean_enclosed_hair_gaps also removes
+        Give exactly one of run_id or external_image. run_id: a finished NONPIXEL_IMAGE run; its kept source image is
+        converted with the current matting model and settings and the earlier run is not changed.
+        external_image: an opaque PNG, JPEG or WebP made outside this pipeline, on a plain white or light neutral backdrop:
+        path (inside the allowed source folders), asset_id, resolution [width, height], and optionally project_id,
+        asset_type ("character") and max_file_kb. The result is a transparent PNG of that size, scaled without cropping.
+        Returns a new run_id for asset_inspect_run. clean_enclosed_hair_gaps also removes
         backdrop enclosed between hair strands near the outline; check the listed regions by eye."""
-        return adapter.reprocess(run_id, clean_enclosed_hair_gaps)
+        return adapter.reprocess(run_id, clean_enclosed_hair_gaps, external_image)
 
     @server.tool(annotations=read)
     async def asset_inspect_run(run_id: str, wait_seconds: Annotated[float, Field(ge=0, le=45)] = 0) -> dict:

@@ -236,6 +236,36 @@ def test_reprocess_launches_a_new_run_from_a_finished_one(adapter, monkeypatch):
     with pytest.raises(ValueError, match='boolean'):
         adapter.reprocess(run, clean_enclosed_hair_gaps='yes')
 
+def test_reprocess_launches_a_run_from_an_image_made_elsewhere(tmp_path, monkeypatch):
+    from PIL import Image
+    from assetpipe.pipelines.nonpixel_image import reprocess
+    sources = tmp_path / 'game'
+    sources.mkdir()
+    draft, outside = sources / 'draft.jpg', tmp_path / 'outside.jpg'
+    for path in (draft, outside):
+        Image.new('RGB', (16, 16), 'white').save(path)
+    config = tmp_path / 'adapter.yaml'
+    config.write_text(yaml.safe_dump({'core_root': str(ROOT), 'source_roots': [str(sources)], 'output_root': str(tmp_path / 'outputs')}))
+    adapter, commands = Adapter(config), []
+    monkeypatch.setattr(reprocess, 'preflight', lambda value: None)
+    monkeypatch.setattr(subprocess, 'Popen', lambda command, **k: commands.append(command) or type('P', (), {'pid': 1})())
+    ask = {'path': str(draft), 'asset_id': 'pilot', 'resolution': [256, 256], 'project_id': 'sky-game', 'max_file_kb': 512}
+    result = adapter.reprocess(external_image=ask)
+    assert (result['status'], result['project_id'], result['workflow_id']) == ('RUNNING', 'sky-game', 'external_image')
+    import hashlib
+    assert result['imported_sha256'] == hashlib.sha256(draft.read_bytes()).hexdigest()
+    command = commands[0]
+    assert command[command.index('reprocess'):] == [
+        'reprocess', '--image', str(draft), '--output', str(Path(result['manifest']).parent), '--asset-id', 'pilot',
+        '--project', 'sky-game', '--asset-type', 'character', '--size', '256', '256', '--max-file-kb', '512']
+    for kwargs, message in [({}, 'exactly one'), ({'run_id': 'd' * 32, 'external_image': ask}, 'exactly one'),
+                            ({'external_image': {'path': str(draft)}}, 'external_image takes'),
+                            ({'external_image': {**ask, 'seed': 1}}, 'external_image takes'),
+                            ({'external_image': {**ask, 'path': str(outside)}}, 'outside')]:
+        with pytest.raises(ValueError, match=message):
+            adapter.reprocess(**kwargs)
+    assert len(commands) == 1
+
 def test_registered_project_style_reaches_route_and_launch(adapter, monkeypatch, tmp_path):
     from PIL import Image
     from assetpipe import style_references

@@ -1,18 +1,36 @@
 {
   "properties": {
     "run_id": {
-      "title": "Run Id",
-      "type": "string"
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Run Id"
     },
     "clean_enclosed_hair_gaps": {
       "default": false,
       "title": "Clean Enclosed Hair Gaps",
       "type": "boolean"
+    },
+    "external_image": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "External Image"
     }
   },
-  "required": [
-    "run_id"
-  ],
   "title": "asset_reprocessArguments",
   "type": "object",
   "additionalProperties": false

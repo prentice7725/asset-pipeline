@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — 바깥 이미지 배경 제거, 2026-12-27
+
+- `assetpipe reprocess --image`와 `asset_reprocess`의 `external_image`: 다른 도구로 만든 불투명 이미지를 생성 없이 정한 크기의 투명 PNG 후보로 만들고 입출력 해시를 남긴다. `run_id`는 이제 선택 인자이며 둘 중 하나만 준다.
+
 ## Unreleased — 비픽셀 동작 시트, 2026-12-26
 
 - 새 출력 유형 `NONPIXEL_ANIMATION`(`nonpixel_motion_h3`, EXPERIMENTAL): 캐릭터 그림 한 장과 로컬 영상 한 번으로 idle·walk·run·attack·hit·downed 시트를 만든다. 기본 셀은 192px, 피벗은 `[96, 164]`이고 Godot·Phaser 파일을 함께 낸다. [안내](docs/NONPIXEL_ANIMATION.md).
