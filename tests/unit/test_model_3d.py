@@ -91,7 +91,7 @@ def test_front_is_required_and_other_views_are_named(pictures):
     brief = validate(model_brief(pictures, ('back', 'left')))
     assert brief['model_3d']['reference_views'] == ['left', 'back']  # rig order, whatever order was given
     assert view_paths(brief) == {'front': pictures['front'], 'left': pictures['left'], 'back': pictures['back']}
-    assert settings(brief)['target_triangles'] == 5000 and settings(brief)['texture_size'] == 1024
+    assert settings(brief)['target_triangles'] == 10000 and settings(brief)['texture_size'] == 1024
     assert view_paths(validate(make(asset_id='hero', output_class='MODEL_3D', reference=pictures['front']))) == {'front': pictures['front']}
     with pytest.raises(ValueError, match='front image'):
         make(asset_id='hero', output_class='MODEL_3D', prompt='a hero')
@@ -221,7 +221,7 @@ def check(tmp_path, *, width=60, colors=COLORS, limits=None, **model):
 def test_a_good_model_passes_every_check(tmp_path):
     report = check(tmp_path)
     assert report['status'] == 'PASS' and report['reasons'] == []
-    assert {row['status'] for row in report['checks'].values()} == {'PASS'} and len(report['checks']) == 7
+    assert {row['status'] for row in report['checks'].values()} == {'PASS'} and len(report['checks']) == 8
     assert report['orientation']['best_match'] == 'front' and report['silhouette']['mean_percent'] == 0
 
 
@@ -233,6 +233,29 @@ def test_each_limit_fails_the_report(tmp_path, name, values):
     report = check(tmp_path, **values)
     assert report['status'] == 'FAIL' and report['checks'][name]['status'] == 'FAIL'
     assert any(reason.startswith(name) for reason in report['reasons'])
+
+
+def test_color_spill_warns_without_failing_and_ignores_small_shifts(tmp_path):
+    chosen = {'target_triangles': 12, 'texture_size': 64, 'max_silhouette_difference_percent': 2.0}
+    source, reduced = renders(tmp_path, 'source'), renders(tmp_path, 'reduced')
+
+    def stripe(path, x):
+        with Image.open(path) as image:
+            image = image.copy()
+        ImageDraw.Draw(image).rectangle((x, 40, x + 9, 70), fill=(250, 250, 250))
+        image.save(path)
+
+    def report():
+        return qa.analyze(write_glb(tmp_path / 'm.glb'), chosen, source_renders=source, model_renders=reduced,
+                          front_image=render(tmp_path / 'front.png', COLORS['front'], mode='RGB'))
+
+    stripe(source['left'], 60)
+    stripe(reduced['left'], 62)  # the same pattern, two pixels off
+    assert report()['checks']['color_spill_percent'] == {'value': 0, 'limit': qa.MAX_COLOR_SPILL_PERCENT, 'status': 'PASS'}
+    stripe(reduced['back'], 60)  # a color the source does not have there
+    result = report()
+    assert result['checks']['color_spill_percent']['status'] == 'WARNING' and result['color_spill']['worst_view'] == 'back'
+    assert result['status'] == 'PASS' and result['reasons'] == [] and 'from back' in result['warnings'][0]
 
 
 def test_an_object_alike_from_every_side_has_no_wrong_front(tmp_path):
@@ -283,6 +306,31 @@ def test_real_blender_drops_a_dangling_face_but_not_a_hole(tmp_path, faces, open
     assert glb.measure(source)['open_edges'] == open_edges
     result = blender.reduce_model(config, source, tmp_path / 'light.glb', tmp_path, name='cube', target_triangles=500, texture_size=256)
     assert (result['dangling_faces_removed'], glb.measure(tmp_path / 'light.glb')['open_edges']) == (removed, after)
+
+
+def test_real_blender_keeps_normals_of_a_thin_part_on_their_own_side(tmp_path):
+    config = load_config(ROOT / 'config/pipeline.yaml')
+    try:
+        blender.find_blender(config)
+    except ConfigurationError as exc:
+        pytest.skip(str(exc))
+    source = write_glb(tmp_path / 'source.glb', corners=(CUBE * [1, 1, .01]).astype('<f4'))
+    result = blender.reduce_model(config, source, tmp_path / 'light.glb', tmp_path, name='flap', target_triangles=500, texture_size=256)
+    data = (tmp_path / 'light.glb').read_bytes()
+    size = int.from_bytes(data[12:16], 'little')
+    tree, binary = json.loads(data[20:20 + size]), data[28 + size:]
+
+    def read(index, kind, width):
+        accessor = tree['accessors'][index]
+        start = tree['bufferViews'][accessor['bufferView']].get('byteOffset', 0) + accessor.get('byteOffset', 0)
+        return np.frombuffer(binary, kind, accessor['count'] * width, start).reshape(-1, width)
+
+    primitive = tree['meshes'][0]['primitives'][0]
+    faces = read(primitive['indices'], '<u2', 1).reshape(-1, 3)
+    points, normals = (read(primitive['attributes'][name], '<f4', 3) for name in ('POSITION', 'NORMAL'))
+    a, b, c = (points[faces[:, i]] for i in range(3))
+    assert result['flipped_normals_restored'] > 0
+    assert (np.einsum('ij,ikj->ik', np.cross(b - a, c - a), normals[faces]) > 0).all()
 
 
 @pytest.fixture

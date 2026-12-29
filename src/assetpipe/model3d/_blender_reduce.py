@@ -2,8 +2,8 @@
 
 blender -b --factory-startup --python-exit-code 1 -P _blender_reduce.py -- JOB.json
 
-Order: weld vertices, uniform decimation, new UVs, bake the source color, borrow normals from a
-smoothed proxy, export. Decimation is not weighted towards the face and the mesh is not smoothed
+Order: weld vertices, uniform decimation, new UVs, borrow normals from a smoothed proxy,
+bake the source color, export. Decimation is not weighted towards the face and the mesh is not smoothed
 first; both made the outline worse in the 2026-12-22 trial (docs/MODEL_3D.md).
 """
 import json
@@ -18,6 +18,16 @@ import numpy as np
 job = json.load(open(sys.argv[sys.argv.index('--') + 1], encoding='utf-8'))
 started = time.time()
 context = bpy.context
+
+
+def bake_distance(triangles):
+    """Bake ray start and length as shares of the model height.
+
+    Long rays pick up a neighbouring part's color; short ones miss the source where few triangles
+    leave the surface far from it.
+    """
+    start = .005 * min(max(1, 5000 / triangles), 10)
+    return start, 2.4 * start
 
 
 def only(*objects):
@@ -58,6 +68,27 @@ def welded_copy(source, name):
     if 'custom_normal' in copy.data.attributes:
         copy.data.attributes.remove(copy.data.attributes['custom_normal'])
     return copy
+
+
+def corner_normals(mesh):
+    values = np.empty(len(mesh.loops) * 3, 'f')
+    mesh.corner_normals.foreach_get('vector', values)
+    return values.reshape(-1, 3)
+
+
+def restore_flipped_normals(mesh, own):
+    """Give corners whose borrowed normal points behind their face the mesh's ``own`` normal; returns how many.
+
+    On thin parts (a flap, a cape) the nearest proxy surface can be the other side. Its normal would light
+    the part from behind and send the bake rays into the inside of the source.
+    """
+    borrowed = corner_normals(mesh)
+    faces = np.repeat(np.array([p.normal for p in mesh.polygons]), [p.loop_total for p in mesh.polygons], axis=0)
+    flipped = (borrowed * faces).sum(1) <= 0
+    if flipped.any():
+        own = np.where(((own * faces).sum(1) > 0)[:, None], own, faces)
+        mesh.normals_split_custom_set(np.where(flipped[:, None], own, borrowed).tolist())
+    return int(flipped.sum())
 
 
 def modify(item, kind, **settings):
@@ -152,9 +183,12 @@ modify(proxy, 'DECIMATE', ratio=min(1.0, 30000 / len(proxy.data.polygons)))
 modify(proxy, 'SMOOTH', factor=.5, iterations=job['normal_smoothing_iterations'])
 only(proxy)
 bpy.ops.object.shade_smooth()
+own_normals = corner_normals(mesh)
 modify(low, 'DATA_TRANSFER', object=proxy, use_loop_data=True, data_types_loops={'CUSTOM_NORMAL'},
        loop_mapping='POLYINTERP_NEAREST')
 bpy.data.objects.remove(proxy)
+mesh = low.data
+flipped_normals_restored = restore_flipped_normals(mesh, own_normals)
 
 # Bake the source base color without lighting.
 tree = high.data.materials[0].node_tree
@@ -180,8 +214,9 @@ scene.cycles.device = 'CPU'
 scene.cycles.samples = 4
 scene.cycles.use_denoising = False
 only(high, low)
-bpy.ops.object.bake(type='EMIT', use_selected_to_active=True, cage_extrusion=.02 * height,
-                    max_ray_distance=.05 * height, margin=8)
+ray_start, ray_length = bake_distance(len(mesh.polygons))
+bpy.ops.object.bake(type='EMIT', use_selected_to_active=True, cage_extrusion=ray_start * height,
+                    max_ray_distance=ray_length * height, margin=8)
 surface = next(n for n in nodes.nodes if n.type == 'BSDF_PRINCIPLED')
 nodes.links.new(texture.outputs[0], surface.inputs['Base Color'])
 surface.inputs['Roughness'].default_value = 1
@@ -194,4 +229,5 @@ with open(job['result'], 'w', encoding='utf-8') as stream:
     json.dump({'blender_version': bpy.app.version_string, 'source_triangles': source_triangles,
                'triangles': len(mesh.polygons), 'focus_triangles': int(island.sum()),
                'dangling_faces_removed': dangling_faces_removed,
+               'flipped_normals_restored': flipped_normals_restored,
                'seconds': round(time.time() - started, 1)}, stream)

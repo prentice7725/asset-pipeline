@@ -2,7 +2,7 @@
 import copy
 
 VIEWS = ('left', 'back', 'right')  # the front image is source.paths[0]
-DEFAULTS = {'target_triangles': 5000, 'texture_size': 1024, 'max_silhouette_difference_percent': 2.0}
+DEFAULTS = {'target_triangles': 10000, 'texture_size': 1024, 'max_silhouette_difference_percent': 2.0}
 MAX_SEED = 2**63 - 1  # the graph shares one PrimitiveInt seed between its samplers
 
 

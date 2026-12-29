@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — 3D 모델 줄이기 품질, 2026-12-30
+
+- `MODEL_3D`: 얇은 부분에서 뒤집힌 법선을 되돌리고 굽기 거리를 삼각형 수에 맞춰, 옆 부분이나 안쪽 색이 얼룩으로 구워지던 문제를 고쳤다.
+- `target_triangles` 기본값을 5000에서 10000으로 올렸다. 색 번짐 검사 `color_spill_percent`를 추가했다. 경고만 하고 실행을 막지 않는다.
+
 ## Unreleased — 바깥 이미지 배경 제거, 2026-12-27
 
 - `assetpipe reprocess --image`와 `asset_reprocess`의 `external_image`: 다른 도구로 만든 불투명 이미지를 생성 없이 정한 크기의 투명 PNG 후보로 만들고 입출력 해시를 남긴다. `run_id`는 이제 선택 인자이며 둘 중 하나만 준다.

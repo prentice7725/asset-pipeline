@@ -86,7 +86,7 @@ def run(brief, workflow, config, directory, manifest, seed):
         sheet = preview.build_sheet(
             [(f"source ({receipt['reduction']['source_triangles']} triangles)", renders['source']),
              (f"reduced ({measured['triangles']} triangles)", renders['reduced'])],
-            folder / 'review_sheet.png', notes=[note, *report['reasons']])
+            folder / 'review_sheet.png', notes=[note, *report['reasons'], *(f'WARNING {line}' for line in report['warnings'])])
         keep('REVIEW_SHEET', sheet)
         manifest['outputs'].append(str(sheet))
         manifest['qa_results'].append(report)
