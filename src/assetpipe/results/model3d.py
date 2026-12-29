@@ -6,7 +6,7 @@ from ..manifests import execution
 from . import artifacts as selection
 from .state import attach, blocked, classify
 
-ROLES = {'MODEL_GLB': 'MODEL_GLB', 'REVIEW_SHEET': 'PREVIEW', 'MODEL_SOURCE_GLB': 'MODEL_SOURCE', 'MODEL_QA': 'REPORT'}
+ROLES = {'MODEL_GLB': 'MODEL_GLB', 'REVIEW_SHEET': 'PREVIEW', 'MODEL_SOURCE_GLB': 'MODEL_SOURCE', 'MODEL_BAKED_GLB': 'MODEL_BAKED', 'MODEL_QA': 'REPORT'}
 
 
 def _load(path):

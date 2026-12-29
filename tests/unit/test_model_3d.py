@@ -1,6 +1,7 @@
 """Offline MODEL_3D contract: hand-made GLBs and pictures; ComfyUI and Blender are never started."""
 import io
 import json
+import shutil
 import struct
 import sys
 from pathlib import Path
@@ -16,7 +17,7 @@ from assetpipe._ported.comfy_bridge.workflow_loader import load_workflow
 from assetpipe._ported.config import load_config
 from assetpipe._ported.errors import ConfigurationError, ExternalServiceError
 from assetpipe.brief import make, validate
-from assetpipe.model3d import apply, blender, glb, qa, settings, view_paths
+from assetpipe.model3d import apply, blender, glb, projection, qa, settings, view_paths
 from assetpipe.paths import RootResolver
 from assetpipe.pipelines import create, model_3d
 from assetpipe.providers.base import ProviderError
@@ -32,13 +33,14 @@ FACES = np.array([[0, 1, 3], [0, 3, 2], [4, 6, 7], [4, 7, 5], [0, 4, 5], [0, 5, 
                   [2, 3, 7], [2, 7, 6], [0, 2, 6], [0, 6, 4], [1, 5, 7], [1, 7, 3]], '<u2')
 
 
-def write_glb(path, *, faces=FACES, corners=CUBE, texture=64, textures=1, embedded=True, node=None):
+def write_glb(path, *, faces=FACES, corners=CUBE, texture=64, textures=1, embedded=True, node=None, extra=None):
     """A cube whose faces do not share vertices, as an exporter leaves it after splitting at UV seams."""
     points = corners[faces].reshape(-1, 3).astype('<f4')
     index = np.arange(len(points), dtype='<u2')
     stream = io.BytesIO()
     Image.new('RGB', (texture, texture), (200, 80, 20)).save(stream, 'PNG')
-    parts = [points.tobytes(), index.tobytes() + b'\0' * (-index.nbytes % 4), stream.getvalue()]
+    parts = [points.tobytes(), index.tobytes() + b'\0' * (-index.nbytes % 4), stream.getvalue() + b'\0' * (-stream.tell() % 4)]
+    parts += [value.astype('<f4').tobytes() for value in (extra or {}).values()]
     views, offset = [], 0
     for part in parts:
         views.append({'buffer': 0, 'byteOffset': offset, 'byteLength': len(part)})
@@ -49,6 +51,9 @@ def write_glb(path, *, faces=FACES, corners=CUBE, texture=64, textures=1, embedd
                 'materials': [{'pbrMetallicRoughness': {'baseColorTexture': {'index': 0}}}], 'textures': [{'source': 0}], 'images': [image] * textures, 'bufferViews': views, 'buffers': [{'byteLength': offset}],
                 'accessors': [{'bufferView': 0, 'componentType': 5126, 'type': 'VEC3', 'count': len(points)},
                               {'bufferView': 1, 'componentType': 5123, 'type': 'SCALAR', 'count': len(index)}]}
+    for number, (name, value) in enumerate((extra or {}).items(), 3):
+        document['meshes'][0]['primitives'][0]['attributes'][name] = len(document['accessors'])
+        document['accessors'].append({'bufferView': number, 'componentType': 5126, 'type': f'VEC{value.shape[1]}', 'count': len(value)})
     text = json.dumps(document).encode()
     text += b' ' * (-len(text) % 4)
     binary = b''.join(parts)
@@ -141,7 +146,7 @@ def test_workflow_is_experimental_and_explicit_only(pictures):
 
 def test_graph_matches_the_captured_node_definitions():
     _, workflow, graph = check_graph_against_object_info('comfy_object_info_model_3d.json', f'{WORKFLOW}.json')
-    assert [graph[node]['class_type'] for node in workflow['output_nodes']] == ['SaveGLB', 'SaveImage']
+    assert [graph[node]['class_type'] for node in workflow['output_nodes']] == ['SaveGLB'] + ['SaveImage'] * 4
     assert graph['94']['inputs']['target_resolution'] == 1024 and graph['288']['inputs']['value'] == 2048
     assert graph['186']['inputs']['target_face_count'] == 200000
     samplers = [node for node in graph.values() if node['class_type'] == 'KSampler']
@@ -158,6 +163,8 @@ def test_only_the_given_views_stay_in_the_graph(views):
     for view in ('front', *views):  # crop <- picture
         assert graph[graph[rig[view][0]]['inputs']['images'][0]]['inputs']['image'] == f'{view}.png'
     assert sum(node['class_type'] == 'LoadImage' for node in graph.values()) == 1 + len(views)
+    saved = [graph[node]['inputs']['images'][0] for node in workflow.output_nodes[1:] if node in graph]
+    assert saved == [rig[view][0] for view in ('front', 'left', 'back', 'right') if view in rig]  # the run names crops by this order
     assert all(link[0] in graph for node in graph.values() for link in node['inputs'].values() if isinstance(link, list))
     with pytest.raises(ConfigurationError, match='no reference slot named'):
         patch_workflow(workflow, prompt='', seed=7, input_image='front.png', reference_images={'view_top': 'x.png'})
@@ -341,17 +348,24 @@ def stand_ins(monkeypatch):
         calls.append(values)
         output = values['output_dir']
         output.mkdir()
-        front = render(output / '002_front.png', COLORS['front'], mode='RGB')
+        crops = [render(output / f'00{i}_{view}.png', COLORS[view], mode='RGB') for i, view in enumerate(
+            ['front', *(name[5:] for name in values['reference_images'])], 2)]
         model = write_glb(output / '001_source.glb', texture=128)
         (output / 'generation.json').write_text(json.dumps({'seed': values['seed'], 'prompt': '', 'negative_prompt': '',
             'prompt_id': 'p1', 'generation_parameters': {'seed': values['seed']}, 'status': 'COMPLETED'}), encoding='utf-8')
-        return [model, front]
+        return [model, *crops]
 
     def reduce_model(config, source, output, directory, **values):
         write_glb(output, texture=values['texture_size'])
         return {'source_triangles': 12, 'triangles': 12}
 
+    def project(source, pictures, output):
+        calls[-1]['painted'] = {view: Path(path).name for view, path in pictures.items()}
+        shutil.copyfile(source, output)
+        return {'status': 'PAINTED', 'views': {view: {'status': 'PAINTED', 'outline_match': .96} for view in pictures}, 'painted_percent': 50.0}
+
     monkeypatch.setattr(model_3d, 'run_workflow', generate)
+    monkeypatch.setattr(model_3d.projection, 'project', project)
     monkeypatch.setattr(model_3d.ComfyClient, 'release_models', lambda self: {'status': 'RELEASED'})
     monkeypatch.setattr(blender, 'find_blender', lambda config: Path(sys.executable))
     monkeypatch.setattr(blender, 'reduce_model', reduce_model)
@@ -369,11 +383,15 @@ def test_run_ends_as_a_candidate_that_a_person_adopts(pictures, stand_ins, tmp_p
     assert len(stand_ins) == 1 and set(stand_ins[0]['reference_images']) == {'view_left', 'view_back'}
     receipt = json.loads(Path(manifest['model_receipt_path']).read_text(encoding='utf-8'))
     assert receipt['memory_release'] == {'before_generation': {'status': 'RELEASED'}, 'after_generation': {'status': 'RELEASED'}}
-    assert [row['role'] for row in receipt['artifacts']] == ['MODEL_SOURCE_GLB', 'FRONT_REFERENCE_CROP', 'MODEL_GLB', 'MODEL_QA', 'REVIEW_SHEET']
+    assert [row['role'] for row in receipt['artifacts']] == [
+        'MODEL_SOURCE_GLB', 'FRONT_REFERENCE_CROP', 'LEFT_REFERENCE_CROP', 'BACK_REFERENCE_CROP',
+        'MODEL_BAKED_GLB', 'MODEL_GLB', 'MODEL_QA', 'REVIEW_SHEET']
+    assert stand_ins[0]['painted'] == {'front': '002_front.png', 'left': '003_left.png', 'back': '004_back.png'}
     resolver = RootResolver([tmp_path])
     result = summarize(path, kind='MODEL_RUN', resolver=resolver)
     assert (result['execution'], result['review'], result['technical_qa']) == ('COMPLETED', 'CANDIDATE', 'PASS')
     assert [(row['role'], row['usage']) for row in result['artifacts']] == [('MODEL_GLB', 'CANDIDATE'), ('MODEL_SOURCE', 'DIAGNOSTIC'),
+                                                                          ('MODEL_BAKED', 'DIAGNOSTIC'),
                                                                           ('REPORT', 'DIAGNOSTIC'), ('PREVIEW', 'DIAGNOSTIC')]
     model = Path(manifest['outputs'][0])
     adoption.decide(tmp_path / 'ledger.jsonl', model, 'ADOPTED', reason='test')
@@ -386,15 +404,88 @@ def test_run_ends_as_a_candidate_that_a_person_adopts(pictures, stand_ins, tmp_p
 
 def test_a_failed_check_fails_the_run_but_keeps_the_review_sheet(pictures, stand_ins, tmp_path, monkeypatch):
     monkeypatch.setattr(blender, 'render_views', lambda config, models, directory: (
-        {}, {'source': renders(directory, 'source'), 'reduced': renders(directory, 'reduced', width=40)}))
+        {}, {key: renders(directory, key, width=60 if key == 'source' else 40) for key in models}))
     with pytest.raises(ValueError, match='MODEL_3D_QA_FAILED: silhouette_difference_percent'):
         create(model_brief(pictures), ROOT, tmp_path / 'run', seed=5)
     path = tmp_path / 'run/run_manifest.json'
     assert json.loads(path.read_text(encoding='utf-8'))['status'] == 'FAILED'
     result = summarize(path, kind='MODEL_RUN', resolver=RootResolver([tmp_path]))
     assert (result['execution'], result['technical_qa'], result['review']) == ('FAILED', 'FAIL', 'NOT_ELIGIBLE')
-    assert {row['role'] for row in result['artifacts']} == {'MODEL_GLB', 'MODEL_SOURCE', 'REPORT', 'PREVIEW'}
+    assert {row['role'] for row in result['artifacts']} == {'MODEL_GLB', 'MODEL_BAKED', 'MODEL_SOURCE', 'REPORT', 'PREVIEW'}
     assert {row['usage'] for row in result['artifacts']} == {'DIAGNOSTIC'}
+
+
+def test_projection_can_be_turned_off_and_a_skipped_view_is_reported(pictures, stand_ins, tmp_path, monkeypatch):
+    def skipped(source, pictures, output):
+        return {'status': 'SKIPPED', 'views': {view: {'status': 'SKIPPED', 'outline_match': .4} for view in pictures}}
+    path = create(model_brief(pictures, view_projection=False), ROOT, tmp_path / 'off', seed=5)
+    receipt = json.loads((path.parent / '020_model/model_receipt.json').read_text(encoding='utf-8'))
+    assert receipt['projection']['status'] == 'OFF' and 'painted' not in stand_ins[-1]
+    assert 'MODEL_BAKED_GLB' not in [row['role'] for row in receipt['artifacts']]
+    monkeypatch.setattr(model_3d.projection, 'project', skipped)
+    path = create(model_brief(pictures), ROOT, tmp_path / 'skipped', seed=5)
+    folder = path.parent / '020_model'
+    report = json.loads((folder / 'model_qa.json').read_text(encoding='utf-8'))
+    assert [line.split(' image')[0] for line in report['warnings']] == [f'view_projection: the {v}' for v in ('front', 'left', 'back')]
+    assert (folder / 'hero.glb').read_bytes() == (folder / 'hero_baked.glb').read_bytes()
+
+
+# ---- Painting the views onto the texture ----
+
+def painted_cube(tmp_path):
+    """A plain gray cube in rig coordinates, one texture cell per side, and its picture from a view."""
+    corners = (CUBE - .5) * .7
+    points = corners[FACES].reshape(-1, 3)
+    normals = np.repeat(np.cross(points[1::3] - points[::3], points[2::3] - points[::3]), 3, axis=0)
+    normals /= np.linalg.norm(normals, axis=1, keepdims=True)
+    normals *= np.sign((normals * points).sum(1))[:, None]
+    side = np.abs(normals).argmax(1) * 2 + (normals.max(1) > .5)
+    plane = np.array([np.delete(point, axis // 2) for point, axis in zip(points, side)]) / .7 + .5
+    uv = (np.stack([side % 3, side // 3], 1) + .05 + plane * .9) / 3
+    return write_glb(tmp_path / 'cube.glb', corners=corners, texture=256, extra={'NORMAL': normals, 'TEXCOORD_0': uv})
+
+
+def seen_from(path, view, color=None):
+    _, _, faces, points, _, uv, texture = projection._read(path)
+    xy, distance = projection.camera(points, view)
+    drawn, shown = projection.rasterize(xy[faces], np.concatenate([uv, points], 1)[faces], projection.SIZE, 1 / distance[faces])
+    colors = color(drawn[..., 2:]) if color else projection.sample(texture, drawn[..., :2] * len(texture))
+    return np.where(shown[..., None], colors, 0), shown
+
+
+def stripes(place):
+    return np.where((place[..., 1:2] * 10 % 1) > .5, (150, 90, 70), (110, 70, 50)).astype(float)
+
+
+def test_a_drawing_missing_from_the_texture_is_painted_on_its_own_side_only(tmp_path):
+    cube = painted_cube(tmp_path)
+    picture, shown = seen_from(cube, 'left', stripes)
+    Image.fromarray(picture.astype('u1')).save(tmp_path / 'left.png')
+    report = projection.project(cube, {'left': tmp_path / 'left.png'}, tmp_path / 'out.glb')
+    assert report['status'] == 'PAINTED' and report['views']['left']['outline_match'] > .99
+    middle = np.s_[400:620, 400:620]
+    after, _ = seen_from(tmp_path / 'out.glb', 'left')
+    assert np.abs(after - picture)[middle].mean() < 5 and after[middle].std(axis=(0, 1)).max() > 15
+    assert seen_from(tmp_path / 'out.glb', 'right')[0][middle].std(axis=(0, 1)).max() < 3
+    before, now = glb.measure(cube), glb.measure(tmp_path / 'out.glb')
+    assert all(before[key] == now[key] for key in ('triangles', 'open_edges', 'textures'))
+
+
+def test_a_part_the_model_does_not_have_there_is_not_painted(tmp_path):
+    cube = painted_cube(tmp_path)
+    picture, shown = seen_from(cube, 'front')
+    picture[450:570, 450:570] = (20, 200, 40)  # another part in front of the cube in the picture only
+    Image.fromarray(picture.astype('u1')).save(tmp_path / 'front.png')
+    assert projection.project(cube, {'front': tmp_path / 'front.png'}, tmp_path / 'out.glb')['status'] == 'PAINTED'
+    red, green, _ = seen_from(tmp_path / 'out.glb', 'front')[0][480:540, 480:540].mean((0, 1))
+    assert red > 150 > green
+
+
+def test_a_view_that_does_not_line_up_is_skipped_not_forced(tmp_path):
+    cube = painted_cube(tmp_path)
+    render(tmp_path / 'front.png', (250, 0, 0), width=20, mode='RGB')
+    report = projection.project(cube, {'front': tmp_path / 'front.png'}, tmp_path / 'out.glb')
+    assert report['status'] == report['views']['front']['status'] == 'SKIPPED' and not (tmp_path / 'out.glb').exists()
 
 
 def test_a_missing_blender_stops_before_generation(pictures, stand_ins, tmp_path, monkeypatch):
@@ -421,9 +512,9 @@ def test_cli_builds_the_same_brief(pictures, tmp_path, monkeypatch):
     seen = []
     monkeypatch.setattr(cli, 'create', lambda brief, *rest, **extra: seen.append(brief) or tmp_path)
     assert cli.main(['--root', str(ROOT), 'create', '--type', 'model-3d', '--asset-id', 'hero', '--reference', pictures['front'],
-                     '--view-left', pictures['left'], '--view-back', pictures['back'], '--triangles', '3000', '--texture-size', '512',
+                     '--view-left', pictures['left'], '--view-back', pictures['back'], '--triangles', '3000', '--texture-size', '512', '--no-view-projection',
                      '--workflow', 'model_3d_pixal3d', '--allow-experimental']) in (0, None)
-    assert validate(seen[0])['model_3d'] == {'reference_views': ['left', 'back'], 'target_triangles': 3000, 'texture_size': 512}
+    assert validate(seen[0])['model_3d'] == {'reference_views': ['left', 'back'], 'target_triangles': 3000, 'texture_size': 512, 'view_projection': False}
     assert view_paths(seen[0])['back'] == str(Path(pictures['back']).resolve())
 
 

@@ -692,6 +692,9 @@
           "exclusiveMinimum": 0,
           "maximum": 10
         },
+        "view_projection": {
+          "type": "boolean"
+        },
         "texture_focus": {
           "type": "object",
           "properties": {

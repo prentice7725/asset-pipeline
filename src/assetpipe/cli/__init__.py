@@ -225,6 +225,7 @@ def main(argv=None):
                          + (" (left is the character's own left side)" if view == 'left' else ''))
     run.add_argument('--triangles', type=int, help='MODEL_3D only: target triangle count (500–100000; default 10000)')
     run.add_argument('--texture-size', type=int, choices=[256, 512, 1024, 2048], help='MODEL_3D only: base color texture size (default 1024)')
+    run.add_argument('--no-view-projection', action='store_true', help='MODEL_3D only: keep the generated texture; do not paint the input views onto it')
     run.add_argument('--motion', metavar='ACTION', help='NONPIXEL_ANIMATION only: idle, walk, run, attack, hit or downed; --reference is the character')
     run.add_argument('--motion-note', help='NONPIXEL_ANIMATION only: one detail of the movement, e.g. which hand holds the weapon')
     run.add_argument('--cell', type=int, help='NONPIXEL_ANIMATION only: square cell size in px (64–512; default 192)')
@@ -601,6 +602,8 @@ def main(argv=None):
                     raise ValueError('--duration is only supported for SFX and BGM')
             views = {v: str(p.resolve()) for v in ('left', 'back', 'right') if (p := getattr(args, f'view_{v}')) is not None}
             model = {k: v for k, v in {'target_triangles': args.triangles, 'texture_size': args.texture_size}.items() if v is not None}
+            if args.no_view_projection:
+                model['view_projection'] = False
             if views or model:
                 from ..model3d import apply
                 apply(brief, views=views, **model)

@@ -42,7 +42,8 @@ Vocal 선율을 악기 성부로 옮겨 렌더한다. 보컬 유무·분위기·
 workflow는 `model_3d_pixal3d`이며 EXPERIMENTAL이라 `workflow_id`와 experimental 허용을 명시해야 한다.
 `asset_build_brief`에 `reference_image`(앞, 필수)와 `model_3d`(`left_image`, `back_image`, `right_image`는 선택)를 넘긴다.
 왼쪽은 캐릭터 자신의 왼쪽이다. `target_triangles`(기본 10000)와 `texture_size`(기본 1024)도 `model_3d`에 넣는다.
-역할은 `MODEL_GLB`(후보), `PREVIEW`(원본과 비교하는 검수표), `REPORT`(검사 기록), `MODEL_SOURCE`(원본, 진단용)다.
+입력 그림은 텍스처에 옮겨 칠한다. 그림의 명암이 텍스처에 남으면 안 될 때만 `view_projection: false`를 넣는다.
+역할은 `MODEL_GLB`(후보), `PREVIEW`(원본과 비교하는 검수표), `REPORT`(검사 기록), `MODEL_BAKED`(칠하기 전, 비교용), `MODEL_SOURCE`(원본, 진단용)다.
 삼각형, 텍스처, 방향, 열린 모서리, 윤곽 검사가 하나라도 실패하면 실행은 FAILED다. 통과해도 자동 승인하지 않는다.
 검수표를 사용자에게 보여 주고 채택은 사용자가 한다. Blender가 없으면 생성 전에 멈춘다.
 

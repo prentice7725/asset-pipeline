@@ -1,11 +1,12 @@
 """Directional images to one light GLB: generate, reduce, render, check. One attempt; a person decides."""
+import shutil
 from pathlib import Path
 
 from ..._ported.comfy_bridge.client import ComfyClient
 from ..._ported.comfy_bridge.runner import run_workflow
 from ...factory.provenance import fingerprint as sha
 from ...manifests import write
-from ...model3d import MAX_SEED, blender, preview, qa, settings, view_paths
+from ...model3d import MAX_SEED, blender, preview, projection, qa, settings, view_paths
 from ..nonpixel_image import reference_inputs
 
 SLOTS = {'left': 'view_left', 'back': 'view_back', 'right': 'view_right'}
@@ -60,32 +61,50 @@ def run(brief, workflow, config, directory, manifest, seed):
                              reference_images={SLOTS[view]: Path(path) for view, path in views.items() if view != 'front'},
                              filename_prefix=f"assetpipe/{receipt['project_id']}/{brief['asset_id']}/{directory.name}")
         models = [path for path in paths if path.suffix.lower() == '.glb']
-        fronts = [path for path in paths if path.suffix.lower() == '.png']
-        if len(models) != 1 or len(fronts) != 1:
-            raise ValueError(f'MODEL_3D expects one GLB and one front image from ComfyUI, got {len(models)} and {len(fronts)}')
+        pictures = [path for path in paths if path.suffix.lower() == '.png']
+        if len(models) != 1 or len(pictures) != len(views):
+            raise ValueError(f'MODEL_3D expects one GLB and {len(views)} view images from ComfyUI, got {len(models)} and {len(pictures)}')
+        crops = dict(zip(views, pictures))  # the workflow saves them in rig order, as view_paths lists them
         keep('MODEL_SOURCE_GLB', models[0])
-        keep('FRONT_REFERENCE_CROP', fronts[0])
+        for view, path in crops.items():
+            keep(f'{view.upper()}_REFERENCE_CROP', path)
         # Blender runs next on the same machine; give back what the generation loaded.
         receipt['memory_release']['after_generation'] = client.release_models()
         model = folder / f"{brief['asset_id']}.glb"
+        paint = chosen['view_projection']
+        baked = folder / f"{brief['asset_id']}_baked.glb" if paint else model
         receipt['reduction'] = blender.reduce_model(
-            config, models[0], model, work, name=brief['asset_id'], target_triangles=chosen['target_triangles'],
+            config, models[0], baked, work, name=brief['asset_id'], target_triangles=chosen['target_triangles'],
             texture_size=chosen['texture_size'], texture_focus=chosen.get('texture_focus'))
+        if paint:
+            keep('MODEL_BAKED_GLB', baked)
+            receipt['projection'] = projection.project(baked, crops, model)
+            if receipt['projection']['status'] == 'SKIPPED':
+                shutil.copyfile(baked, model)
+        else:
+            receipt['projection'] = {'status': 'OFF', 'views': {}}
         keep('MODEL_GLB', model)
         manifest['outputs'] = [str(model)]
-        receipt['rendering'], renders = blender.render_views(config, {'source': models[0], 'reduced': model}, work)
+        receipt['rendering'], renders = blender.render_views(config, {
+            'source': models[0], **({'baked': baked} if paint else {}), 'reduced': model}, work)
         report = {**qa.analyze(model, chosen, source_renders=renders['source'], model_renders=renders['reduced'],
-                               front_image=fronts[0]), 'path': str(model), 'sha256': sha(model)}
+                               front_image=crops['front'], baked_renders=renders.get('baked')),
+                  'projection': receipt['projection'], 'path': str(model), 'sha256': sha(model)}
+        report['warnings'] += [
+            f"view_projection: the {view} image was not painted on; its outline matches the model by {row['outline_match']:.0%} "
+            f"(limit {projection.MIN_OUTLINE_MATCH:.0%})"
+            for view, row in receipt['projection']['views'].items() if row['status'] == 'SKIPPED']
         report_path = folder / 'model_qa.json'
         write(report_path, report)
         keep('MODEL_QA', report_path)
         measured = report['measured']
         note = (f"{measured['triangles']} triangles, {len(measured['textures'])} texture(s) of {chosen['texture_size']} px, "
                 f"{measured['bytes'] / 1024:.0f} KB, outline difference {report['silhouette']['mean_percent']}%, "
-                f"open edges {measured['open_edges']}, checks {report['status']}")
+                f"open edges {measured['open_edges']}, painted {receipt['projection'].get('painted_percent', 0)}%, checks {report['status']}")
         sheet = preview.build_sheet(
             [(f"source ({receipt['reduction']['source_triangles']} triangles)", renders['source']),
-             (f"reduced ({measured['triangles']} triangles)", renders['reduced'])],
+             *([('before painting', renders['baked'])] if paint else []),
+             (f"{'delivered' if paint else 'reduced'} ({measured['triangles']} triangles)", renders['reduced'])],
             folder / 'review_sheet.png', notes=[note, *report['reasons'], *(f'WARNING {line}' for line in report['warnings'])])
         keep('REVIEW_SHEET', sheet)
         manifest['outputs'].append(str(sheet))

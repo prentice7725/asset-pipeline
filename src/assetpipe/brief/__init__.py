@@ -56,6 +56,7 @@ SCHEMA = obj({
                      'target_triangles': {'type': 'integer', 'minimum': 500, 'maximum': 100000},
                      'texture_size': {'enum': [256, 512, 1024, 2048]},
                      'max_silhouette_difference_percent': {'type': 'number', 'exclusiveMinimum': 0, 'maximum': 10},
+                     'view_projection': {'type': 'boolean'},
                      'texture_focus': obj({'box': {'type': 'array', 'items': {'type': 'number', 'minimum': 0, 'maximum': 1}, 'minItems': 4, 'maxItems': 4},
                                            'density': {'type': 'number', 'minimum': 1, 'maximum': 4}}, ['box'])}),
     # NONPIXEL_ANIMATION: source.paths holds the character image; motion says what it does and the cell it fills.
