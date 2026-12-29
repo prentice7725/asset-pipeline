@@ -223,7 +223,7 @@ def main(argv=None):
     for view in ('left', 'back', 'right'):
         run.add_argument(f'--view-{view}', type=Path, help=f"MODEL_3D only: the {view} view; --reference is the front"
                          + (" (left is the character's own left side)" if view == 'left' else ''))
-    run.add_argument('--triangles', type=int, help='MODEL_3D only: target triangle count (500–100000; default 5000)')
+    run.add_argument('--triangles', type=int, help='MODEL_3D only: target triangle count (500–100000; default 10000)')
     run.add_argument('--texture-size', type=int, choices=[256, 512, 1024, 2048], help='MODEL_3D only: base color texture size (default 1024)')
     run.add_argument('--motion', metavar='ACTION', help='NONPIXEL_ANIMATION only: idle, walk, run, attack, hit or downed; --reference is the character')
     run.add_argument('--motion-note', help='NONPIXEL_ANIMATION only: one detail of the movement, e.g. which hand holds the weapon')
