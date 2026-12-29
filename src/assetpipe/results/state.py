@@ -24,7 +24,7 @@ OUTPUT_CLASSES = ('PIXEL_STATIC', 'PIXEL_ANIMATION', 'NONPIXEL_IMAGE', 'SFX', 'B
 AUDIO_CLASSES = ('SFX', 'BGM')
 USAGES = ('DIAGNOSTIC', 'CANDIDATE', 'ADOPTED')
 ROLES = ('SOURCE', 'PREVIEW', 'OPAQUE_MASTER', 'TRANSPARENT_DELIVERY', 'IMAGE', 'AUDIO_ORIGINAL',
-         'AUDIO_WAV', 'FRAME', 'SHEET', 'TIMING', 'GODOT', 'PHASER', 'REPORT', 'MODEL_SOURCE', 'MODEL_GLB')
+         'AUDIO_WAV', 'FRAME', 'SHEET', 'TIMING', 'GODOT', 'PHASER', 'REPORT', 'MODEL_SOURCE', 'MODEL_BAKED', 'MODEL_GLB')
 RESULT_KEYS = ('version', 'execution', 'engine_status', 'technical_qa', 'review', 'dispatch',
                'artifacts', 'blocked_reason', 'next_actions', 'game_ready')
 ARTIFACT_KEYS = ('id', 'role', 'path', 'sha256', 'bytes', 'usage', 'bundle_id')

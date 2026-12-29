@@ -76,14 +76,15 @@ def orientation(front_image, renders):
             'front_is_plus_z': differences['front'] <= differences[best] * ORIENTATION_MARGIN}
 
 
-def analyze(model, settings, *, source_renders, model_renders, front_image):
+def analyze(model, settings, *, source_renders, model_renders, front_image, baked_renders=None):
     """All checks with their limits. ``status`` is FAIL when any limit is exceeded.
 
-    Color spill is an estimate from renders, so it is a WARNING for the reviewer and never fails the run."""
+    Color spill is an estimate from renders, so it is a WARNING for the reviewer and never fails the run.
+    It compares colors with the source, so it reads ``baked_renders`` (before the views were painted on) when given."""
     measured = glb.measure(model)
     outline = silhouette_difference(source_renders, model_renders)
     facing = orientation(front_image, model_renders)
-    spill = color_spill(source_renders, model_renders)
+    spill = color_spill(source_renders, baked_renders or model_renders)
     size, textures = settings['texture_size'], measured['textures']
     checks = {
         'triangles': {'value': measured['triangles'], 'limit': int(settings['target_triangles'] * TRIANGLE_TOLERANCE)},

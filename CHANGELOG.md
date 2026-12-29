@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — 3D 모델에 입력 그림 칠하기, 2026-12-30
+
+- `MODEL_3D`: 입력 그림을 모델 텍스처에 옮겨 칠해 얼굴과 무늬를 선명하게 한다. 기본으로 켜지며 `view_projection: false`(CLI `--no-view-projection`)로 끈다. 칠하기 전 모델도 `MODEL_BAKED`로 남긴다.
+
 ## Unreleased — 3D 모델 줄이기 품질, 2026-12-30
 
 - `MODEL_3D`: 얇은 부분에서 뒤집힌 법선을 되돌리고 굽기 거리를 삼각형 수에 맞춰, 옆 부분이나 안쪽 색이 얼룩으로 구워지던 문제를 고쳤다.

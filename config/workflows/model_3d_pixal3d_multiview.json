@@ -1,6 +1,6 @@
 {
-  "workflow_version": "1.0.0",
-  "description": "API form of the ComfyUI 0.49 template 3d_pixal3d_multi_views (no custom nodes): front, left, back and right views to one textured GLB. Preview nodes are removed; the four samplers share one seed; the left, back and right branches are optional slots. left is the view from the character's own left side. Shape upsample 1024, 2048 textures, 200,000 triangles.",
+  "workflow_version": "1.1.0",
+  "description": "API form of the ComfyUI 0.49 template 3d_pixal3d_multi_views (no custom nodes): front, left, back and right views to one textured GLB. Preview nodes are removed; the four samplers share one seed; the left, back and right branches are optional slots. Each view's crop is saved for the texture projection. left is the view from the character's own left side. Shape upsample 1024, 2048 textures, 200,000 triangles.",
   "source_workflow": "3d_pixal3d_multi_views.json",
   "source_workflow_sha256": "b4810926f7c2e0acfa1f13ff97888a257ad1c0990e76f4bd887679268de1d7d0",
   "models": {
@@ -691,6 +691,36 @@
         ],
         "filename_prefix": "assetpipe/model_3d_front"
       }
+    },
+    "402": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "images": [
+          "349",
+          0
+        ],
+        "filename_prefix": "assetpipe/model_3d_left"
+      }
+    },
+    "403": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "images": [
+          "350",
+          0
+        ],
+        "filename_prefix": "assetpipe/model_3d_back"
+      }
+    },
+    "404": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "images": [
+          "353",
+          0
+        ],
+        "filename_prefix": "assetpipe/model_3d_right"
+      }
     }
   },
   "bindings": {
@@ -727,7 +757,8 @@
       "nodes": [
         "341",
         "348",
-        "349"
+        "349",
+        "402"
       ],
       "detach": [
         {
@@ -741,7 +772,8 @@
       "nodes": [
         "342",
         "351",
-        "350"
+        "350",
+        "403"
       ],
       "detach": [
         {
@@ -755,7 +787,8 @@
       "nodes": [
         "345",
         "352",
-        "353"
+        "353",
+        "404"
       ],
       "detach": [
         {
@@ -772,6 +805,9 @@
   },
   "output_nodes": [
     "372",
-    "401"
+    "401",
+    "402",
+    "403",
+    "404"
   ]
 }

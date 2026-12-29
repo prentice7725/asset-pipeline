@@ -63,7 +63,8 @@ def create_server(config):
         Set project_id to the project's own id. Set asset_type to "background" for places without a subject; it
         defaults to "character".
         MODEL_3D: reference_image is the front view; model_3d takes left_image, back_image, right_image (left is
-        the character's own left side), target_triangles, texture_size, max_silhouette_difference_percent and texture_focus.
+        the character's own left side), target_triangles, texture_size, max_silhouette_difference_percent, texture_focus
+        and view_projection (default true: the input views are painted onto the texture).
         NONPIXEL_ANIMATION: reference_image is one full-body character on a transparent or plain background; motion takes
         action (idle, walk, run, attack, hit, downed) and optionally cell_size (192), pivot, subject_height, frame_count,
         fps and note (one movement detail). Pass workflow_id nonpixel_motion_h3 and set workflow_preferences.allow_experimental

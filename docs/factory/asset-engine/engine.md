@@ -58,7 +58,7 @@
 
 **판정 규칙**. 무결성(변조, 루트 이탈, 손상)과 불명 판정이 채택보다 우선한다. 검사(Pixel Gate, 해상도, 루프 규칙, 청취 메모)는 technical_qa에 그대로 보이고 후보를 숨기지 않는다. 고르는 것은 사람이다. 채택은 `assetpipe adopt FILE --reason …`이 쓰는 장부(`workspace/adoptions.jsonl`, MCP는 output_root 옆 `adoptions.jsonl`) 한 곳에서 SHA-256으로 판정하며, 바이트가 바뀌면 다시 후보다. 투명 납품만 막히면 불투명 마스터 상태는 유지하되 투명 요청에는 BLOCKED를 반환한다.
 
-산출물 항목은 `{id,role,path,sha256,bytes,usage,bundle_id}`. id는 run 내 고유 문자열, path는 허용 루트에서 검증한 실제 파일, sha256은 소문자 64자리, bytes는 정수, bundle_id는 없으면 null. usage는 DIAGNOSTIC, CANDIDATE, ADOPTED. 역할은 SOURCE, PREVIEW, OPAQUE_MASTER, TRANSPARENT_DELIVERY, IMAGE, AUDIO_ORIGINAL, AUDIO_WAV, FRAME, SHEET, TIMING, GODOT, PHASER, REPORT, MODEL_GLB, MODEL_SOURCE. 승인 범위는 관련 기록의 경로·해시·대상 해시로 검증한다. 승인되지 않은 경로에 새 승인 제도를 임의로 만들지 않는다. 증거가 없는 해시는 현재 측정값으로만 기록하고 과거 일치로 표시하지 않는다.
+산출물 항목은 `{id,role,path,sha256,bytes,usage,bundle_id}`. id는 run 내 고유 문자열, path는 허용 루트에서 검증한 실제 파일, sha256은 소문자 64자리, bytes는 정수, bundle_id는 없으면 null. usage는 DIAGNOSTIC, CANDIDATE, ADOPTED. 역할은 SOURCE, PREVIEW, OPAQUE_MASTER, TRANSPARENT_DELIVERY, IMAGE, AUDIO_ORIGINAL, AUDIO_WAV, FRAME, SHEET, TIMING, GODOT, PHASER, REPORT, MODEL_GLB, MODEL_BAKED, MODEL_SOURCE. 승인 범위는 관련 기록의 경로·해시·대상 해시로 검증한다. 승인되지 않은 경로에 새 승인 제도를 임의로 만들지 않는다. 증거가 없는 해시는 현재 측정값으로만 기록하고 과거 일치로 표시하지 않는다.
 
 ## 3. 작업 카드
 
