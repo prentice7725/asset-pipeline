@@ -27,6 +27,8 @@ def _prepare_upload_image(path: Path, upload_dir: Path, slot_name: str) -> tuple
     Returns the file to upload and, when it was flattened, the SHA-256 of that flattened copy."""
     from PIL import Image
 
+    if path.suffix.lower() == ".glb":  # a 3D model input is uploaded as it is
+        return path, None
     with Image.open(path) as opened:
         # RGBA/LA carry an alpha band; palette and RGB images may carry a tRNS transparent colour instead.
         if "A" not in opened.getbands() and "transparency" not in opened.info:

@@ -27,7 +27,7 @@ approval or adoption record for them, and never report a failed check as passed.
 | NONPIXEL_ANIMATION | One character image to idle, walk, run, attack, hit or downed in 192px cells, through one local motion video | [NONPIXEL_ANIMATION](docs/NONPIXEL_ANIMATION.md) |
 | SFX | Stable Audio, rfxgen | [SFX](docs/SFX.md), [SFX_RFXGEN](docs/SFX_RFXGEN.md) |
 | BGM | YuE2, ACE Music | [BGM](docs/BGM.md) |
-| MODEL_3D | Multi-view images to a light GLB (Pixal3D in ComfyUI, reduced in Blender); no rig | [MODEL_3D](docs/MODEL_3D.md) |
+| MODEL_3D | Multi-view images to a light GLB (Pixal3D in ComfyUI, reduced in Blender); optional experimental skeleton (`model-3d-rig`), no animation | [MODEL_3D](docs/MODEL_3D.md) |
 
 Not built: 32px pixel art. Do not revive the archived nonpixel motion code. Animation draws frames from a motion video, because frames
 an agent draws one by one do not move naturally; do not propose replacing that.

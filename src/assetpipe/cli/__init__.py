@@ -210,6 +210,12 @@ def main(argv=None):
     again.add_argument('--output', type=Path, help='New run folder (default: next to the earlier run, or workspace/PROJECT/runs/ASSET_ID)')
     again.add_argument('--clean-enclosed-hair-gaps', action='store_true',
                        help='Also remove backdrop enclosed between hair strands near the outline; review the listed regions')
+    rig = commands.add_parser('model-3d-rig', help='EXPERIMENTAL: add a skeleton to a finished GLB as a new run (SkinTokens in ComfyUI); the model itself is not changed')
+    rig.add_argument('--model', required=True, type=Path, help='GLB without a skeleton; A-pose, props not fused to the body')
+    rig.add_argument('--seed', required=True, type=int)
+    rig.add_argument('--asset-id', help='Default: the file name')
+    rig.add_argument('--project', default='default')
+    rig.add_argument('--output', type=Path, help='New directory; must not exist')
     run = commands.add_parser('create', help='Create one candidate (image/animation/SFX/BGM/3D model)')
     run.add_argument('--brief', type=Path)
     run.add_argument('--type', choices=['pixel-static', 'nonpixel-image', 'sfx', 'bgm', 'model-3d', 'nonpixel-animation'])
@@ -542,6 +548,13 @@ def main(argv=None):
             manifest = args.run / 'run_manifest.json' if args.run.is_dir() else args.run
             print(reprocess_run(manifest, args.root, args.output or manifest.resolve().parent.parent / uuid4().hex[:12],
                                 clean_enclosed_hair_gaps=args.clean_enclosed_hair_gaps))
+        elif args.command == 'model-3d-rig':
+            from uuid import uuid4
+            from .._ported.config import load_config
+            from ..pipelines.model_3d.rig import rig as rig_model
+            asset_id = args.asset_id or args.model.stem
+            print(rig_model(args.model, args.output or args.root / 'workspace' / args.project / 'runs' / asset_id / uuid4().hex[:12],
+                            load_config(args.root / 'config/pipeline.yaml'), seed=args.seed, asset_id=asset_id, project_id=args.project))
         elif args.command == 'approve-static':
             from ..pipelines.pixel_static.approval import approve_static
             print(approve_static(args.run, reviewed_by=args.reviewed_by, reason=args.reason, aseprite_reviewed=args.aseprite_reviewed,

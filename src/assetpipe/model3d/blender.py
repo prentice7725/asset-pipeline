@@ -9,6 +9,8 @@ from ..providers.base import ProviderFailed, ProviderUnavailable
 
 ENVIRONMENT = 'ASSETPIPE_BLENDER'
 VIEWS = ('front', 'left', 'back', 'right', 'above')
+POSES = ('rest', 'arms_up', 'walk', 'crouch', 'twist', 'nod')
+POSE_VIEWS = ('front', 'back')
 
 
 def find_blender(config):
@@ -69,3 +71,10 @@ def render_views(config, models, directory, *, resolution=512, samples=16):
         'models': [{'key': key, 'path': str(path)} for key, path in models.items()],
         'output_dir': str(directory), 'resolution': resolution, 'samples': samples}, directory)
     return report, {key: {view: directory / f'{key}_{view}.png' for view in VIEWS} for key in models}
+
+
+def render_poses(config, model, directory, *, resolution=512, samples=16):
+    """Bend a rigged GLB into POSES. Returns (report with the stretch of each pose, {view: {pose: png}})."""
+    report = _run(config, '_blender_pose', {'model': str(model), 'output_dir': str(directory),
+                                            'resolution': resolution, 'samples': samples}, directory)
+    return report, {view: {pose: directory / f'{view}_{pose}.png' for pose in POSES} for view in POSE_VIEWS}

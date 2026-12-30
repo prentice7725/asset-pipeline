@@ -49,7 +49,7 @@ SFX 길이는 1–30초이며 기본값은 5초입니다. 현재 `audio_stable_a
 
 비픽셀 캐릭터의 동작 시트는 `--type nonpixel-animation`으로 만들며 ComfyUI와 FFmpeg가 필요합니다. [NONPIXEL_ANIMATION 안내](NONPIXEL_ANIMATION.md).
 
-3D 모델 후보는 여러 방향 그림으로 만들며 Blender가 필요합니다. [MODEL_3D 안내](MODEL_3D.md).
+3D 모델 후보는 여러 방향 그림으로 만들며 Blender가 필요합니다. [MODEL_3D 안내](MODEL_3D.md). 완성된 GLB에 뼈대를 붙이는 실험용 명령은 `assetpipe model-3d-rig`입니다.
 
 모든 생성 명령은 실행 manifest 경로를 출력합니다. 저장소 밖에서 실행할 때는 하위 명령 앞에 `assetpipe --root <저장소 경로>`를 지정하세요.
 

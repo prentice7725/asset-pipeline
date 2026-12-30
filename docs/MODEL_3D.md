@@ -2,7 +2,7 @@
 
 `MODEL_3D` 출력 유형은 같은 대상을 여러 방향에서 그린 그림으로 게임용 가벼운 GLB 후보를 만듭니다.
 ComfyUI가 큰 원본 모델을 만들고, Blender가 삼각형을 줄여 텍스처를 다시 굽고, 검사와 검수표까지 남깁니다.
-뼈대, 관절, 부위 나누기, 동작은 만들지 않습니다.
+부위 나누기와 동작은 만들지 않습니다. 뼈대는 완성된 모델에 따로 붙입니다([뼈대 붙이기](#뼈대-붙이기-실험용)).
 
 workflow는 `model_3d_pixal3d` 하나입니다. `EXPERIMENTAL`이라 자동으로 선택되지 않으며 workflow id와
 experimental 허용을 명시해야 합니다.
@@ -84,6 +84,42 @@ assetpipe adopt <실행 폴더>/020_model/<asset_id>.glb --reason "검수표 확
 
 `020_model/model_receipt.json`에 입력 그림, workflow, 설정, 결과의 SHA-256이 있습니다.
 GLB의 정면은 +Z, 위는 +Y입니다. 텍스처는 WebP라서 `EXT_texture_webp`를 읽는 엔진이 필요합니다(Babylon.js, three.js는 지원).
+
+## 뼈대 붙이기 (실험용)
+
+사람 모양 GLB에 뼈대와 스킨 가중치를 붙인 새 GLB 후보를 만듭니다. ComfyUI의 SkinTokens가 만들고, Blender가 여섯 자세로 굽혀 검수표를 그립니다.
+CLI로만 쓸 수 있고(MCP 도구 없음) 한 번에 한 번만 시도합니다. 원본 GLB는 읽기만 합니다.
+
+```powershell
+assetpipe model-3d-rig --model poppy.glb --asset-id poppy --project game-a --seed 0
+```
+
+**입력 모델이 결과를 정합니다.** 처음부터 뼈대용으로 그린 그림으로 만드세요.
+- 팔을 옆으로 벌린 A자 자세로, 손이 옷에 닿지 않게 합니다. 날아가는 자세 같은 것은 날개를 팔로 잘못 읽습니다.
+- 가방처럼 몸에 닿는 소품은 빼고 그립니다. 한 덩어리로 붙은 소품은 팔을 따라 늘어나며, 시드나 설정으로는 고쳐지지 않습니다. 소품은 따로 만들어 게임에서 뼈에 붙입니다.
+- 앞, 왼쪽, 뒤 그림을 모두 넣습니다. 앞과 뒤만 쓰면 몸이 기울 수 있습니다.
+
+| 검사 | 조건 | 어기면 |
+| --- | --- | --- |
+| `source_data_unchanged` | 점, 면, UV, 법선, 텍스처가 원본과 같음 | 실패 |
+| `weight_sum` | 점마다 가중치 합이 0.99–1.01 | 실패 |
+| `rest_pose_shift` | 굽히지 않은 모습이 원본과 같음(모델 크기의 0.1% 이내) | 실패 |
+| `humanoid_bones` | 엉덩이, 척추, 머리, 팔다리 뼈가 있음 | 실패 |
+| `bone_layout` | 왼쪽 뼈가 왼쪽에, 머리가 위에 있음 | 경고 |
+| `optional_bones` | 목과 손 뼈가 있음 | 경고 |
+| `stretched_percent` | 두 배 넘게 늘어난 모서리가 가장 심한 자세에서도 2% 이하 | 경고 |
+
+결과는 `020_model/<asset_id>_rigged.glb`, `review_sheet.png`, `model_qa.json`, `model_receipt.json`입니다. 뼈 이름은 Mixamo 방식이며 동작은 들어 있지 않습니다.
+검사는 팔을 엉뚱한 부위로 읽은 것을 놓칠 수 있으니 검수표를 꼭 보세요. 팔을 높이 들면 망토나 땋은 머리가 조금 따라가고, 발끝 뼈가 신발 바닥보다 아래에 놓입니다.
+사람 캐릭터 하나와 메카 두 개(2026-12-30)로 시험했고, 직접 만든 걷기 동작만 입혀 봤습니다. Mixamo 동작 파일은 입혀 보지 않았습니다.
+
+준비물(저장소에 없고 자동으로 내려받지 않음):
+- ComfyUI 커스텀 노드 [ComfyUI-SkinTokens](https://github.com/Aero-Ex/ComfyUI-SkinTokens)(MIT). 커밋 `c02e935`로 시험했습니다.
+- `models/checkpoints/skintokens_bf16.safetensors`(1.09GB, [Aero-Ex/ComfyUI-SkinToken](https://huggingface.co/Aero-Ex/ComfyUI-SkinToken), SHA-256 `64b3b657bc690dfa5677a035ad730519e553b2eb0e631dbe93f69dac547686ee`).
+- 가중치는 MIT로 표시돼 있지만, 학습 자료 일부(ModelsResource, VRoid Hub)의 권리 근거를 묻는
+  [질문](https://github.com/VAST-AI-Research/SkinTokens/issues/9)에 답이 없습니다(2026-12-30). 상업용으로 쓰기 전에 직접 판단하세요.
+
+RTX 8GB PC에서 한 번에 약 20초(모델이 이미 올라와 있으면 더 짧음), VRAM은 최대 3.5GB였습니다.
 
 ## 한계
 
