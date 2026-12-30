@@ -157,13 +157,17 @@ class Adapter:
                                 lambda brief_path: ['create', '--brief', str(brief_path)], extra)
         return {**response, **{key: decision[key] for key in ('project_style_reference', 'style_notes') if decision.get(key)}}
 
-    def reprocess(self, run_id=None, clean_enclosed_hair_gaps=False, external_image=None):
-        """Convert a finished run's kept source image, or one image made elsewhere, as a new run. No generation."""
+    def reprocess(self, run_id=None, clean_enclosed_hair_gaps=False, external_image=None, rig_model=None):
+        """Convert a finished run's kept source image or one image made elsewhere, or rig one 3D model, as a new run."""
         from assetpipe.pipelines.nonpixel_image.reprocess import plan
         if type(clean_enclosed_hair_gaps) is not bool:
             raise ValueError('clean_enclosed_hair_gaps must be a boolean')
-        if (run_id is None) == (external_image is None):
-            raise ValueError('Supply exactly one of run_id or external_image')
+        if sum(value is not None for value in (run_id, external_image, rig_model)) != 1:
+            raise ValueError('Supply exactly one of run_id, external_image or rig_model')
+        if rig_model is not None:
+            if clean_enclosed_hair_gaps:
+                raise ValueError('clean_enclosed_hair_gaps does not apply to rig_model')
+            return self._rig(rig_model)
         if external_image is not None:
             return self._import_image(external_image, clean_enclosed_hair_gaps)
         _, receipt = self._receipt(run_id)
@@ -193,6 +197,54 @@ class Adapter:
             extra.append('--clean-enclosed-hair-gaps')
         response = self._launch(brief, EXTERNAL, lambda _: ['reprocess', '--image', str(source)], extra, imported_sha256=digest)
         return {**response, 'imported_sha256': digest}
+
+    def _rig(self, request):
+        """EXPERIMENTAL: a skeleton for a finished MODEL_3D run's GLB or one GLB file. Refusals come before a run exists."""
+        from assetpipe._ported.comfy_bridge.workflow_loader import load_workflow
+        from assetpipe._ported.config import load_config
+        from assetpipe.pipelines.model_3d import rig
+        if not isinstance(request, dict):
+            raise ValueError('rig_model must be an object such as {"run_id": "..."} or {"path": "C:/.../hero.glb"}')
+        request = {key: value for key, value in request.items() if value is not None}
+        unknown = sorted(set(request) - {'run_id', 'path', 'asset_id', 'project_id', 'seed'})
+        if unknown:
+            raise ValueError(f"rig_model does not take {', '.join(unknown)}; it takes run_id or path, and optionally seed, asset_id, project_id")
+        if ('run_id' in request) == ('path' in request):
+            raise ValueError('rig_model needs exactly one of run_id (a finished MODEL_3D run) or path (a GLB file)')
+        if 'run_id' in request and {'asset_id', 'project_id'} & set(request):
+            raise ValueError('rig_model with run_id keeps the ids of that run; leave out asset_id and project_id')
+        facts = {}
+        if 'run_id' in request:
+            model, asset_id, project_id = self._finished_model(request['run_id'])
+            facts['rig_of'] = request['run_id']
+        else:
+            model = self.source(request['path'])
+            asset_id, project_id = request.get('asset_id', model.stem), request.get('project_id', 'default')
+        if not isinstance(asset_id, str) or not isinstance(project_id, str):
+            raise ValueError('rig_model asset_id and project_id must be text')
+        config, seed = load_config(self.root / 'config/pipeline.yaml'), request.get('seed', 0)
+        rig.preflight(model, config, load_workflow(rig.WORKFLOW, self.root / 'config/workflows'), seed, asset_id, project_id)
+        facts.update(source_model_sha256=rig.sha(model), seed=seed)
+        response = self._launch({'output_class': 'MODEL_3D', 'operation': 'RIG', 'asset_id': asset_id, 'project_id': project_id}, rig.WORKFLOW,
+                                lambda _: ['model-3d-rig', '--model', str(model), '--seed', str(seed)],
+                                ['--asset-id', asset_id, '--project', project_id], **facts)
+        return {**response, **facts}
+
+    def _finished_model(self, run_id):
+        """The verified GLB of a finished MODEL_3D run, with the run's own ids."""
+        from assetpipe.results import readers
+        _, receipt = self._receipt(run_id)
+        manifest = self.output_path(receipt['manifest'])
+        if not manifest.is_file():
+            raise ValueError('MODEL_3D_RIG: the run has no manifest')
+        recorded = json.loads(manifest.read_text(encoding='utf-8'))
+        if recorded.get('output_class') != 'MODEL_3D':
+            raise ValueError('MODEL_3D_RIG: the run is not a MODEL_3D run')
+        summary = readers.summarize(manifest, kind='MODEL_RUN', resolver=self.resolver)
+        models = [row['path'] for row in summary['artifacts'] if row['role'] == 'MODEL_GLB']
+        if summary['execution'] != 'COMPLETED' or len(models) != 1:
+            raise ValueError('MODEL_3D_RIG: the run has no finished, unchanged model')
+        return self.output_path(models[0]), recorded['asset_id'], recorded.get('project_id', 'default')
 
     def _launch(self, value, workflow_id, arguments, extra, **facts):
         """Start one CLI run in its own process and return its receipt without waiting."""
@@ -282,7 +334,11 @@ class Adapter:
         result['outputs'] = [str(self.output_path(p)) for p in result['outputs']]
         summary = self._summary(manifest, result, project_id, child is not None and exit_code is None,
                                 receipt.get('asset_id'))
-        return self._legacy({'run_id': run_id, 'project_id': project_id, **result}, summary)
+        response = self._legacy({'run_id': run_id, 'project_id': project_id, **result}, summary)
+        if result['output_class'] == 'MODEL_3D' and summary['execution'] == 'COMPLETED' and result['workflow_id'] != 'model_3d_rig_skintokens':
+            response['optional_next_step'] = {'when': 'Only if the user wants a skeleton and the model is a humanoid without props touching the body',
+                                              'tool': 'asset_reprocess', 'arguments': {'rig_model': {'run_id': run_id}}}
+        return response
 
     # ---- result_v1 (H1): read-only; nothing here submits, approves or repairs a run ----
 

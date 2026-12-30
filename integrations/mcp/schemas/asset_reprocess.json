@@ -1,4 +1,40 @@
 {
+  "$defs": {
+    "RigModel": {
+      "additionalProperties": false,
+      "description": "One humanoid model to add a skeleton to: run_id or path, not both.",
+      "properties": {
+        "run_id": {
+          "description": "A finished MODEL_3D run; its ids are kept. Use this or path.",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "path": {
+          "description": "A GLB without a skeleton, inside the allowed source folders. Use this or run_id.",
+          "title": "Path",
+          "type": "string"
+        },
+        "asset_id": {
+          "description": "Only with path. Default: the file name.",
+          "title": "Asset Id",
+          "type": "string"
+        },
+        "project_id": {
+          "description": "Only with path. The project's own id. Default: default.",
+          "title": "Project Id",
+          "type": "string"
+        },
+        "seed": {
+          "description": "Default 0. Another seed is a new run.",
+          "minimum": 0,
+          "title": "Seed",
+          "type": "integer"
+        }
+      },
+      "title": "RigModel",
+      "type": "object"
+    }
+  },
   "properties": {
     "run_id": {
       "anyOf": [
@@ -29,6 +65,17 @@
       ],
       "default": null,
       "title": "External Image"
+    },
+    "rig_model": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RigModel"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     }
   },
   "title": "asset_reprocessArguments",

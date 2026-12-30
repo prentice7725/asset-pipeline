@@ -12,6 +12,9 @@
    If only the background removal is wrong, use `asset_reprocess` instead of generating again.
    To turn an opaque image the user made elsewhere into a transparent PNG, pass it as `asset_reprocess`
    `external_image`; do not pay for a new edit only to remove a backdrop.
+   When the user wants a skeleton on a finished humanoid 3D model, call `asset_reprocess` with
+   `rig_model: {"run_id": ...}` (EXPERIMENTAL; `path` for a GLB file). Plan for it before drawing: A-pose, front, left
+   and back views, props made separately. If ComfyUI is not running, ask the user to start it, then repeat the call.
 8. Never report a failed check as passed or convert BLOCKED or FAILED into PASS. Finished outputs are
    candidates; checks are shown in `result_v1.technical_qa`. The person adopts or rejects
    (`assetpipe adopt|reject FILE`); never record that for them.

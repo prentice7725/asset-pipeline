@@ -6,10 +6,22 @@ import sys
 from pathlib import Path
 from typing import Annotated
 from mcp.server.fastmcp import FastMCP
-from pydantic import Field
+from pydantic import ConfigDict, Field
+from typing_extensions import TypedDict
 from mcp.types import ToolAnnotations
 from ..tools.adapter import Adapter
 from jsonschema import Draft202012Validator
+from jsonschema.exceptions import best_match
+
+class RigModel(TypedDict, total=False):
+    """One humanoid model to add a skeleton to: run_id or path, not both."""
+    __pydantic_config__ = ConfigDict(extra='forbid')
+    run_id: Annotated[str, Field(description='A finished MODEL_3D run; its ids are kept. Use this or path.')]
+    path: Annotated[str, Field(description='A GLB without a skeleton, inside the allowed source folders. Use this or run_id.')]
+    asset_id: Annotated[str, Field(description='Only with path. Default: the file name.')]
+    project_id: Annotated[str, Field(description="Only with path. The project's own id. Default: default.")]
+    seed: Annotated[int, Field(ge=0, description='Default 0. Another seed is a new run.')]
+
 
 class StrictMCP(FastMCP):
     async def list_tools(self):
@@ -22,7 +34,11 @@ class StrictMCP(FastMCP):
         tools = {tool.name: tool for tool in await self.list_tools()}
         if name not in tools:
             raise ValueError('Unknown tool')
-        Draft202012Validator(tools[name].inputSchema).validate(arguments)
+        problem = best_match(Draft202012Validator(tools[name].inputSchema).iter_errors(arguments))
+        if problem is not None:
+            # The library's own text repeats the whole schema; say which argument is wrong and why.
+            where = '.'.join(map(str, problem.absolute_path))
+            raise ValueError(f'{name}: {where + ": " if where else ""}{problem.message}')
         return await super().call_tool(name, arguments)
 
 # Every connected host reads this, with or without the plugin's skill. Keep it under 2,000 characters.
@@ -64,7 +80,8 @@ def create_server(config):
         defaults to "character".
         MODEL_3D: reference_image is the front view; model_3d takes left_image, back_image, right_image (left is
         the character's own left side), target_triangles, texture_size, max_silhouette_difference_percent, texture_focus
-        and view_projection (default true: the input views are painted onto the texture).
+        and view_projection (default true: the input views are painted onto the texture). If the character will be animated,
+        draw it in an A-pose without props first; asset_reprocess rig_model adds a skeleton to the finished model.
         NONPIXEL_ANIMATION: reference_image is one full-body character on a transparent or plain background; motion takes
         action (idle, walk, run, attack, hit, downed) and optionally cell_size (192), pivot, subject_height, frame_count,
         fps and note (one movement detail). Pass workflow_id nonpixel_motion_h3 and set workflow_preferences.allow_experimental
@@ -88,17 +105,22 @@ def create_server(config):
         return adapter.generate(brief=brief, brief_file=brief_file, seed=seed)
 
     @server.tool(annotations=write)
-    def asset_reprocess(run_id: str | None = None, clean_enclosed_hair_gaps: bool = False, external_image: dict | None = None) -> dict:
-        """Remove only the background, as a new run with recorded hashes. Free and local; no generation.
+    def asset_reprocess(run_id: str | None = None, clean_enclosed_hair_gaps: bool = False, external_image: dict | None = None, rig_model: RigModel | None = None) -> dict:
+        """Remove only the background of an image, or add a skeleton to a finished 3D model, as a new run with recorded hashes. Free and local.
 
-        Give exactly one of run_id or external_image. run_id: a finished NONPIXEL_IMAGE run; its kept source image is
+        Give exactly one of run_id, external_image or rig_model. run_id: a finished NONPIXEL_IMAGE run; its kept source image is
         converted with the current matting model and settings and the earlier run is not changed.
         external_image: an opaque PNG, JPEG or WebP made outside this pipeline, on a plain white or light neutral backdrop:
         path (inside the allowed source folders), asset_id, resolution [width, height], and optionally project_id,
         asset_type ("character") and max_file_kb. The result is a transparent PNG of that size, scaled without cropping.
+        rig_model (EXPERIMENTAL, only when the user asks for a skeleton): {"run_id": "<finished MODEL_3D run>"} or
+        {"path": "C:/game/hero.glb"}. Writes a new GLB with Mixamo bone names and no animation in about 20 seconds; the model is
+        not changed. asset_capabilities model_3d_rig says whether it is ready and what is missing. It works for a humanoid made
+        from A-pose views (front, left and back) without props touching the body; a fused bag or weapon stretches with the arm.
+        Look at review_sheet.png: the checks can miss a skeleton that reads wings or guns as arms.
         Returns a new run_id for asset_inspect_run. clean_enclosed_hair_gaps also removes
         backdrop enclosed between hair strands near the outline; check the listed regions by eye."""
-        return adapter.reprocess(run_id, clean_enclosed_hair_gaps, external_image)
+        return adapter.reprocess(run_id, clean_enclosed_hair_gaps, external_image, rig_model)
 
     @server.tool(annotations=read)
     async def asset_inspect_run(run_id: str, wait_seconds: Annotated[float, Field(ge=0, le=45)] = 0) -> dict:
