@@ -1,0 +1,60 @@
+{
+  "workflow_version": "1.0.0",
+  "description": "One GLB to the same GLB with a skeleton and skin weights. Needs the custom node pack ComfyUI-SkinTokens (Aero-Ex, MIT), tested at commit c02e93548cc39fd09e5156e551d171b62e9c225f, and its checkpoint in models/checkpoints. Neither is part of this repository. Used by assetpipe model-3d-rig.",
+  "models": {
+    "checkpoints": "skintokens_bf16.safetensors"
+  },
+  "prompt_input": false,
+  "api_prompt": {
+    "1": {
+      "class_type": "SkinTokensModelLoader",
+      "inputs": {
+        "model_name": "skintokens_bf16.safetensors"
+      }
+    },
+    "2": {
+      "class_type": "Load3DAdvanced",
+      "inputs": {
+        "model_file": "model.glb",
+        "viewport_state": {},
+        "width": 64,
+        "height": 64
+      }
+    },
+    "3": {
+      "class_type": "SkinTokensGenerator",
+      "inputs": {
+        "model": ["1", 0],
+        "model_3d": ["2", 0],
+        "seed": 0,
+        "num_beams": 10,
+        "top_k": 5,
+        "top_p": 0.95,
+        "temperature": 1.0,
+        "repetition_penalty": 2.0,
+        "use_skeleton": false,
+        "bone_names": "mixamo",
+        "postprocess": false,
+        "skeleton_style": "articulation"
+      }
+    },
+    "4": {
+      "class_type": "SaveGLB",
+      "inputs": {
+        "mesh": ["3", 0],
+        "filename_prefix": "assetpipe/rig"
+      }
+    }
+  },
+  "bindings": {
+    "input_image": {"node": "2", "input": "model_file", "required": true},
+    "seed": {"node": "3", "input": "seed", "required": true},
+    "filename_prefix": {"node": "4", "input": "filename_prefix"}
+  },
+  "defaults": {
+    "num_beams": 10,
+    "skeleton_style": "articulation",
+    "bone_names": "mixamo"
+  },
+  "output_nodes": ["4"]
+}
