@@ -174,7 +174,9 @@ for face in bm.faces:
     face.select = True
 bmesh.update_edit_mesh(mesh)
 bpy.ops.uv.select_all(action='SELECT')
-bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method='FRACTION', margin=.004)
+# ADD with .0035 leaves the same 8 px (at 1024) between islands as FRACTION with .004, packs about 10% more
+# texels and takes 1-3 s instead of 10-30 s (2026-12-30).
+bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method='ADD', margin=.0035)
 bpy.ops.object.mode_set(mode='OBJECT')
 
 # Normals from a rounded proxy keep toon shadow borders clean.

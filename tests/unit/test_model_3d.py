@@ -149,6 +149,8 @@ def test_graph_matches_the_captured_node_definitions():
     assert [graph[node]['class_type'] for node in workflow['output_nodes']] == ['SaveGLB'] + ['SaveImage'] * 4
     assert graph['94']['inputs']['target_resolution'] == 1024 and graph['288']['inputs']['value'] == 2048
     assert graph['186']['inputs']['target_face_count'] == 200000
+    # The reducer reads only the source's base color, so other maps would be baked for nothing.
+    assert not [node for node in graph.values() if node['class_type'] in ('BakeNormalMapFromMesh', 'BakeAmbientOcclusion')]
     samplers = [node for node in graph.values() if node['class_type'] == 'KSampler']
     assert len(samplers) == 4 and all(node['inputs']['seed'] == ['400', 0] for node in samplers)
 
