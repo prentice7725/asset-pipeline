@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — 3D 모델 생성 시간 단축, 2026-12-30
+
+- `MODEL_3D`: 쓰이지 않던 노멀·AO 굽기를 workflow에서 빼고(v1.2.0), UV 배치 방식을 바꿔 한 번에 10초 남짓 줄였다. 같은 여백으로 텍스처 자리를 약 10% 더 쓴다. 진단용 원본 GLB에는 이제 노멀·AO 맵이 없다.
+
 ## Unreleased — 3D 모델에 입력 그림 칠하기, 2026-12-30
 
 - `MODEL_3D`: 입력 그림을 모델 텍스처에 옮겨 칠해 얼굴과 무늬를 선명하게 한다. 기본으로 켜지며 `view_projection: false`(CLI `--no-view-projection`)로 끈다. 칠하기 전 모델도 `MODEL_BAKED`로 남긴다.
