@@ -73,16 +73,37 @@ YuE2는 노래 모델입니다. 스타일에 "instrumental, no vocals"를 쓰고
 SFX와 같은 구조로 `010_generation/`(원본 FLAC·workflow·파라미터), `020_audio/`(16-bit PCM WAV,
 `audio_qa.json`, `bgm_receipt.json`)에 저장합니다.
 
-기술 QA(실패 시 FAILED, 청취 검토 차단):
+기술 QA(실패 시 FAILED, 청취 검토 차단. 루프 이음매만은 경고로 남기고 후보를 유지):
 
 - 디코딩, 무음, 요청 길이 대비 ±max(1초, 10%)
 - 피크·RMS·클리핑 비율 기록, 클리핑 샘플 1% 초과 시 실패
 - FFmpeg EBU R128 통합 라우드니스·LRA·true peak 기록(−30~−8 LUFS 밖이면 경고만, 노멀라이즈 없음)
 - `loop: true`: 파일 전체 루프 지점(`loop_start_sample=0`, `loop_end_sample=길이`)을 receipt에 기록하고
-  끝→처음 이음매의 샘플 점프(클릭), 앞뒤 0.25초 레벨 차이(6 dB), 인트로/페이드 무음 간격(본문 대비 24 dB)을 검사
+  끝→처음 이음매의 샘플 점프(클릭), 앞뒤 0.25초 레벨 차이(6 dB), 인트로/페이드 무음 간격(본문 대비 24 dB)을 검사.
+  걸리면 검사 결과는 `NEEDS_REVIEW`이고 이유는 `warnings`에 남습니다
 
-자동 트리밍·루프 지점 탐색·보컬 판별은 하지 않습니다. 통과해도 `AUDIO_CANDIDATE_READY_REVIEW_REQUIRED`,
+생성할 때 자동으로 자르지 않으며 보컬 판별도 하지 않습니다. 통과해도 `AUDIO_CANDIDATE_READY_REVIEW_REQUIRED`,
 `game_ready: false`입니다.
+
+## 반복 구간 자르기
+
+생성된 곡은 대부분 조용히 시작하고 끝나서 그대로는 이어지지 않습니다. 다시 생성하지 말고 끝난 run에서 반복 구간을 자르세요.
+
+```powershell
+assetpipe --root C:/workspace/asset-pipeline bgm-loop --run workspace/game-a/runs/forest_loop/<run_id>
+```
+
+곡 안에서 같은 선율이 다시 나오는 두 지점을 찾아 그 사이를 자르고, 끝 0.08초를 시작 직전 소리와 겹칩니다. 곡 길이의 절반 이상,
+최소 10초를 남깁니다. 원본 run은 바뀌지 않고 새 run에 다음이 남습니다.
+
+| 파일 | 내용 |
+| --- | --- |
+| `020_audio/<asset_id>_loop.wav` | 처음부터 끝까지 반복 재생할 파일 |
+| `020_audio/seam_preview.wav` | 끝 6초와 처음 6초를 이은 것. 이음매를 바로 들어 볼 수 있음 |
+| `020_audio/bgm_receipt.json` | 원본 해시, 자른 위치(`cut`), 두 지점의 비슷한 정도(`similarity`) |
+
+예전에 이음매 때문에 `FAILED`로 남은 run에도 쓸 수 있습니다. MCP에서는 `asset_reprocess`에 그 `run_id`를 넘깁니다.
+검사 통과는 자연스럽게 들린다는 뜻이 아닙니다. 직접 들어 보세요.
 
 ## 청취 검토
 

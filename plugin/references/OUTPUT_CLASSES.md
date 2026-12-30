@@ -35,6 +35,7 @@ workflow는 `audio_ace_music_flash_bgm`(ACE Music V1 Flash, 연주곡에 권장)
 둘 다 EXPERIMENTAL이라 `workflow_id`와 experimental 허용을 명시해야 한다.
 프롬프트에는 들리는 것(장르, 선율 악기, 반주, 분위기, 템포)을 영어로 쓴다. YuE2 연주곡은 악보를 계획한 뒤
 Vocal 선율을 악기 성부로 옮겨 렌더한다. 보컬 유무·분위기·루프 이음매는 청취 검토 항목이며 자동 승인하지 않는다.
+끝과 처음이 이어지지 않는다는 경고가 나오면 다시 생성하지 말고 그 `run_id`로 `asset_reprocess`를 불러 같은 곡에서 반복 구간을 자른다.
 
 # MODEL_3D 출력 확장
 

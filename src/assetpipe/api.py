@@ -171,7 +171,7 @@ def inspect_manifest(path, resolver=None):
     route_path = resolve_path(path.parent / 'route_decision.json', resolver, strict=False)
     review = [raw_status] if status == 'REVIEW_REQUIRED' else []
     qa = [{'status': r.get('status'), 'step': r.get('step', 'pixel_gate' if 'alpha' in r else 'aseprite' if 'pixel_integrity' in r else 'qa'),
-           **({'warnings': r['warnings']} if r.get('warnings') else {})} for r in manifest.get('qa_results', [])]
+           **{key: r[key] for key in ('reasons', 'warnings') if r.get(key)}} for r in manifest.get('qa_results', [])]
     result = {'status': status, 'engine_status': raw_status, 'asset_id': manifest['asset_id'], 'output_class': manifest['output_class'],
         'workflow_id': manifest.get('workflow', {}).get('id'), 'workflow': manifest.get('workflow', {}),
         'manifest': str(path), 'qa': qa, 'outputs': manifest.get('outputs', []), 'review_items': review,

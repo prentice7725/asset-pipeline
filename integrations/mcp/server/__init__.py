@@ -106,10 +106,12 @@ def create_server(config):
 
     @server.tool(annotations=write)
     def asset_reprocess(run_id: str | None = None, clean_enclosed_hair_gaps: bool = False, external_image: dict | None = None, rig_model: RigModel | None = None) -> dict:
-        """Remove only the background of an image, or add a skeleton to a finished 3D model, as a new run with recorded hashes. Free and local.
+        """Remove only the background of an image, cut a loop out of finished music, or add a skeleton to a finished 3D model, as a new run with recorded hashes. Free and local.
 
         Give exactly one of run_id, external_image or rig_model. run_id: a finished NONPIXEL_IMAGE run; its kept source image is
-        converted with the current matting model and settings and the earlier run is not changed.
+        converted with the current matting model and settings and the earlier run is not changed. Or a finished BGM run whose
+        end does not run into its start (also one that FAILED only for that): cuts a seamless loop out of the same track, which
+        gets shorter. Do not generate music again for the seam. seam_preview.wav is the join; let the user listen.
         external_image: an opaque PNG, JPEG or WebP made outside this pipeline, on a plain white or light neutral backdrop:
         path (inside the allowed source folders), asset_id, resolution [width, height], and optionally project_id,
         asset_type ("character") and max_file_kb. The result is a transparent PNG of that size, scaled without cropping.

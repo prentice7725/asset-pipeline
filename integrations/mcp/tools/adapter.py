@@ -174,11 +174,24 @@ class Adapter:
         manifest = self.output_path(receipt['manifest'])
         if not manifest.is_file():
             raise ValueError('REPROCESS_NO_SOURCE: the run has no manifest')
+        recorded = json.loads(manifest.read_text(encoding='utf-8'))
+        if recorded.get('output_class') == 'BGM':
+            if clean_enclosed_hair_gaps:
+                raise ValueError('clean_enclosed_hair_gaps does not apply to a BGM run')
+            return self._cut_loop(run_id, manifest, recorded)
         work = plan(manifest, self.root, clean_enclosed_hair_gaps=clean_enclosed_hair_gaps, resolver=self.resolver)
         extra = ['--clean-enclosed-hair-gaps'] if clean_enclosed_hair_gaps else []
         response = self._launch(work['brief'], work['parent']['workflow']['id'],
                                 lambda _: ['reprocess', '--run', str(manifest)], extra, reprocess_of=run_id)
         return {**response, 'reprocess_of': run_id}
+
+    def _cut_loop(self, run_id, manifest, recorded):
+        """A loopable cut of a finished BGM run's track, as a new run."""
+        from assetpipe.pipelines.bgm import loop
+        facts = {'reprocess_of': run_id, 'source_track_sha256': loop.plan(manifest, self.resolver)['sha256']}
+        brief = {'output_class': 'BGM', 'operation': 'LOOP_CUT', 'asset_id': recorded['asset_id'],
+                 'project_id': recorded.get('project_id', 'default')}
+        return {**self._launch(brief, loop.WORKFLOW, lambda _: ['bgm-loop', '--run', str(manifest)], [], **facts), **facts}
 
     def _import_image(self, request, clean_enclosed_hair_gaps):
         from assetpipe.pipelines.nonpixel_image.reprocess import EXTERNAL, plan_import
@@ -338,6 +351,11 @@ class Adapter:
         if result['output_class'] == 'MODEL_3D' and summary['execution'] == 'COMPLETED' and result['workflow_id'] != 'model_3d_rig_skintokens':
             response['optional_next_step'] = {'when': 'Only if the user wants a skeleton and the model is a humanoid without props touching the body',
                                               'tool': 'asset_reprocess', 'arguments': {'rig_model': {'run_id': run_id}}}
+        if result['output_class'] == 'BGM' and result['workflow_id'] != 'bgm_loop_cut' and any(
+                line.startswith('Loop ') for row in result['qa'] for line in row.get('reasons', []) + row.get('warnings', [])):
+            response['optional_next_step'] = {'when': 'If the track has to repeat in the game: its end does not run into its start. '
+                                                      'This cuts a loop from the same track; do not generate again for the seam',
+                                              'tool': 'asset_reprocess', 'arguments': {'run_id': run_id}}
         return response
 
     # ---- result_v1 (H1): read-only; nothing here submits, approves or repairs a run ----

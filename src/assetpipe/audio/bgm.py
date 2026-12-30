@@ -142,10 +142,11 @@ def analyze_bgm(path, music):
     report['loop'] = {'requested': music['loop']}
     if music['loop'] and samples.size:
         report['loop'] = {'requested': True, **seam_check(samples, rate)}
-        if report['loop']['status'] != 'PASS':
-            report['reasons'].extend(report['loop']['reasons'])
+        # The track itself is sound: a bad seam is reported and the candidate stays (see audio/loop.py for the cut).
+        report['warnings'].extend(report['loop']['reasons'])
     report['vocals'] = {'requested': not music['instrumental'], 'detected': 'NOT_CHECKED_LISTENING_REQUIRED'}
-    report['status'] = 'FAIL' if report['reasons'] else 'PASS'
+    seam_open = report['loop'].get('status', 'PASS') != 'PASS'
+    report['status'] = 'FAIL' if report['reasons'] else 'NEEDS_REVIEW' if seam_open else 'PASS'
     return report
 
 
@@ -163,18 +164,21 @@ def validate_receipt(run, resolver=None):
     if manifest.get('output_class') != 'BGM' or any(manifest.get(k) != receipt.get(k) for k in ['project_id', 'asset_id']):
         raise ValueError('BGM_EVIDENCE_INVALID: project/run binding differs')
     music = music_contract({'bgm': receipt['music']})
-    for item in receipt['artifacts'] + [receipt['qa'], receipt['generation_evidence']]:
+    cut = receipt.get('operation') == 'LOOP_CUT'  # made from another run's track: no FLAC or generation of its own
+    for item in receipt['artifacts'] + [receipt['qa']] + ([] if cut else [receipt['generation_evidence']]):
         path = checked_file(item['path'], resolver)
         if not path.is_relative_to(run) or sha(path) != item['sha256']:
             raise ValueError('BGM_EVIDENCE_CHANGED')
     originals = [i for i in receipt['artifacts'] if i['role'] == 'ORIGINAL_FLAC']
     waves = [i for i in receipt['artifacts'] if i['role'] == 'PCM_WAV']
-    if len(originals) != 1 or len(waves) != 1:
+    if len(originals) != (0 if cut else 1) or len(waves) != 1:
         raise ValueError('BGM_EVIDENCE_INVALID: ambiguous clip')
     actual = analyze_bgm(checked_file(waves[0]['path'], resolver), music)
     recorded = json.loads(checked_file(receipt['qa']['path'], resolver).read_text(encoding='utf-8'))
-    if actual['status'] != 'PASS' or any(recorded.get(k) != json.loads(json.dumps(v)) for k, v in actual.items()):
+    if actual['status'] == 'FAIL' or any(recorded.get(k) != json.loads(json.dumps(v)) for k, v in actual.items()):
         raise ValueError('BGM_LISTENING_BLOCKED: audio QA differs')
+    if cut:
+        return receipt_path, receipt, sha(receipt_path)
     metadata = probe_flac(checked_file(originals[0]['path'], resolver))
     if metadata['sample_rate'] != actual['sample_rate'] or metadata['channels'] != actual['channels']:
         raise ValueError('BGM_LISTENING_BLOCKED: sample format drift')

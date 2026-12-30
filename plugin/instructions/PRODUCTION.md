@@ -12,6 +12,8 @@
    If only the background removal is wrong, use `asset_reprocess` instead of generating again.
    To turn an opaque image the user made elsewhere into a transparent PNG, pass it as `asset_reprocess`
    `external_image`; do not pay for a new edit only to remove a backdrop.
+   When finished music has to repeat but its end does not run into its start, call `asset_reprocess` with that BGM
+   `run_id`; it cuts a loop from the same track. Do not generate again for the seam.
    When the user wants a skeleton on a finished humanoid 3D model, call `asset_reprocess` with
    `rig_model: {"run_id": ...}` (EXPERIMENTAL; `path` for a GLB file). Plan for it before drawing: A-pose, front, left
    and back views, props made separately. If ComfyUI is not running, ask the user to start it, then repeat the call.
