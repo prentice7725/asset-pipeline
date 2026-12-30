@@ -45,6 +45,7 @@ def capabilities(root, run_roots=()):
         blender = {'ready': True, 'path': str(find_blender(config))}
     except Exception as exc:
         blender = {'ready': False, 'reason': str(exc)}
+    from .pipelines.model_3d.rig import readiness as rig_readiness
     from .providers import EXTERNAL_ENGINES, diagnose_providers
     from .providers.comfyui import connection_diagnosis
     # A second /system_stats probe could time out while the first one answered (busy ComfyUI),
@@ -68,7 +69,8 @@ def capabilities(root, run_roots=()):
         'providers': ['comfyui', 'aseprite', 'codex_cli', 'grok_cli', 'gemini_api'], 'provider_readiness': readiness, 'external_cli_workflows': external,
         'optional_recovery': {'pixel_art_fixer': 'OPTIONAL_RECOVERY_NOT_AUTO_DISPATCHED'},
         'environment_readiness': environment,
-        'limitations': ['NONPIXEL_ANIMATION (nonpixel_motion_h3) is EXPERIMENTAL; request it by workflow id with allow_experimental. One run makes one action (idle, walk, run, attack, hit, downed) from one full-body character image on a transparent or plain background: 192 px cells by default, a sprite sheet with Godot and Phaser files. It generates a local video, so ComfyUI must be running; frames are picked automatically, and motion.source_video with motion.frames cuts the same video again without generating', 'MODEL_3D (model_3d_pixal3d) is EXPERIMENTAL; request it by workflow id with allow_experimental. It needs a front image (left, back and right are optional), Blender, and most of the free RAM and VRAM; no rig or animation', 'gemini_api (nano_banana_3, nano_banana_3_edit) is EXPERIMENTAL and charged per call: get the user\'s OK before spending, then request it by workflow id with allow_experimental. Prompts and reference images are sent to Google; the output size tier follows constraints.resolution and the estimated price is recorded in the run', 'codex_cli/grok_cli are EXPERIMENTAL, NONPIXEL_IMAGE only; request them by workflow id with allow_experimental. Seed and native negative prompts are unsupported; exact size and transparency come from local delivery after generation; no automatic fallback between providers', 'krea2_pixel64 (VALIDATED, PIXEL_STATIC 64x64) needs the repository DoRA node installed in ComfyUI and is requested by workflow id; the opaque master and its transparent copy are candidates', 'Every finished output is a candidate whatever its checks say (they are reported in technical_qa); a person adopts or rejects files with `assetpipe adopt|reject FILE --reason ...`, and result_v1.review shows the decision', 'krea2_style_reference is EXPERIMENTAL; request it by workflow id with allow_experimental. One or two reference images set the style only; the prompt describes the subject, and identity is not kept', 'moss_image_edit: expression-only edits often change the face and the clothing, hair or skin color (13 recorded runs, 2026-12-16); compare every result with its source', 'BGM (audio_yue2_bgm) is EXPERIMENTAL; request it by workflow id with allow_experimental. Instrumental by default', 'SFX synth (sfx_rfxgen) is EXPERIMENTAL; it renders an explicit hash-pinned rfxgen .rfx (brief synth object, workflow id, allow_experimental) and never interprets prompts']}
+        'model_3d_rig': {'status': 'EXPERIMENTAL', 'tool': 'asset_reprocess', 'argument': 'rig_model', **rig_readiness(config)},
+        'limitations': ['NONPIXEL_ANIMATION (nonpixel_motion_h3) is EXPERIMENTAL; request it by workflow id with allow_experimental. One run makes one action (idle, walk, run, attack, hit, downed) from one full-body character image on a transparent or plain background: 192 px cells by default, a sprite sheet with Godot and Phaser files. It generates a local video, so ComfyUI must be running; frames are picked automatically, and motion.source_video with motion.frames cuts the same video again without generating', 'MODEL_3D (model_3d_pixal3d) is EXPERIMENTAL; request it by workflow id with allow_experimental. It needs a front image (left, back and right are optional), Blender, and most of the free RAM and VRAM; no animation. asset_reprocess rig_model (EXPERIMENTAL) adds a skeleton to a finished humanoid model', 'gemini_api (nano_banana_3, nano_banana_3_edit) is EXPERIMENTAL and charged per call: get the user\'s OK before spending, then request it by workflow id with allow_experimental. Prompts and reference images are sent to Google; the output size tier follows constraints.resolution and the estimated price is recorded in the run', 'codex_cli/grok_cli are EXPERIMENTAL, NONPIXEL_IMAGE only; request them by workflow id with allow_experimental. Seed and native negative prompts are unsupported; exact size and transparency come from local delivery after generation; no automatic fallback between providers', 'krea2_pixel64 (VALIDATED, PIXEL_STATIC 64x64) needs the repository DoRA node installed in ComfyUI and is requested by workflow id; the opaque master and its transparent copy are candidates', 'Every finished output is a candidate whatever its checks say (they are reported in technical_qa); a person adopts or rejects files with `assetpipe adopt|reject FILE --reason ...`, and result_v1.review shows the decision', 'krea2_style_reference is EXPERIMENTAL; request it by workflow id with allow_experimental. One or two reference images set the style only; the prompt describes the subject, and identity is not kept', 'moss_image_edit: expression-only edits often change the face and the clothing, hair or skin color (13 recorded runs, 2026-12-16); compare every result with its source', 'BGM (audio_yue2_bgm) is EXPERIMENTAL; request it by workflow id with allow_experimental. Instrumental by default', 'SFX synth (sfx_rfxgen) is EXPERIMENTAL; it renders an explicit hash-pinned rfxgen .rfx (brief synth object, workflow id, allow_experimental) and never interprets prompts']}
 
 def build_brief(*, request_text, output_class, asset_id='asset', source_documents=(), reference_image=None, prepared_brief=None, workflow_id=None, motion=None):
     if prepared_brief is not None:
@@ -92,6 +94,11 @@ def build_brief(*, request_text, output_class, asset_id='asset', source_document
     if workflow_id:
         brief['workflow_preferences']['id'] = workflow_id
     return validate(brief)
+
+SKELETON_ADVICE = ('Only if the character will be animated: use front, left and back views of the character in an A-pose, hands away '
+                   'from the clothes, without bags or weapons touching the body (make props as separate models). A fused prop stretches with '
+                   'the arm and no seed fixes it. After this run finishes, asset_reprocess rig_model adds the skeleton.')
+
 
 def route_brief(brief, root, resolver=None):
     missing = []
@@ -123,6 +130,9 @@ def route_brief(brief, root, resolver=None):
                     'seed_xy in motion.holes or use a transparent image. Left in, the video turns it into clothing or a white patch.')
         except ValueError as exc:
             missing.append(str(exc))
+    if selected is not None and brief['output_class'] == 'MODEL_3D':
+        # A skeleton is added after the model, but these views decide whether it can work.
+        decision = {**decision, 'skeleton_advice': SKELETON_ADVICE}
     if selected is not None and brief['output_class'] == 'NONPIXEL_IMAGE':
         # Advice for the brief's author before anything is generated; it never blocks.
         from .prompts import from_brief
@@ -189,6 +199,9 @@ def inspect_manifest(path, resolver=None):
         }.get(raw_status, [])
     if manifest.get('model_receipt_path'):
         result['model_receipt'] = str(resolve_path(manifest['model_receipt_path'], resolver, strict=False))
+    if manifest.get('operation') == 'RIG' and status == 'REVIEW_REQUIRED':
+        result['review_advice'] = ('Look at review_sheet.png: arms and legs must bend as arms and legs, and nothing may tear. The GLB has no '
+            'animation. Mixamo clips fit the bone names but start from a T-pose: retarget them, copying rotations lifts the arms.')
     if manifest.get('audio_clip_receipt_path'):
         receipt = resolve_path(manifest['audio_clip_receipt_path'],resolver,strict=False)
         if not receipt.is_relative_to(path.parent):

@@ -5,6 +5,7 @@ from pathlib import Path
 from ..._ported.comfy_bridge.client import ComfyClient
 from ..._ported.comfy_bridge.runner import run_workflow
 from ..._ported.comfy_bridge.workflow_loader import load_workflow
+from ..._ported.errors import ExternalServiceError
 from ...factory.provenance import fingerprint as sha
 from ...manifests import now, write
 from ...manifests.execution import ExecutionRecord
@@ -14,6 +15,39 @@ from ...providers.base import ProviderUnavailable
 WORKFLOW = 'model_3d_rig_skintokens'
 NODES = ('SkinTokensModelLoader', 'SkinTokensGenerator', 'Load3DAdvanced')
 _NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9_-]{0,63}')
+
+
+def check_tools(config, workflow, timeout=None):
+    """Raise ProviderUnavailable, saying what to do, unless Blender, ComfyUI, the nodes and the checkpoint are all there."""
+    try:
+        blender.find_blender(config)
+    except Exception as exc:
+        raise ProviderUnavailable('BLENDER_MISSING', f'BLENDER_MISSING: {exc}') from exc
+    section = config.section('comfyui')
+    url = str(section.get('base_url', 'http://127.0.0.1:8188'))
+    client = ComfyClient(url, request_timeout=float(timeout or section.get('request_timeout_seconds', 30)))
+    try:
+        client.check_connection()
+    except ExternalServiceError as exc:
+        raise ProviderUnavailable('COMFYUI_NOT_RUNNING', f'COMFYUI_NOT_RUNNING: ComfyUI does not answer at {url}. Start ComfyUI, wait until '
+                                  f'it is ready, then make the same request again; no run was started. ({exc})') from exc
+    missing = [name for name in NODES if name not in (client._json(f'/object_info/{name}') or {})]
+    if missing:
+        raise ProviderUnavailable('COMFYUI_CUSTOM_NODE_MISSING', f'COMFYUI_CUSTOM_NODE_MISSING: {", ".join(missing)}; '
+                                  'see docs/MODEL_3D.md for what to install, then restart ComfyUI')
+    checkpoint = workflow.models['checkpoints']
+    if checkpoint not in client.list_models('checkpoints'):
+        raise ProviderUnavailable('COMFYUI_MODEL_MISSING', f'COMFYUI_MODEL_MISSING: checkpoints/{checkpoint}; '
+                                  'see docs/MODEL_3D.md for what to install')
+
+
+def readiness(config):
+    """Whether a skeleton can be added right now, and what is missing if not. Never raises."""
+    try:
+        check_tools(config, load_workflow(WORKFLOW, Path(config.root) / 'config/workflows'), timeout=2)
+    except Exception as exc:
+        return {'ready': False, 'code': getattr(exc, 'code', type(exc).__name__), 'reason': str(exc)}
+    return {'ready': True}
 
 
 def preflight(source, config, workflow, seed, asset_id, project_id):
@@ -31,19 +65,7 @@ def preflight(source, config, workflow, seed, asset_id, project_id):
     if document.get('animations'):
         raise ValueError('MODEL_3D_RIG: the model already has animations')
     measured = glb.measure(source)
-    blender.find_blender(config)
-    section = config.section('comfyui')
-    client = ComfyClient(str(section.get('base_url', 'http://127.0.0.1:8188')),
-                         request_timeout=float(section.get('request_timeout_seconds', 30)))
-    client.check_connection()
-    missing = [name for name in NODES if name not in (client._json(f'/object_info/{name}') or {})]
-    if missing:
-        raise ProviderUnavailable('COMFYUI_CUSTOM_NODE_MISSING', f'COMFYUI_CUSTOM_NODE_MISSING: {", ".join(missing)}; '
-                                  'see docs/MODEL_3D.md for what to install')
-    checkpoint = workflow.models['checkpoints']
-    if checkpoint not in client.list_models('checkpoints'):
-        raise ProviderUnavailable('COMFYUI_MODEL_MISSING', f'COMFYUI_MODEL_MISSING: checkpoints/{checkpoint}; '
-                                  'see docs/MODEL_3D.md for what to install')
+    check_tools(config, workflow)
     return measured
 
 

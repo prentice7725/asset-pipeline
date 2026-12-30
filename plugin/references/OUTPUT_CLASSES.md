@@ -38,7 +38,7 @@ Vocal 선율을 악기 성부로 옮겨 렌더한다. 보컬 유무·분위기·
 
 # MODEL_3D 출력 확장
 
-`MODEL_3D`는 같은 대상을 여러 방향에서 그린 그림으로 만드는 게임용 GLB 후보다. 뼈대와 동작은 만들지 않는다.
+`MODEL_3D`는 같은 대상을 여러 방향에서 그린 그림으로 만드는 게임용 GLB 후보다. 동작은 만들지 않는다. 뼈대는 끝난 사람형 모델에 `asset_reprocess`의 `rig_model`로 따로 붙인다(실험용).
 workflow는 `model_3d_pixal3d`이며 EXPERIMENTAL이라 `workflow_id`와 experimental 허용을 명시해야 한다.
 `asset_build_brief`에 `reference_image`(앞, 필수)와 `model_3d`(`left_image`, `back_image`, `right_image`는 선택)를 넘긴다.
 왼쪽은 캐릭터 자신의 왼쪽이다. `target_triangles`(기본 10000)와 `texture_size`(기본 1024)도 `model_3d`에 넣는다.

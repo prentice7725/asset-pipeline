@@ -167,9 +167,19 @@ def test_refusals_leave_no_run_folder(server, cube, tmp_path, monkeypatch):
     def down(self):
         raise ExternalServiceError('refused')
     monkeypatch.setattr(ComfyClient, 'check_connection', down)
-    with pytest.raises(ExternalServiceError):
+    with pytest.raises(ProviderUnavailable, match='COMFYUI_NOT_RUNNING.*Start ComfyUI'):
         run(cube, tmp_path)
     assert not (tmp_path / 'run').exists() and server['runs'] == 0
+
+
+def test_readiness_names_what_is_missing(server):
+    config = load_config(ROOT / 'config/pipeline.yaml')
+    assert pipeline.readiness(config) == {'ready': True}
+    server['checkpoints'] = []
+    assert pipeline.readiness(config)['code'] == 'COMFYUI_MODEL_MISSING'
+    server['nodes'].discard('SkinTokensModelLoader')
+    state = pipeline.readiness(config)
+    assert not state['ready'] and 'SkinTokensModelLoader' in state['reason']
 
 
 def test_cli(server, cube, tmp_path, capsys):

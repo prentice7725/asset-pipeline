@@ -3,6 +3,7 @@
 ## Unreleased — 3D 모델 뼈대 붙이기(실험용), 2026-12-30
 
 - `assetpipe model-3d-rig`: 완성된 GLB에 Mixamo 이름의 뼈대와 가중치를 붙인 새 후보를 만들고, 여섯 자세로 굽힌 검수표와 늘어난 정도를 남긴다. 원본은 바꾸지 않는다. ComfyUI-SkinTokens와 가중치를 따로 설치해야 한다.
+- MCP `asset_reprocess`에 `rig_model` 추가: 끝난 3D run이나 GLB 하나에 뼈대를 붙이는 새 run을 시작한다.
 
 ## Unreleased — 3D 모델 생성 시간 단축, 2026-12-30
 

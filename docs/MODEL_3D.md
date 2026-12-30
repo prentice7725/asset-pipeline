@@ -88,7 +88,9 @@ GLB의 정면은 +Z, 위는 +Y입니다. 텍스처는 WebP라서 `EXT_texture_we
 ## 뼈대 붙이기 (실험용)
 
 사람 모양 GLB에 뼈대와 스킨 가중치를 붙인 새 GLB 후보를 만듭니다. ComfyUI의 SkinTokens가 만들고, Blender가 여섯 자세로 굽혀 검수표를 그립니다.
-CLI로만 쓸 수 있고(MCP 도구 없음) 한 번에 한 번만 시도합니다. 원본 GLB는 읽기만 합니다.
+MCP에서는 `asset_reprocess`의 `rig_model`에 끝난 3D run의 `run_id`나 GLB의 `path` 하나만 주면 됩니다. `seed`(기본 0)와, `path`일 때 `asset_id`(기본 파일 이름), `project_id`는 선택입니다.
+지금 쓸 수 있는지는 `asset_capabilities`의 `model_3d_rig`가 빠진 것과 함께 알려 줍니다.
+한 번에 한 번만 시도하고, 원본 GLB는 읽기만 합니다.
 
 ```powershell
 assetpipe model-3d-rig --model poppy.glb --asset-id poppy --project game-a --seed 0
@@ -111,7 +113,12 @@ assetpipe model-3d-rig --model poppy.glb --asset-id poppy --project game-a --see
 
 결과는 `020_model/<asset_id>_rigged.glb`, `review_sheet.png`, `model_qa.json`, `model_receipt.json`입니다. 뼈 이름은 Mixamo 방식이며 동작은 들어 있지 않습니다.
 검사는 팔을 엉뚱한 부위로 읽은 것을 놓칠 수 있으니 검수표를 꼭 보세요. 팔을 높이 들면 망토나 땋은 머리가 조금 따라가고, 발끝 뼈가 신발 바닥보다 아래에 놓입니다.
-사람 캐릭터 하나와 메카 두 개(2026-12-30)로 시험했고, 직접 만든 걷기 동작만 입혀 봤습니다. Mixamo 동작 파일은 입혀 보지 않았습니다.
+사람 캐릭터 하나와 메카 두 개로 시험했습니다(2026-12-30).
+
+**Mixamo 동작 입히기.** Mixamo에서 받은 걷기, 달리기, 대기 동작(FBX, Without Skin)을 사람 캐릭터에 입혀 자연스럽게 움직이는 것을 확인했습니다.
+뼈 이름은 그대로 맞지만 기본 자세가 다릅니다(Mixamo는 T자, 이 모델은 A자). 회전값만 복사하면 팔이 들리므로,
+기본 자세 차이를 보정하는 리타기팅을 거쳐야 합니다. 이 저장소에는 동작을 입히는 명령이 없습니다. 게임 엔진의 리타기팅 기능은 시험하지 않았습니다.
+달리기에서 팔이 몸에 가까이 붙을 때 최대 2.3%의 모서리가 두 배 넘게 늘어났습니다(걷기 0.4%, 대기 0.3%).
 
 준비물(저장소에 없고 자동으로 내려받지 않음):
 - ComfyUI 커스텀 노드 [ComfyUI-SkinTokens](https://github.com/Aero-Ex/ComfyUI-SkinTokens)(MIT). 커밋 `c02e935`로 시험했습니다.
