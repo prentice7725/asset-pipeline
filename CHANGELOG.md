@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — BGM 반복 구간 자르기, 2026-12-30
+
+- `BGM`: 끝과 처음이 이어지지 않는 곡을 실패로 버리지 않고 이유를 적은 후보로 남긴다.
+- `assetpipe bgm-loop`와 MCP `asset_reprocess`(BGM `run_id`): 끝난 곡에서 같은 선율이 되풀이되는 구간을 잘라 이어지는 새 후보를 만든다. 예전에 실패로 남은 곡에도 쓸 수 있다.
+
 ## Unreleased — 3D 모델 뼈대 붙이기(실험용), 2026-12-30
 
 - `assetpipe model-3d-rig`: 완성된 GLB에 Mixamo 이름의 뼈대와 가중치를 붙인 새 후보를 만들고, 여섯 자세로 굽힌 검수표와 늘어난 정도를 남긴다. 원본은 바꾸지 않는다. ComfyUI-SkinTokens와 가중치를 따로 설치해야 한다.

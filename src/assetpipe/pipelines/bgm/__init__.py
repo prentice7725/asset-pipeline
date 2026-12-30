@@ -191,8 +191,8 @@ def run(brief, workflow, config, directory, manifest, seed):
         receipt['loop_point'] = {k: v for k, v in report['loop'].items() if k.startswith('loop_') or k == 'method'} if music['loop'] else None
         manifest['qa_results'].append(report)
         manifest['pipeline_steps'].append({'step': 'bgm_audio_qa', 'status': report['status']})
-        if report['status'] != 'PASS':
-            raise ValueError('BGM audio QA failed; listening/export approval blocked')
+        if report['status'] == 'FAIL':
+            raise ValueError('BGM audio QA failed; listening/export approval blocked: ' + '; '.join(report['reasons']))
         receipt['status'] = 'AUDIO_CANDIDATE_READY_REVIEW_REQUIRED'
         write(receipt_path, receipt)
         write(output / 'listening_review_template.json', review_template(directory))

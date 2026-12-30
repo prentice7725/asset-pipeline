@@ -180,7 +180,7 @@ def test_seam_check_passes_continuous_loop_and_fails_click_or_fade():
     assert faded['status'] == 'FAIL' and faded['loop_end_sample'] == RATE * 10
 
 
-def test_bgm_qa_records_loudness_loop_point_and_blocks_bad_seam(tmp_path, ffmpeg):
+def test_bgm_qa_records_loudness_loop_point_and_reports_bad_seam(tmp_path, ffmpeg):
     music = music_contract(music_brief())
     music['duration_seconds'] = 10
     report = analyze_bgm(save_wav(tmp_path / 'loop.wav', tone()), music)
@@ -188,7 +188,8 @@ def test_bgm_qa_records_loudness_loop_point_and_blocks_bad_seam(tmp_path, ffmpeg
     assert -30 < report['loudness']['integrated_lufs'] < -8
     assert report['vocals']['detected'] == 'NOT_CHECKED_LISTENING_REQUIRED'
     bad = analyze_bgm(save_wav(tmp_path / 'fade.wav', tone(fade=True)), music)
-    assert bad['status'] == 'FAIL'
+    assert bad['status'] == 'NEEDS_REVIEW' and bad['reasons'] == []
+    assert any('near-silent' in line for line in bad['warnings'])
     one_shot = analyze_bgm(tmp_path / 'fade.wav', {**music, 'loop': False})
     assert one_shot['status'] == 'PASS' and one_shot['loop'] == {'requested': False}
     clipped = analyze_bgm(save_wav(tmp_path / 'clip.wav', np.clip(tone() * 8, -32768, 32767)), music)
@@ -325,10 +326,20 @@ def test_non_loop_template_omits_seam_item(box):
     assert validate_receipt(run)[1]['loop_point'] is None
 
 
-def test_failed_seam_preserves_receipt_and_blocks_review(box):
-    execute, calls, make_source, tmp_path = box
+def test_open_seam_is_reported_and_the_candidate_stays(box):
+    execute, calls, make_source, _ = box
     make_source(tone(fade=True))
-    with pytest.raises(ValueError, match='QA failed'):
+    run, _, manifest = execute()
+    assert manifest['status'] == 'AUDIO_CANDIDATE_READY_REVIEW_REQUIRED' and manifest['qa_results'][0]['status'] == 'NEEDS_REVIEW'
+    validate_receipt(run)
+    assert (run / '020_audio/listening_review_template.json').exists()
+    assert len(calls) == 2
+
+
+def test_silent_track_preserves_receipt_and_blocks_review(box):
+    execute, calls, make_source, tmp_path = box
+    make_source(tone() * 0)
+    with pytest.raises(ValueError, match='QA failed.*Silent'):
         execute()
     run = tmp_path / 'fixture_project/forest'
     receipt = json.loads((run / '020_audio/bgm_receipt.json').read_text())

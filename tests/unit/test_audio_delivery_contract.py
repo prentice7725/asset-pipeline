@@ -209,7 +209,7 @@ def test_bgm_candidate_hold_and_tamper(bgm_box):
 
 def test_bgm_failures_stay_failed_and_unmeasured_loudness_is_not_zero(bgm_box, tmp_path):
     execute, _, make_source, _ = bgm_box
-    make_source(tone(fade=True))  # near-silent loop edge: the seam gate fails
+    make_source(tone() * 0)  # a silent track fails; an open loop seam only needs review
     with pytest.raises(ValueError, match='BGM audio QA failed'):
         execute()
     run = tmp_path / 'fixture_project/forest'

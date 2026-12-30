@@ -198,6 +198,9 @@ def main(argv=None):
     prompt_parser = commands.add_parser('compile-prompt', help='Compile canonical PromptSpec for the selected workflow without generating')
     prompt_parser.add_argument('--brief', required=True, type=Path)
     prompt_parser.add_argument('--output', required=True, type=Path)
+    loop_cut = commands.add_parser('bgm-loop', help='Cut a seamless loop out of a finished BGM run as a new run; no generation')
+    loop_cut.add_argument('--run', type=Path, required=True, help='BGM run folder or its run_manifest.json; it is not changed')
+    loop_cut.add_argument('--output', type=Path)
     again = commands.add_parser('reprocess', help='Remove only the background, of a finished image run or of an image made elsewhere, as a new run; no generation')
     kept = again.add_mutually_exclusive_group(required=True)
     kept.add_argument('--run', type=Path, help='Finished run folder or its run_manifest.json')
@@ -548,6 +551,11 @@ def main(argv=None):
             manifest = args.run / 'run_manifest.json' if args.run.is_dir() else args.run
             print(reprocess_run(manifest, args.root, args.output or manifest.resolve().parent.parent / uuid4().hex[:12],
                                 clean_enclosed_hair_gaps=args.clean_enclosed_hair_gaps))
+        elif args.command == 'bgm-loop':
+            from uuid import uuid4
+            from ..pipelines.bgm.loop import cut
+            manifest = args.run / 'run_manifest.json' if args.run.is_dir() else args.run
+            print(cut(manifest, args.output or manifest.resolve().parent.parent / uuid4().hex[:12]))
         elif args.command == 'model-3d-rig':
             from uuid import uuid4
             from .._ported.config import load_config
