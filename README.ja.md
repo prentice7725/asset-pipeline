@@ -2,226 +2,198 @@
 
 [한국어](README.md) | 日本語
 
-プロンプト、参照画像、プロジェクトの企画書をもとに、ゲーム用の画像・効果音・BGMの**候補**を作成するPython CLIツールです。ComfyUIなどの生成provider、後処理・検証、Aseprite・Godot・Phaserへの書き出しを連携します。
+ゲーム用の画像、ピクセルアート、モーションシート、効果音、BGM、3Dモデルの**候補**を作るPythonのコマンドラインツールです。
+ComfyUIなどの生成ツールを呼び出し、結果を自動で検査して、入力と出力のSHA-256を実行記録に残します。
+コマンドを直接実行するか、Codex・Claude Codeに言葉で依頼して使います。リンク先のドキュメントは韓国語です。
 
-**生成結果は自動承認しません。** ピクセルキャラクターは検証を通過した候補のみをレビューしたうえでStatic Masterとして承認し、SFXも基本検証の後に人が実際に聴いて確認する必要があります。失敗した段階では処理を中断し、記録を保存します。
+> **採用を決めるのは人です。** 完了した結果はすべて候補です。自動検査の結果は一緒に表示するだけで、候補を隠しません。
+> 使うファイルは`assetpipe adopt <ファイル> --reason "理由"`で採用し、使わないファイルは`assetpipe reject`で却下します。
 
-## 現在の開発の重点
+## 作れるもの
 
-静止画・64pxピクセルアニメーション・効果音・BGMの候補を、制作を止めずに作れることが目標です。ノンピクセルのモーションと旧blue-tunic歩行の経路は2026-12-20に削除し、ノンピクセルのモーションスプライトは後で新しく作ります。
-貢献範囲は[AGENTS.md](AGENTS.md)に従います。
-日付ごとの検証・実験記録は[Factoryドキュメント索引](docs/factory/README.md)にまとめています。
+| 作るもの | 使うツール | 状態 | 案内 |
+| --- | --- | --- | --- |
+| 一般的な画像（キャラクター、小物、背景） | ComfyUIのAnima・Krea2 | 利用可能 | [画像の生成](docs/USAGE.md#이미지와-효과음-생성) |
+| 〃 | Codex CLI、Grok CLI、Nano Banana 3（Gemini API、**有料**） | 実験的 | [画像provider](docs/USAGE.md#nonpixel-이미지-provider-comfyui--codex-cli--grok-cli) |
+| 基準画像と同じ画風の画像 | Krea2 Style Reference | 実験的 | [画風を合わせる](docs/factory/STYLE_REFERENCE.md) |
+| 同じ人物の表情・ポーズの変更 | Codex CLI、Grok CLI | 実験的 | [同一人物のバリエーション](docs/factory/IDENTITY_VARIANT.md) |
+| 複数の参照画像を使った編集 | MOSS-Image | 実験的。編集LoRAのライセンスが未確認のため、実際の制作には使わない | [複数参照の編集](docs/factory/MULTI_REFERENCE_EDIT.md) |
+| 64pxのピクセルキャラクター・小物 | Krea2 Pixel64 | 名前を指定すれば利用可能 | [64pxの制作](docs/factory/PIXEL64_PRODUCTION.md) |
+| 64pxピクセルの歩き・待機・攻撃 | MiniMax H3の動画 | 実験的 | [64pxアニメーション](docs/USAGE.md#64px-픽셀-애니메이션-walkidleattack) |
+| 一般的な画像のキャラクターの待機・歩き・走り・攻撃・被弾・ダウン（既定は192pxセル） | MiniMax H3の動画 | 実験的 | [モーションシート](docs/NONPIXEL_ANIMATION.md) |
+| 効果音 | Stable Audio 3 | 利用可能 | [SFX](docs/SFX.md) |
+| UI・レトロ風の合成効果音 | rfxgen（自作の`.rfx`が必要） | 実験的 | [rfxgen](docs/SFX_RFXGEN.md) |
+| BGM | ACE Music V1 Flash、YuE2 | 実験的 | [BGM](docs/BGM.md) |
+| 複数方向の画像から作る3Dモデル（GLB） | Pixal3D、Blender | 実験的 | [MODEL_3D](docs/MODEL_3D.md) |
 
-## 特徴
+既存の結果を、新しく生成せずに加工することもできます。元のファイルは変わらず、新しい実行記録が残ります。
 
-- **ワークフロー駆動**：ワークフローレジストリで出力種別・機能・状態を管理し、ルーターが最適なワークフローを自動選択
-- **品質ゲート**：Pixel Gateで検証に失敗した候補は中断し、書き出しをブロック
-- **承認記録の改ざん検知**：承認記録を検証manifest・候補・書き出し画像のハッシュに紐付け、根拠が変われば承認を無効化
-- **完全な実行記録**：失敗を含むすべての試行について、ワークフロー・モデル・seed・プロンプト・パラメータ・QA結果を保存
-- **AIエージェント連携**：ローカルMCPサーバーとしてCodex等から利用可能
+| すること | コマンド | 案内 |
+| --- | --- | --- |
+| 背景を消して決まったサイズに合わせる。ほかのツールで作った画像も可 | `reprocess` | [規格に合わせた書き出し](docs/USAGE.md#크기투명용량-규격으로-내보내기) |
+| 64pxピクセル画像の一部を直す | `pixel-agent-edit` | [編集の手順](docs/factory/PIXEL64_AGENT_EDIT.md) |
+| BGMから途切れずに繰り返せる区間を切り出す | `bgm-loop` | [ループ区間の切り出し](docs/BGM.md#반복-구간-자르기) |
+| 人型の3Dモデルに骨格を付ける（実験的、モーションは含まない） | `model-3d-rig` | [骨格の追加](docs/MODEL_3D.md#뼈대-붙이기-실험용) |
 
-## 対応機能と現在の状況
-
-| 出力種別 | 動作 | 状態 |
-|---|---|---|
-| `NONPIXEL_IMAGE` | provider生成（ComfyUI、実験的：Codex CLI・Grok CLI）→ 基本QA → レビュー | 利用可能。目視レビューが必要 |
-| `NONPIXEL_ANIMATION` | キャラクター画像1枚からローカル動画を経て、待機・歩き・走り・攻撃・被弾・ダウンのスプライトシートを作成（既定192pxセル、[案内](docs/NONPIXEL_ANIMATION.md)、韓国語） | EXPERIMENTAL。ローカル実生成を確認済み、目視レビューが必要 |
-| `SFX` | Stable Audio 3 Mediumによる生成、FLAC・WAVの保存、オーディオQA | 利用可能。試聴レビューが必要 |
-| `SFX`（合成） | 人が作成したrfxgen `.rfx`のレンダリング（[rfxgen案内](docs/SFX_RFXGEN.md)、韓国語） | オフライン契約のみ。実行は未検証 |
-| `BGM` | ACE Music V1 Flash・YuE2による生成、ループ継ぎ目・ラウドネスQA（[BGM案内](docs/BGM.md)、韓国語） | EXPERIMENTAL。実生成を確認済み、ループQAと試聴レビューが必要 |
-| `MODEL_3D` | 複数方向の画像からPixal3Dで生成し、Blenderで軽いGLBに縮小、レビュー用シートを作成（[MODEL_3D案内](docs/MODEL_3D.md)、韓国語） | EXPERIMENTAL。実生成を1回確認、Blenderと目視レビューが必要 |
-| `PIXEL_STATIC` | ピクセル候補 → 分析 → アルファ処理 → Pixel Gate → 解像度レビュー → Aseprite → 明示的な承認 | 保存（研究凍結） |
-
-テスト件数は環境によって異なるため、READMEには固定しません。インストール後に`python -m pytest`で確認してください。
-
-検証の根拠：[初期検証](docs/bootstrap_status.json)、[プロンプト検証](docs/prompt_spec_verification.json)、[SFX検証](docs/sfx_verification.json)、[プラグインの状況](docs/plugin/STATUS.json)
-外部プログラム、モデルの重み、ローカルのベンチマーク資料はリポジトリに含めていません。
+「実験的」な機能は自動では選ばれません。`create`で作るときは`--workflow <名前>`と`--allow-experimental`の両方が必要です。
+32pxのピクセル画像は作りません。
+生成結果のサンプルは[韓国語版README](README.md#샘플)にあります。
 
 ## インストール
 
-必要な環境：
+必要なもの：
 
-- Python 3.11以上
-- 設定したアドレスで起動しているComfyUI（デフォルトは`http://127.0.0.1:8188`）
-- 選択したワークフローに必要なモデルとノード
-- ピクセルマスターの制作・書き出し用のAseprite
-- SFXのWAV変換用のFFmpeg（`PATH`から実行可能であること）
+- Windows（ほかのOSはまだ確認していません）
+- Python 3.13を推奨（3.11以上ならインストール可能）
+- ComfyUI：ローカルで画像・動画・音・3Dを生成するときに必要です。既定のアドレスは`http://127.0.0.1:8188`です。
+- FFmpeg：動画と音を扱うときに必要です。`PATH`から実行できるようにしてください。
+- Aseprite：ピクセル画像の確認と書き出しに必要です。
+- Blender 5.x：3Dモデルを作るときに必要です。
 
-Windows PowerShellでのインストール：
+モデルファイルと外部プログラムはリポジトリに含まれず、自動ダウンロードもしません。機能ごとに必要なモデルは、上の表の案内にあります。
+
+PowerShellで：
 
 ```powershell
 git clone https://github.com/prentice7725/asset-pipeline.git
 cd asset-pipeline
-py -3.11 -m venv .venv
+py -3.13 -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install -e ".[dev,mcp]"
-assetpipe --help
+assetpipe providers
 ```
 
-仮想環境を有効化しない場合は、`.venv\Scripts\python.exe`と`.venv\Scripts\assetpipe.exe`を直接使用してください。外部連携はWindowsで検証しており、他のOSはまだ検証していません。
+`assetpipe providers`は、いま使える生成ツールを表示します。有料のリクエストは送りません。
+仮想環境を有効にしていない場合は、`.venv\Scripts\assetpipe.exe`を直接実行してください。
 
-[config/pipeline.yaml](config/pipeline.yaml)でComfyUIのアドレスとタイムアウトを設定します。Asepriteは`aseprite.executable`または`ASEPRITE_PATH`で指定でき、`PATH`と一般的なインストール先も探索します。ワークフローのグラフはPythonコードと分離し、[config/workflows](config/workflows)に配置します。
+ComfyUIのアドレスとタイムアウトは[config/pipeline.yaml](config/pipeline.yaml)で変更します。
+AsepriteとBlenderの場所は、同じファイルか環境変数`ASEPRITE_PATH`、`ASSETPIPE_BLENDER`で指定します。
 
-## Codexでの利用
+## 使ってみる
 
-現在はローカルMCP接続で利用できます。リポジトリが`C:\workspace\asset-pipeline`にある場合：
-
-```powershell
-Copy-Item config\mcp_adapter.example.yaml config\mcp_adapter.local.yaml
-codex mcp add asset-pipeline -- "C:\workspace\asset-pipeline\.venv\Scripts\assetpipe-mcp.exe" --config "C:\workspace\asset-pipeline\config\mcp_adapter.local.yaml"
-```
-
-ローカル設定がすでにある場合はコピーしないでください。設定ファイルの`source_roots`に、作業対象のプロジェクト・アセットのフォルダを追加します。複数のフォルダはYAMLのリストで指定します。
-
-```yaml
-core_root: ..
-source_roots:
-  - C:/workspace/game-a
-  - C:/workspace/game-b
-  - ../examples
-output_root: ../workspace/plugin_runs
-```
-
-相対パスは設定ファイルのあるフォルダを基準に解釈します。ソースフォルダは事前に存在している必要があります。設定後にCodexを再起動し、次のように依頼します。
-
-> asset-pipelineのasset_capabilitiesで準備状況を確認して。
->
-> game-aプロジェクトに、剣がぶつかる効果音を3秒で作って。音楽と声はなしで。
-
-MCPは既存のコアを呼び出す6つのツールを提供します：`asset_capabilities`、`asset_build_brief`、`asset_route`、`asset_generate`、`asset_reprocess`、`asset_inspect_run`
-サーバーはCodexが起動し、画像・オーディオの生成時にはComfyUIが起動している必要があります。
-
-[ローカルインストール案内](docs/plugin/LOCAL_SETUP.md)と[ツール契約](docs/plugin/MCP_TOOL_CONTRACT.md)を参照してください。プラグインパッケージは作成済みですが、公式Plugin Creatorでの検証と、実際のプラグインホストへのインストールはまだ完了していません。ローカルMCP SDKでの検証とは区別しており、公開プラグインの配布やリモートサービスは含みません。
-
-## プロジェクト別の保存
-
-Briefに`project_id`を指定するか、CLIで`--project game-a`を使用します。省略した場合は`default`を使用し、ソースのパスからプロジェクトを推測することはありません。
-
-```text
-MCP: output_root/プロジェクトID/runs/アセットID/実行ID/
-CLI: workspace/プロジェクトID/runs/アセットID/実行ID/
-```
-
-MCPのリクエスト記録は`output_root/プロジェクトID/requests/`に保存します。CLIで明示的に`--output`を指定した場合は、そのパスをそのまま使用します。
-プロジェクトIDは英数字で始まり、英数字・ハイフン・アンダースコアのみ使用でき、最大64文字です。
-
-## 画像と効果音の生成
-
-一般的な画像の候補：
+画像の候補を1つ：
 
 ```powershell
 assetpipe create --type nonpixel-image --project game-a --asset-id scout --workflow anima_base --preset smoke --seed 101 --prompt "fantasy scout, short brown hair, blue cloak, light armor, dagger"
 ```
 
-効果音の候補：
+気に入った画像をプロジェクトの基準画像に登録すると、それ以降、文章だけで依頼した一般的な画像は同じ画風になります。
+
+```powershell
+assetpipe style-reference set <選んだ画像.png> --project game-a
+```
+
+効果音の候補を1つ（2秒）：
 
 ```powershell
 assetpipe create --type sfx --project game-a --asset-id sword_hit --duration 2 --prompt "A single steel sword striking a steel shield, sharp bright clang with a short metallic ring and fast decay, close-miked in a dead room"
 ```
 
-SFXの長さは1〜30秒で、デフォルトは5秒です。現在、`audio_stable_audio_3_medium`はテキストを直接入力する経路で接続しており、オプションのQwen拡張段階は除外しています。元のFLACと16-bit PCM WAV、および長さ・無音・ピーク・RMSなどのQA記録を保存します。QAを通過した後も試聴レビューが必要です。[SFXの利用案内](docs/SFX.md)
-
-すべての生成コマンドは実行manifestのパスを出力します。リポジトリ外から実行する場合は、サブコマンドの前に`assetpipe --root <リポジトリのパス>`を指定してください。
-
-## Asset Briefと共通プロンプト
-
-入力は[Asset Briefスキーマ](schemas/asset_brief.schema.json)による検証を通過します。プロジェクト・アセットのID、目的、出典、キャラクターの正本となる特徴、制約、ワークフローの希望、禁止要素、未確定事項を記録します。
-
-ドキュメントの根拠は、`EXPLICIT`（明示）、`DERIVED`（根拠のある解釈）、`UNSPECIFIED`（未確定）に区別します。未確定の内容を正本として自動的に確定することはなく、正本はあくまでプロジェクトのドキュメントです。
+結果は`workspace/<プロジェクト>/runs/<アセット>/<実行ID>/`に保存されます。コマンドが終わると`run_manifest.json`のパスを表示します。
+このファイルには、使ったモデル、プロンプト、seed、検査結果が入っています。画像は自分の目で見て、音は実際に聴いてから、使うかどうかを決めてください。
 
 ```powershell
-assetpipe brief from-docs tests/fixtures/character_test.md --prepared examples/character_test_brief.yaml --output workspace/document_brief.json
-assetpipe route --brief workspace/document_brief.json --output workspace/document_route.json
+assetpipe adopt <ファイル> --reason "刃の形が企画どおり"
+assetpipe adoptions
 ```
 
-Codexまたは人がドキュメントを読んでBriefを準備します。`from-docs`は準備されたBriefと出典のパスを検証するもので、ドキュメントの内容を自動解釈するものではありません。
-
-プロンプトは、**共通PromptSpec → モデル別アダプター → ComfyUIワークフロー**の順に連携します。Anima・Krea2のアダプターは特徴と制約を保持し、モデル固有の接頭辞をプロファイルで管理します。Tomohiのトリガーワードは`tomohi`です。
-
-```powershell
-assetpipe compile-prompt --brief examples/prompt_spec_courier.yaml --output workspace/compiled.json
-assetpipe create --brief examples/prompt_spec_courier.yaml --project game-a
-```
-
-Kreaのスタイル指定には、選択した説明と出典URLを記録できます。詳細は[PromptSpec案内（韓国語）](docs/PROMPT_SPEC.md)を参照してください。Qwen・Flux・SDXLのアダプターはまだ接続していません。
-
-## ワークフローの選択
-
-[ワークフローレジストリ](config/workflow_registry.yaml)に、出力種別、機能、タグ、優先度、状態、ファイル、モデルを登録します。ルーターは出力種別と機能を確認し、タグ・状態・優先度で選択します。互換性のあるワークフローが明示的に指定された場合はそれを優先します。
-
-| 状態 | 選択ルール |
-|---|---|
-| `ACTIVE` | 自動選択可能 |
-| `VALIDATED` | 明示的に指定すれば使用可能 |
-| `EXPERIMENTAL` | ワークフローIDと`allow_experimental: true`が必要 |
-| `REJECTED` | 実行禁止 |
-
-対応していない参照画像・negative prompt・画像内の文字の要求は、黙って捨てずにブロックします。選択の根拠と代替候補は`route_decision.json`に記録します。
-
-## 同一人物のバリエーション（表情・ポーズ）
-
-T2Iで作ったベース画像から人が1枚を選び、その画像を参照としてproviderの画像編集を1回だけ実行し、
-表情またはポーズだけを変更します。同じ人物を保った静止画を作るための経路です。
-
-```powershell
-assetpipe factory variant-plan --job workspace/jobs/fox_surprised.json --allowed-root . --allowed-root <providerの出力フォルダ>
-assetpipe factory variant-run --job workspace/jobs/fox_surprised.json --plan-sha256 <plan_sha256> `
-  --authorization workspace/jobs/fox_surprised-auth.json --authorize-generation --allowed-root . --allowed-root <providerの出力フォルダ>
-```
-
-- 参照編集はGrok CLI（`grok_imagine`）とCodex CLI（`codex_imagegen`）に登録されています。どちらも実験的で、プロジェクト肖像画の実編集・RGBA出力の記録があります。同一人物性は各出力について人が確認します。AGYのNano Bananaは後続の段階です。
-- 保持項目（顔・髪型・衣装・装備・画風など）は変更の種類ごとに固定され、人物が保たれたかどうかは人が判断します。
-
-ジョブファイルの形式、承認ファイル、制限事項は[同一人物のバリエーション](docs/factory/IDENTITY_VARIANT.md)を参照してください（韓国語）。
-
-## ピクセル検証とStatic Masterの承認
-
-> ピクセル経路は現在、研究凍結中です。既存の機能はそのまま動作しますが、新たな開発は行いません。
+## 仕組み
 
 ```text
-Brief → ルーター → 生成候補 → 分析 → 安全なアルファ処理
-      → Pixel Gate → 解像度レビュー → Aseprite書き出し → 明示的な承認
+依頼（Brief）→ 使うworkflowを選ぶ → 生成 → 自動検査（報告のみ）→ 人が採用または却下
 ```
+
+- **Brief**：何を作るかを書いた依頼書です。プロジェクトのドキュメントに根拠がある内容だけを正本として扱います。
+- **workflow**：生成方法の1つ（モデルと設定の組み合わせ）です。一覧は[workflow registry](config/workflow_registry.yaml)にあります。
+
+| workflowの状態 | 意味 |
+| --- | --- |
+| `ACTIVE` | 自動で選ばれる |
+| `VALIDATED` | 名前を指定すれば使える |
+| `EXPERIMENTAL` | 名前の指定と`--allow-experimental`の両方が必要 |
+| `REJECTED` | 使えない |
+
+- 失敗しても、**自動で再試行したり、別のツールに切り替えたりしません。** やり直すかどうかは人が決めます。
+- 生成結果はgitに入れません（`workspace/`フォルダは無視されます）。
+
+## Codex・Claude Codeで使う
+
+CodexとClaude Codeは同じMCPサーバーを使います。
+
+1. 設定ファイルを作ります（すでにある場合は飛ばします）。
+
+   ```powershell
+   Copy-Item config\mcp_adapter.example.yaml config\mcp_adapter.local.yaml
+   ```
+
+2. `source_roots`に、作業するゲームプロジェクトのフォルダを書きます。
+
+   ```yaml
+   core_root: ..
+   source_roots:
+     - C:/workspace/game-a
+   output_root: ../workspace/plugin_runs
+   ```
+
+3. サーバーを登録します。リポジトリが`C:\workspace\asset-pipeline`にある場合：
+
+   ```powershell
+   claude mcp add asset-pipeline --scope user -- "C:\workspace\asset-pipeline\.venv\Scripts\assetpipe-mcp.exe" --config "C:\workspace\asset-pipeline\config\mcp_adapter.local.yaml"
+   ```
+
+   ```powershell
+   codex mcp add asset-pipeline -- "C:\workspace\asset-pipeline\.venv\Scripts\assetpipe-mcp.exe" --config "C:\workspace\asset-pipeline\config\mcp_adapter.local.yaml"
+   ```
+
+4. Claude CodeまたはCodexを再起動して、次のように依頼します。
+
+   > asset_capabilitiesで準備状況を確認して。
+   >
+   > game-aプロジェクトに、剣がぶつかる効果音を2秒で作って。音楽と声はなしで。
+
+| MCPツール | すること |
+| --- | --- |
+| `asset_capabilities` | いま使える生成ツールとworkflowの確認 |
+| `asset_build_brief` | 依頼をBriefにまとめる |
+| `asset_route` | Briefに合うworkflowを選ぶ（生成はしない） |
+| `asset_generate` | 候補の生成 |
+| `asset_reprocess` | 既存の結果の加工：背景の除去、BGMのループ区間の切り出し、3Dモデルへの骨格の追加 |
+| `asset_inspect_run` | 実行結果と残りのレビュー手順の確認 |
+
+スキルも一緒に入るプラグインと詳しい設定は[ローカルインストール案内](docs/plugin/LOCAL_SETUP.md)に、
+ツールごとの入力と出力は[ツール契約](docs/plugin/MCP_TOOL_CONTRACT.md)にあります。
+
+### サーバーの更新
+
+サーバーは起動したときのコードを使い続けます。コードを変えたら、開いているClaude Code・Codexのセッションを再起動してください。
+
+mainの特定のコミットを固定コピーとして配置しているPCでは、先に次のコマンドでコピーを更新します。
+このスクリプトは`workspace/`の中にあるため、リポジトリを新しく取得したPCにはありません。
 
 ```powershell
-assetpipe create --type pixel-static --project game-a --asset-id warrior --prompt "sword wielding fantasy warrior"
+.venv\Scripts\python workspace\mcp_runtime\redeploy.py              # origin/mainに更新
+.venv\Scripts\python workspace\mcp_runtime\redeploy.py --status     # 現在と前のバージョン
+.venv\Scripts\python workspace\mcp_runtime\redeploy.py --rollback   # 前のバージョンに戻す
 ```
 
-自動での変更はバイナリアルファ処理に限定しています。キャラクターのアイデンティティ・衣装・装備・シルエットの意味を自動で再デザインすることはありません。Pixel Gateで失敗した場合は処理を中断し、書き出しをブロックします。レビュー待ちの候補も自動では先に進めません。
+## さらに詳しく
 
-`RESOLUTION_REVIEW_REQUIRED`の状態では、`assetpipe.pixel.resolution.record_resolution_review`で、通過した候補の解像度・レビュー担当者・理由を記録します。その後：
+| 知りたいこと | 参照先 |
+| --- | --- |
+| すべてのコマンドとオプション | [詳しい使い方](docs/USAGE.md) |
+| 結果の保存先をプロジェクトごとに分ける | [プロジェクト別の保存](docs/USAGE.md#프로젝트별-저장) |
+| Briefの書き方、プロンプトの事前確認 | [Asset Briefと共通プロンプト](docs/USAGE.md#asset-brief와-공통-프롬프트)、[PromptSpec案内](docs/PROMPT_SPEC.md) |
+| 結果の採用・却下 | [採用と却下](docs/USAGE.md#채택과-거절) |
+| 画風を選ぶ | [STYLE MENU v1](docs/style_menu/v1/STYLE_MENU_v1.md) |
+| 経路ごとの設計文書 | [Factoryドキュメント索引](docs/factory/README.md) |
+| 変更点 | [CHANGELOG](CHANGELOG.md) |
 
-```powershell
-assetpipe export-static --run <実行フォルダ> --resolution-review <レビュー記録.json>
-assetpipe approve-static --run <実行フォルダ> --aseprite-reviewed --reviewed-by "<レビュー担当者>" --reason "<Asepriteでのレビュー結果>"
-```
-
-`approve-static`は、検証を通過した静止画の書き出しと、明示的なAsepriteでのレビューがある場合に限り`approval_record.json`を作成します。承認記録は、検証manifest、解像度レポート・レビュー記録、候補、Asepriteマスター、書き出した画像のハッシュに紐付けられます。根拠が変われば承認は無効となり、状態と画像のハッシュだけが記載された旧形式の承認記録では不十分です。
-
-## 実行記録と開発
-
-失敗を含むすべての生成試行について`run_manifest.json`を記録します。ワークフローのハッシュ・バージョン、モデル・LoRA、seed、実際のプロンプト・パラメータ、ComfyUIの実行ID、段階ごとの状態、QA、出力、時刻を保存します。中間ファイルを削除したり、既存の実行フォルダを上書きしたりすることはありません。
-生成物とローカル設定はGitの追跡対象から除外しています。
+## 開発
 
 ```powershell
 python -m pytest
-assetpipe --help
 ```
 
-テストは`pytest-xdist`でCPUコア数だけ並列実行します。デバッガを使う場合は`python -m pytest -n 0`で無効にします。
-Asepriteがない場合は実際のAsepriteテストをスキップします。単体テストには起動中のComfyUIは不要です。
-
-```text
-src/assetpipe/
-  brief/ router/ registry/     # 入力の契約とワークフローの選択
-  prompts/                    # 共通プロンプトとモデル別のコンパイル
-  providers/ pipelines/       # 外部ツールとの連携と生産経路
-  pixel/                      # Pixel64の編集・透過・記録
-  manifests/ cli/             # 実行記録とCLI
-  _ported/                    # 移植した検証の実装
-integrations/mcp/             # ローカルMCPアダプター
-plugin/                      # プラグインの指針と参照資料
-config/ schemas/ examples/ tests/ docs/
-```
-
-GUI・Web UI・クラウドへのデプロイ・DBは、現在の範囲に含めていません。
+テストはCPUコア数だけ並列で動きます。デバッガを使うときは`python -m pytest -n 0`で無効にします。
+単体テストにComfyUIは必要ありません。Asepriteがない場合、Asepriteのテストはスキップします。
+貢献のルールは[AGENTS.md](AGENTS.md)に、コードの構成と実行記録の形式は[詳しい使い方](docs/USAGE.md#실행-기록과-개발)にあります。
